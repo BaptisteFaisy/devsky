@@ -5,7 +5,7 @@
 <title>Devsky · VPS pour agents IA</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@400;600;700;800&family=Sora:wght@400;600;700&family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@800;900&family=Baloo+2:wght@700;800&family=M+PLUS+Rounded+1c:wght@800&family=Varela+Round&family=Comfortaa:wght@700&family=Funnel+Display:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@400;600;700;800&family=Sora:wght@400;600;700&family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap">
 <style>
 /* Layout : 3 vues (#site, #logos, #commande). Le site : fond 3D WebGL fixe piloté par le défilement, panneaux en relief par-dessus, ciel réel à la fin. */
 :root{
@@ -535,6 +535,40 @@ input[type=range]{background:linear-gradient(90deg,var(--a) var(--v,50%),rgba(11
   .offer3{grid-template-columns:1fr}
   .specs6{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* ===== v7 : fond clair sans ciel, nuages vivants, bouton-badge, nom arrondi ===== */
+:root{--fw:"Fredoka","Nunito",system-ui,sans-serif}
+.brand,.lockup{font-family:var(--fw);font-weight:700;letter-spacing:-.01em}
+.brand{font-size:21px}
+#sky{background:radial-gradient(90% 60% at 75% 0%,#e3efff 0%,rgba(227,239,255,0) 60%),radial-gradient(70% 50% at 0% 30%,#eef5ff 0%,rgba(238,245,255,0) 70%),linear-gradient(180deg,#f3f8ff 0%,#fbfdff 60%,#ffffff 100%)}
+#sky .sun,#sky .haze,#veil{display:none}
+.scloud{filter:drop-shadow(0 30px 40px rgba(30,70,140,.16))}
+.hero3 h1{color:#0B1B33;text-shadow:none}
+.hero3 h1 em{color:#0B1B33;background:linear-gradient(180deg,transparent 60%,color-mix(in srgb,var(--a) 32%,transparent) 60%,color-mix(in srgb,var(--a) 32%,transparent) 92%,transparent 92%)}
+.hero3 .sub{color:#3A4E70;text-shadow:none}
+.hero3 .from{color:#3A4E70;background:rgba(11,27,51,.05);backdrop-filter:none}
+.h-lines path{stroke:rgba(11,27,51,.35)}
+.pillbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;font-size:13px;font-weight:600;color:#0B1B33;white-space:nowrap;
+  background:rgba(255,255,255,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.65),0 6px 16px -10px rgba(16,44,96,.4);transition:background .2s,transform .25s}
+.pillbtn:hover{background:#fff;transform:translateY(-1px)}
+.pillbtn:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+.pico{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#0B1B33;flex:none}
+.pico svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.vm{gap:10px;padding:6px 14px 6px 6px;font-size:13px}
+.dsim{all:unset;cursor:pointer;font-size:12.5px;padding:7px 11px;border-radius:10px;color:#fff;background:rgba(255,255,255,.12);white-space:nowrap;flex:none}
+.dsim:hover{background:rgba(255,255,255,.2)}
+.words{margin-top:40px;display:flex;flex-direction:column;gap:20px}
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.wcard{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:22px;border-radius:22px;background:#05070a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:box-shadow .2s,transform .2s}
+.wcard:hover{transform:translateY(-2px)}
+.wcard[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--a),0 10px 30px -14px var(--a-glow)}
+.wcard:focus-visible{outline:2px solid var(--a-hi)}
+.wl{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.wl b{font-size:40px;color:#fff;line-height:1;font-weight:700}
+.wn{font-size:14px;font-weight:600;color:var(--text)}
+.wd{font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){.wgrid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.wgrid{grid-template-columns:1fr}.pillbtn [data-t]{display:none}.pillbtn{padding:6px}}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -552,7 +586,7 @@ input[type=range]{background:linear-gradient(90deg,var(--a) var(--v,50%),rgba(11
     <div class="links"><a href="#offre" data-t="nav_offer">Offre</a><a href="#comparatif" data-t="nav_compare">Comparatif</a><a href="#avis" data-t="nav_reviews">Avis</a></div>
     <div class="langpick"><button class="globe" id="globeBtn" aria-haspopup="true" aria-expanded="false" aria-label="Langue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3.4 3.2 14.6 0 18M12 3c-3.2 3.4-3.2 14.6 0 18"/></svg><span id="langCode">FR</span></button>
       <div class="lmenu" id="lmenu" hidden><button data-l="en">English</button><button data-l="fr">Français</button><button data-l="es">Español</button><button data-l="de">Deutsch</button><button data-l="it">Italiano</button></div></div>
-    <button class="btn primary sm" data-login data-t="login">Se connecter</button>
+    <button class="pillbtn" data-login><span class="pico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.6"/><path d="M5.5 19.5c1.3-3.2 3.8-4.8 6.5-4.8s5.2 1.6 6.5 4.8"/></svg></span><span data-t="login">Se connecter</span></button>
   </nav></div>
 
   <main class="wrap">
@@ -591,7 +625,7 @@ input[type=range]{background:linear-gradient(90deg,var(--a) var(--v,50%),rgba(11
           <div class="specs6">
             <div class="sp inset"><span data-t="s_cpu">vCPU</span><b>15</b><em data-t="s_cpu2">2,3 → 3,6 GHz</em></div>
             <div class="sp inset"><span data-t="s_ram">Mémoire</span><b>6 <span class="ugb">Go</span></b><em>DDR4</em></div>
-            <div class="sp inset"><span data-t="s_ssd">Stockage</span><b>90 <span class="ugb">Go</span></b><em>SSD</em></div>
+            <div class="sp inset"><span data-t="s_ssd">Stockage</span><b>85 <span class="ugb">Go</span></b><em>SSD</em></div>
             <div class="sp inset"><span data-t="s_net">Réseau</span><b>56,4 <small>Mbit/s</small></b><em data-t="s_net2">↓ téléchargement · ↑ 8,4 Mbit/s envoi</em></div>
             <div class="sp inset"><span data-t="s_lat">Latence</span><b>9 <small>ms</small></b><em data-t="s_lat2">mesurée à Paris</em></div>
             <div class="sp inset"><span data-t="s_loc">Centre de données</span><b>Paris</b><em>France</em></div>
@@ -696,7 +730,7 @@ input[type=range]{background:linear-gradient(90deg,var(--a) var(--v,50%),rgba(11
         <h3 data-t="offer_name">Tout ce qu'il faut pour vos agents</h3>
         <div class="price"><span class="pnum">0,03</span><sup>$</sup><small data-t="hr">/ heure</small></div>
         <span class="permo" data-permo>≈ 21,90 $ par mois</span>
-        <p class="mini mono">15 vCPU · 6 <span class="ugb">Go</span> DDR4 · 90 <span class="ugb">Go</span> SSD · Paris</p>
+        <p class="mini mono">15 vCPU · 6 <span class="ugb">Go</span> DDR4 · 85 <span class="ugb">Go</span> SSD · Paris</p>
         <div class="step"><span class="lbl"><b>1</b><span data-t="inst_1">Installer l'outil Devsky</span></span><div class="cmd inset"><code>curl -fsSL <span class="u">https://devsky.io/install</span> | sh</code><button class="copy" data-copy="curl -fsSL https://devsky.io/install | sh" data-t="copy">Copier</button></div></div>
         <div class="step"><span class="lbl"><b>2</b><span data-t="inst_2">Lancer une machine avec 8 agents</span></span><div class="cmd inset"><code>curl -fsSL <span class="u">https://devsky.io/up</span> | sh -s -- --agents 8</code><button class="copy" data-copy="curl -fsSL https://devsky.io/up | sh -s -- --agents 8" data-t="copy">Copier</button></div></div>
       </div></div>
@@ -723,7 +757,7 @@ input[type=range]{background:linear-gradient(90deg,var(--a) var(--v,50%),rgba(11
   </main>
 </div>
 
-<div hidden><select id="blueSel"></select><select id="fontSel"></select><div id="viewGrp"></div></div>
+<div hidden><select id="blueSel"></select><select id="fontSel"></select><select id="wfSel"><option>Fredoka</option></select><button id="vmSim" type="button"></button><div id="viewGrp"></div></div>
 <!-- modale connexion -->
 <div class="modal" id="loginModal" hidden><form class="emb" id="loginForm">
   <button type="button" class="x" data-close data-t="close">Fermer</button>
@@ -759,7 +793,7 @@ b_note:"Une machine accueille autant d'agents que sa mémoire et ses vCPU le per
 sc_eb:"[ comment ça tourne ]",sc_t1:"Vous construisez l'agent.",sc_t2:"Devsky fait tourner la machine.",
 st0_eb:"[ vos agents ]",st0_t:"N'importe quel agent.",st0_r1k:"Agents",st0_r1v:"Claude Code · Codex · OpenCode · le vôtre",st0_r2k:"Usages",st0_r2v:"code · données · tests · navigation",
 st1_eb:"[ la couche devsky ]",st1_t:"Une VM isolée pour chacun.",st1_r1k:"Isolation",st1_r1v:"noyau et réseau dédiés",st1_r2k:"Démarrage",st1_r2v:"en moins d'une minute",st1_r3k:"Accès",st1_r3v:"root, Docker, vos clés API",
-st2_eb:"[ le nuage en dessous ]",st2_t:"Des serveurs à Paris.",st2_r1k:"Région",st2_r1v:"Paris, France",st2_r2k:"Stockage",st2_r2v:"90 Go SSD par machine",st2_r3k:"Données",st2_r3v:"hébergées en France",
+st2_eb:"[ le nuage en dessous ]",st2_t:"Des serveurs à Paris.",st2_r1k:"Région",st2_r1v:"Paris, France",st2_r2k:"Stockage",st2_r2v:"85 Go SSD par machine",st2_r3k:"Données",st2_r3v:"hébergées en France",
 rv_t:"Ils font tourner leurs agents chez nous.",rv_n:"avis",rv_all:"Voir les 49 avis",ct_t:"Une question avant de vous lancer ?",ct_p:"Une vraie personne vous répond en moins de 2 heures, du lundi au vendredi.",ct_b:"Nous contacter",
 f_tag:"Le VPS le moins cher pour vos flottes d'agents.",t1:"Serveurs à Paris",t2:"Paiement en crypto",t2s:"USDC ou SOL, depuis votre wallet",t3:"Données en France",t3s:"Hébergées dans l'UE",t4:"Sans engagement",t4s:"Facturé à l'heure",
 l1:"Mentions légales",l2:"CGV",l3:"Confidentialité",l4:"Statut des services",follow:"Suivez-nous",
@@ -781,7 +815,7 @@ b_note:"A machine holds as many agents as its memory and vCPUs allow. Devsky has
 sc_eb:"[ how it runs ]",sc_t1:"You build the agent.",sc_t2:"Devsky runs the machine.",
 st0_eb:"[ your agents ]",st0_t:"Any agent.",st0_r1k:"Agents",st0_r1v:"Claude Code · Codex · OpenCode · your own",st0_r2k:"Use cases",st0_r2v:"code · data · tests · browsing",
 st1_eb:"[ the devsky layer ]",st1_t:"One isolated VM each.",st1_r1k:"Isolation",st1_r1v:"dedicated kernel and network",st1_r2k:"Startup",st1_r2v:"under a minute",st1_r3k:"Access",st1_r3v:"root, Docker, your API keys",
-st2_eb:"[ the cloud beneath ]",st2_t:"Servers in Paris.",st2_r1k:"Region",st2_r1v:"Paris, France",st2_r2k:"Storage",st2_r2v:"90 GB SSD per machine",st2_r3k:"Data",st2_r3v:"hosted in France",
+st2_eb:"[ the cloud beneath ]",st2_t:"Servers in Paris.",st2_r1k:"Region",st2_r1v:"Paris, France",st2_r2k:"Storage",st2_r2v:"85 GB SSD per machine",st2_r3k:"Data",st2_r3v:"hosted in France",
 rv_t:"They run their agents with us.",rv_n:"reviews",rv_all:"See all 49 reviews",ct_t:"A question before you start?",ct_p:"A real person replies within 2 hours, Monday to Friday.",ct_b:"Contact us",
 f_tag:"The cheapest VPS for your agent fleets.",t1:"Servers in Paris",t2:"Crypto payment",t2s:"USDC or SOL, from your wallet",t3:"Data in France",t3s:"Hosted in the EU",t4:"No commitment",t4s:"Billed hourly",
 l1:"Legal notice",l2:"Terms",l3:"Privacy",l4:"Service status",follow:"Follow us",
@@ -803,7 +837,7 @@ b_note:"Una máquina admite tantos agentes como permiten su memoria y sus vCPU. 
 sc_eb:"[ cómo funciona ]",sc_t1:"Tú construyes el agente.",sc_t2:"Devsky hace funcionar la máquina.",
 st0_eb:"[ tus agentes ]",st0_t:"Cualquier agente.",st0_r1k:"Agentes",st0_r1v:"Claude Code · Codex · OpenCode · el tuyo",st0_r2k:"Usos",st0_r2v:"código · datos · tests · navegación",
 st1_eb:"[ la capa devsky ]",st1_t:"Una VM aislada para cada uno.",st1_r1k:"Aislamiento",st1_r1v:"núcleo y red dedicados",st1_r2k:"Arranque",st1_r2v:"en menos de un minuto",st1_r3k:"Acceso",st1_r3v:"root, Docker, tus claves API",
-st2_eb:"[ la nube debajo ]",st2_t:"Servidores en París.",st2_r1k:"Región",st2_r1v:"París, Francia",st2_r2k:"Almacenamiento",st2_r2v:"90 GB SSD por máquina",st2_r3k:"Datos",st2_r3v:"alojados en Francia",
+st2_eb:"[ la nube debajo ]",st2_t:"Servidores en París.",st2_r1k:"Región",st2_r1v:"París, Francia",st2_r2k:"Almacenamiento",st2_r2v:"85 GB SSD por máquina",st2_r3k:"Datos",st2_r3v:"alojados en Francia",
 rv_t:"Ejecutan sus agentes con nosotros.",rv_n:"opiniones",rv_all:"Ver las 49 opiniones",ct_t:"¿Alguna pregunta antes de empezar?",ct_p:"Una persona real te responde en menos de 2 horas, de lunes a viernes.",ct_b:"Contactar",
 f_tag:"El VPS más barato para tus flotas de agentes.",t1:"Servidores en París",t2:"Pago en cripto",t2s:"USDC o SOL, desde tu wallet",t3:"Datos en Francia",t3s:"Alojados en la UE",t4:"Sin permanencia",t4s:"Facturado por horas",
 l1:"Aviso legal",l2:"Condiciones",l3:"Privacidad",l4:"Estado del servicio",follow:"Síguenos",
@@ -825,7 +859,7 @@ b_note:"Eine Maschine fasst so viele Agenten, wie Speicher und vCPUs zulassen. D
 sc_eb:"[ so läuft es ]",sc_t1:"Sie bauen den Agenten.",sc_t2:"Devsky betreibt die Maschine.",
 st0_eb:"[ Ihre Agenten ]",st0_t:"Jeder Agent.",st0_r1k:"Agenten",st0_r1v:"Claude Code · Codex · OpenCode · Ihr eigener",st0_r2k:"Einsatz",st0_r2v:"Code · Daten · Tests · Browsing",
 st1_eb:"[ die Devsky-Schicht ]",st1_t:"Eine isolierte VM für jeden.",st1_r1k:"Isolation",st1_r1v:"eigener Kernel, eigenes Netz",st1_r2k:"Start",st1_r2v:"in unter einer Minute",st1_r3k:"Zugriff",st1_r3v:"Root, Docker, Ihre API-Schlüssel",
-st2_eb:"[ die Wolke darunter ]",st2_t:"Server in Paris.",st2_r1k:"Region",st2_r1v:"Paris, Frankreich",st2_r2k:"Speicher",st2_r2v:"90 GB SSD pro Maschine",st2_r3k:"Daten",st2_r3v:"in Frankreich gehostet",
+st2_eb:"[ die Wolke darunter ]",st2_t:"Server in Paris.",st2_r1k:"Region",st2_r1v:"Paris, Frankreich",st2_r2k:"Speicher",st2_r2v:"85 GB SSD pro Maschine",st2_r3k:"Daten",st2_r3v:"in Frankreich gehostet",
 rv_t:"Sie betreiben ihre Agenten bei uns.",rv_n:"Bewertungen",rv_all:"Alle 49 Bewertungen",ct_t:"Eine Frage vor dem Start?",ct_p:"Ein echter Mensch antwortet in unter 2 Stunden, Montag bis Freitag.",ct_b:"Kontakt aufnehmen",
 f_tag:"Der günstigste VPS für Ihre Agenten-Flotten.",t1:"Server in Paris",t2:"Zahlung in Krypto",t2s:"USDC oder SOL, aus Ihrer Wallet",t3:"Daten in Frankreich",t3s:"In der EU gehostet",t4:"Ohne Bindung",t4s:"Stündlich abgerechnet",
 l1:"Impressum",l2:"AGB",l3:"Datenschutz",l4:"Status",follow:"Folgen Sie uns",
@@ -847,7 +881,7 @@ b_note:"Una macchina ospita tanti agenti quanti ne consentono memoria e vCPU. De
 sc_eb:"[ come funziona ]",sc_t1:"Tu costruisci l'agente.",sc_t2:"Devsky fa girare la macchina.",
 st0_eb:"[ i tuoi agenti ]",st0_t:"Qualsiasi agente.",st0_r1k:"Agenti",st0_r1v:"Claude Code · Codex · OpenCode · il tuo",st0_r2k:"Usi",st0_r2v:"codice · dati · test · navigazione",
 st1_eb:"[ il livello devsky ]",st1_t:"Una VM isolata per ciascuno.",st1_r1k:"Isolamento",st1_r1v:"kernel e rete dedicati",st1_r2k:"Avvio",st1_r2v:"in meno di un minuto",st1_r3k:"Accesso",st1_r3v:"root, Docker, le tue chiavi API",
-st2_eb:"[ la nuvola sotto ]",st2_t:"Server a Parigi.",st2_r1k:"Regione",st2_r1v:"Parigi, Francia",st2_r2k:"Archiviazione",st2_r2v:"90 GB SSD per macchina",st2_r3k:"Dati",st2_r3v:"ospitati in Francia",
+st2_eb:"[ la nuvola sotto ]",st2_t:"Server a Parigi.",st2_r1k:"Regione",st2_r1v:"Parigi, Francia",st2_r2k:"Archiviazione",st2_r2v:"85 GB SSD per macchina",st2_r3k:"Dati",st2_r3v:"ospitati in Francia",
 rv_t:"Fanno girare i loro agenti da noi.",rv_n:"recensioni",rv_all:"Vedi le 49 recensioni",ct_t:"Una domanda prima di iniziare?",ct_p:"Una persona vera ti risponde in meno di 2 ore, dal lunedì al venerdì.",ct_b:"Contattaci",
 f_tag:"Il VPS più economico per le tue flotte di agenti.",t1:"Server a Parigi",t2:"Pagamento in cripto",t2s:"USDC o SOL, dal tuo wallet",t3:"Dati in Francia",t3s:"Ospitati nell'UE",t4:"Senza vincoli",t4s:"Fatturato a ore",
 l1:"Note legali",l2:"Condizioni",l3:"Privacy",l4:"Stato del servizio",follow:"Seguici",
@@ -879,7 +913,7 @@ sel.addEventListener('change',function(){setBlue(+sel.value)});
 /* ---------------- badge VMs : nouvelle valeur après 4 à 20 min ---------------- */
 var rnd=function(a,b){return Math.floor(Math.random()*(b-a+1))+a};
 var vms=rnd(140,260);
-function paintVM(){document.querySelectorAll('.vm-n').forEach(function(e){e.textContent=vms})}
+function paintVM(){document.querySelectorAll('.vm-n').forEach(function(e){e.textContent=vms});if(window.__onVM)window.__onVM(vms)}
 (function next(){setTimeout(function(){vms=Math.max(80,vms+rnd(-18,22));paintVM();next()},rnd(4,20)*60000)})();
 paintVM();
 
@@ -1270,29 +1304,55 @@ function uiFrame(now){requestAnimationFrame(uiFrame);if(S.view!=='site')return;v
   var sec=document.getElementById('agents');if(sec){var r=sec.getBoundingClientRect();if(r.bottom>-200&&r.top<innerHeight+200){var mid=(r.top+r.height/2-innerHeight/2);
     cubes.forEach(function(c){var y=reduce?0:Math.sin(t*c.sp+c.ph)*c.amp;var par=-mid*(c.d-.5)*.35;c.el.style.transform='translate3d(0,'+(y+par).toFixed(1)+'px,0) rotate('+(c.rot+(reduce?0:Math.sin(t*c.sp*.6+c.ph)*5)).toFixed(2)+'deg)'})}}
   if(sch){var rs=sch.getBoundingClientRect(),tot=rs.height-innerHeight,sp=cl(-rs.top/Math.max(1,tot));sch.style.setProperty('--sp',sp.toFixed(3));var st=sp<.34?'0':sp<.67?'1':'2';if(sch.dataset.step!==st)sch.dataset.step=st}}
-var skyC=[],DEPTH=10.5;
+var skyC=[],DEPTH=10.5,mouse={x:0,y:0,sx:0,sy:0,px:-9999,py:-9999},lastSky=performance.now();
 function rndf(a,b){return a+Math.random()*(b-a)}
-function buildSky(){var L=document.getElementById('cloudLayer');if(!L)return;L.innerHTML='';skyC=[];var n=innerWidth<700?9:15;
-  for(var i=0;i<n;i++){var el=document.createElement('img');el.className='scloud';el.alt='';L.appendChild(el);
-    skyC.push({el:el,x:rndf(-1.8,1.8),y:rndf(-.55,.95),z:rndf(.8,DEPTH+.3),v:i%6,ph:rndf(0,6.28),dr:rndf(.04,.12)})}
-  paintClouds()}
+/* 1 nuage ≈ 14 VMs actives (entre 6 et 22 nuages) */
+function cloudTarget(){var n=Math.max(6,Math.min(22,Math.round(vms/14)));return innerWidth<700?Math.round(n*.6):n}
+function makeCloud(fadeIn){var L=document.getElementById('cloudLayer');var el=document.createElement('img');el.className='scloud';el.alt='';L.appendChild(el);
+  var c={el:el,x:rndf(-2.2,2.2),y:rndf(-.6,1),z:rndf(1.2,DEPTH),v:Math.floor(Math.random()*6),vx:rndf(.04,.11)*(Math.random()<.5?-1:1),ph:rndf(0,6.28),life:fadeIn?0:1,target:1,ox:0,oy:0,puff:0,sx:-9999,sy:-9999,r:0};
+  if(CLOUDS[c.v])el.src=CLOUDS[c.v];skyC.push(c);return c}
+function buildSky(){var L=document.getElementById('cloudLayer');if(!L)return;L.innerHTML='';skyC=[];for(var i=0,n=cloudTarget();i<n;i++)makeCloud(false)}
+function syncClouds(){var want=cloudTarget(),alive=skyC.filter(function(c){return c.target>0});
+  if(alive.length<want){for(var i=alive.length;i<want;i++){var c=makeCloud(true);c.z=rndf(2.2,6.5)+(S.view==='site'?scrollY*.0022:0)}}
+  else if(alive.length>want){alive.sort(function(){return Math.random()-.5}).slice(0,alive.length-want).forEach(function(c){c.target=0})}}
+window.__onVM=function(){if(skyC.length)syncClouds()};
 function paintClouds(){skyC.forEach(function(c){if(CLOUDS[c.v]&&c.el.getAttribute('src')!==CLOUDS[c.v])c.el.src=CLOUDS[c.v]})}
+document.addEventListener('pointermove',function(e){mouse.px=e.clientX;mouse.py=e.clientY;mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1},{passive:true});
+document.addEventListener('pointerleave',function(){mouse.px=mouse.py=-9999});
+/* clic sur un nuage libre : il se dissipe puis revient ailleurs */
+document.addEventListener('pointerdown',function(e){if(S.view==='logos'||e.target.closest('button,a,input,select,label,code,.emb,.tilt,.island,.dock,.schema,.lmenu,.h-copy,.atag'))return;
+  var best=null,bd=1e12;skyC.forEach(function(c){if(c.target<=0||c.puff>0)return;var dx=e.clientX-c.sx,dy=e.clientY-c.sy,d=dx*dx+dy*dy;if(d<c.r*c.r&&d<bd){bd=d;best=c}});
+  if(best)best.puff=.0001});
 function skyFrame(now){requestAnimationFrame(skyFrame);if(S.view==='logos'||document.hidden)return;
-  var W=innerWidth,H=innerHeight,t=now/1000,max=document.documentElement.scrollHeight-H,p=(S.view==='site'&&max>0)?scrollY/max:0;
-  var cz=(S.view==='site'?scrollY:0)*.0026+(reduce?0:t*.01);
-  var veil=document.getElementById('veil');if(veil)veil.style.opacity=(S.view==='commande'?.32:.62*smooth(.03,.14,p)*(1-smooth(.82,.97,p))).toFixed(3);
-  skyC.forEach(function(c){var dz=c.z-cz;
-    while(dz<.3){c.z+=DEPTH;dz+=DEPTH;c.x=rndf(-1.8,1.8);c.y=rndf(-.55,.95)}
+  var dt=Math.min(.05,(now-lastSky)/1000);lastSky=now;var W=innerWidth,H=innerHeight,t=now/1000;
+  mouse.sx+=(mouse.x-mouse.sx)*Math.min(1,dt*2.5);mouse.sy+=(mouse.y-mouse.sy)*Math.min(1,dt*2.5);
+  var cz=(S.view==='site'?scrollY:0)*.0022+(reduce?0:t*.005);
+  for(var i=skyC.length-1;i>=0;i--){var c=skyC[i];
+    if(!reduce)c.x+=c.vx*dt;if(c.x>2.7)c.x=-2.7;if(c.x<-2.7)c.x=2.7;
+    var dz=c.z-cz;
+    while(dz<.3){c.z+=DEPTH;dz+=DEPTH;c.x=rndf(-2.2,2.2);c.y=rndf(-.6,1)}
     while(dz>DEPTH+.3){c.z-=DEPTH;dz-=DEPTH}
-    var s=1/dz,px=W/2+(c.x+Math.sin(t*c.dr+c.ph)*.12)*s*H*.85,py=H*.46-c.y*s*H*.85,sc=s*H/900*1.15;
-    var o=Math.min(1,(DEPTH+.3-dz)/2.6)*Math.min(1,(dz-.3)/.8);
+    c.life+=(c.target-c.life)*Math.min(1,dt*(c.target>0?.9:1.4));
+    if(c.puff>0){c.puff+=dt*1.5;if(c.puff>=1){c.puff=0;c.life=0;c.x=rndf(-2.2,2.2);c.y=rndf(-.6,1);c.z=cz+rndf(4,DEPTH)}}
+    if(c.target<=0&&c.life<.01){c.el.remove();skyC.splice(i,1);continue}
+    var s=1/dz,par=Math.min(1.5,s)*.5;
+    var bx=W/2+(c.x+Math.sin(t*.2+c.ph)*.05-mouse.sx*par*.5)*s*H*.85,by=H*.46-(c.y+Math.cos(t*.17+c.ph)*.04+mouse.sy*par*.35)*s*H*.85;
+    var R=260*s*H/900*1.15,dx=bx-mouse.px,dy=by-mouse.py,dist=Math.sqrt(dx*dx+dy*dy)+1,push=reduce?0:Math.max(0,1-dist/(R*1.3));
+    c.ox+=((dx/dist)*push*70*Math.min(2,s)-c.ox)*Math.min(1,dt*3.5);c.oy+=((dy/dist)*push*70*Math.min(2,s)-c.oy)*Math.min(1,dt*3.5);
+    var px=bx+c.ox,py=by+c.oy,sc=s*H/900*1.15*(1+c.puff*.7);c.sx=px;c.sy=py;c.r=R*.62;
+    var o=Math.min(1,(DEPTH+.3-dz)/2.6)*Math.min(1,(dz-.3)/.8)*c.life*(1-c.puff);
     c.el.style.opacity=Math.max(0,o).toFixed(3);c.el.style.zIndex=Math.round(300-dz*20);
-    c.el.style.transform='translate3d('+(px-260).toFixed(1)+'px,'+(py-260).toFixed(1)+'px,0) scale('+sc.toFixed(4)+')'})}
+    c.el.style.filter=c.puff>0?'blur('+(c.puff*14).toFixed(1)+'px) drop-shadow(0 30px 40px rgba(30,70,140,.15))':'';
+    c.el.style.transform='translate3d('+(px-260).toFixed(1)+'px,'+(py-260).toFixed(1)+'px,0) scale('+sc.toFixed(4)+')'}}
 function smooth(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
 buildSky();requestAnimationFrame(skyFrame);
 window.addEventListener('resize',function(){clearTimeout(rzT);rzT=setTimeout(buildSky,250)});
 var fs=document.getElementById('fontSel');function setFont(v){root.style.setProperty('--fd','"'+v+'", "Geist", system-ui, sans-serif');fs.value=v;store('devsky-font',v)}
-fs.addEventListener('change',function(){setFont(fs.value)});setFont(store('devsky-font')||'Funnel Display');
+fs.addEventListener('change',function(){setFont(fs.value)});
+var wf=document.getElementById('wfSel');function setWord(v){root.style.setProperty('--fw','"'+v+'", "Nunito", system-ui, sans-serif');wf.value=v;store('devsky-word',v);document.querySelectorAll('.wcard').forEach(function(c){c.setAttribute('aria-pressed',c.dataset.f===v)})}
+wf.addEventListener('change',function(){setWord(wf.value)});setWord(store('devsky-word')||'Fredoka');
+document.addEventListener('click',function(e){var c=e.target.closest('.wcard');if(c)setWord(c.dataset.f)});
+document.getElementById('vmSim').addEventListener('click',function(){var d=(Math.random()<.5?-1:1)*Math.round(30+Math.random()*50);vms=Math.max(80,Math.min(300,vms+d));paintVM()});setFont(store('devsky-font')||'Funnel Display');
 requestAnimationFrame(uiFrame);
 
 setTimeout(function(){anchors()},300);
