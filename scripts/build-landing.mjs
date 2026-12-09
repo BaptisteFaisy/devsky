@@ -19,7 +19,7 @@ function rep(a, b) {
 }
 
 cut('<!-- =============================== VUE LOGOS', '<!-- modale connexion -->');
-rep('<!-- modale connexion -->', '<div hidden><select id="blueSel"></select><select id="fontSel"></select><div id="viewGrp"></div></div>\n<!-- modale connexion -->');
+rep('<!-- modale connexion -->', '<div hidden><select id="blueSel"></select><select id="fontSel"></select><select id="wfSel"><option>Fredoka</option></select><button id="vmSim" type="button"></button><div id="viewGrp"></div></div>\n<!-- modale connexion -->');
 rep('<meta name="claude:viewport-fit-sides" content="cover">', '');
 rep('<title>Devsky — Propositions</title>', '<title>Devsky · VPS pour agents IA</title>');
 
