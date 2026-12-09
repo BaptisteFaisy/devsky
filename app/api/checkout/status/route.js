@@ -3,11 +3,16 @@ import { Connection, PublicKey, clusterApiUrl } from '@solana/web3.js';
 import { FindReferenceError, ValidateTransferError, findReference, validateTransfer } from '@solana/pay';
 import BigNumber from 'bignumber.js';
 import { PublicError, recipientKey, usdcMint, verifyOrder } from '../../../../lib/payment.js';
+import { creditTopup } from '../../../../lib/credit.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Vérifie sur la blockchain Solana si la commande a été payée. */
+/**
+ * Vérifie sur la blockchain Solana si la commande a été payée.
+ * Si la commande appartient à un compte, le solde est crédité ici,
+ * une seule fois par référence (la base refuse les doublons).
+ */
 export async function GET(req) {
   try {
     const token = new URL(req.url).searchParams.get('order');
@@ -29,8 +34,24 @@ export async function GET(req) {
         },
         { commitment: 'confirmed' },
       );
-      console.log('[commande:payée]', { reference: order.reference, signature, currency: order.currency, amount: order.amount, hours: order.hours, email: order.email });
-      return NextResponse.json({ paid: true, signature });
+
+      let credited = false;
+      if (order.userId) {
+        try {
+          credited = await creditTopup({
+            reference: order.reference,
+            userId: order.userId,
+            usd: order.usd,
+            currency: order.currency,
+          });
+        } catch (e) {
+          /* Le paiement reste valide même si le crédit échoue ; il sera retenté au prochain appel. */
+          console.error('[credit:erreur]', { reference: order.reference, message: e.message });
+        }
+      }
+
+      console.log('[commande:payée]', { reference: order.reference, signature, currency: order.currency, usd: order.usd, email: order.email, credited });
+      return NextResponse.json({ paid: true, signature, credited });
     } catch (e) {
       if (e instanceof FindReferenceError) return NextResponse.json({ paid: false });
       if (e instanceof ValidateTransferError) return NextResponse.json({ paid: false, error: 'Un paiement a été trouvé mais le montant ou le destinataire ne correspond pas.' });
