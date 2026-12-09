@@ -315,7 +315,7 @@ fc.addEventListener('submit',async function(e){e.preventDefault();if(!can())retu
     catch(err){F.err=err.message;render()}finally{F.busy=false;sync()}}});
 function open(mode){last=last||document.activeElement;clearInterval(poll);F={mode:mode,s:1,e:'',a:.03,c:false,cur:'USDC',err:'',busy:false};flow.hidden=false;document.body.style.overflow='hidden';render()}
 function close(){clearInterval(poll);flow.hidden=true;document.body.style.overflow='';if(last&&last.focus)last.focus();last=null}
-document.addEventListener('click',function(e){if(e.target.closest('[data-start]')&&!e.target.closest('.fcard'))open('signup');if(e.target.closest('[data-login]'))open('login');if(e.target===flow)close()});
+document.addEventListener('click',function(e){if(e.target.closest('[data-start]')&&!e.target.closest('.fcard')){location.href='/inscription';return}if(e.target.closest('[data-login]')){location.href='/connexion';return}if(e.target===flow)close()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!flow.hidden)close()});
 
 var LOGO='/cloud.webp';document.querySelectorAll('[data-logo]').forEach(function(i){i.src=LOGO;i.decoding='async'});

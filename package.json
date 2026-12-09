@@ -7,16 +7,22 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "dev:db": "node scripts/dev-db.mjs",
     "landing:ancienne": "node scripts/build-landing.mjs ../devsky-propositions.html public/landing.html"
   },
   "dependencies": {
     "@solana/pay": "^0.2.6",
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.99.0",
+    "bcryptjs": "^3.0.3",
     "bignumber.js": "^11.1.5",
     "next": "^15.5.29",
+    "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite-socket": "^0.3.3"
   }
 }
