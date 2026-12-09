@@ -4,8 +4,10 @@ Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-15, 
 
 ## Ce que contient le projet
 
-- `public/landing.html` : la page du site (haut de page, offre, comparatif, benchmark, avis, commande), en 5 langues.
+- `public/landing.html` : la page du site, design « Silence » (haut de page, offre, comparatif, technique, contact).
   Elle est générée à partir de la maquette validée avec `npm run landing`. Ne pas la modifier à la main.
+- `public/cloud.webp`, `public/cloud.png`, `public/favicon.png` : le nuage de verre, pré-rendu en 3D.
+- `app/api/contact` : le formulaire « Nous contacter » ; les messages partent par e-mail à l'équipe (Resend) et restent dans les journaux Vercel.
 - `app/api/checkout` : crée une demande de paiement **Solana Pay** (USDC ou SOL) vers votre wallet Phantom, avec QR code.
 - `app/api/checkout/status` : vérifie sur la blockchain que le paiement est bien arrivé, avec le bon montant.
 - `lib/payment.js` : prix à l'heure, durées proposées, signature des commandes.
@@ -19,9 +21,9 @@ Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-15, 
 | `SOLANA_RPC_URL` | conseillé | Un nœud RPC Solana dédié (Helius, QuickNode…). Le nœud public par défaut est limité. |
 | `USDC_MINT` | non | Par défaut : l'USDC officiel de Circle sur Solana. |
 | `DATABASE_URL` | oui pour les comptes | URL Postgres de Neon (Vercel → Marketplace → Neon), avec `sslmode=require`. |
-| `RESEND_API_KEY` | oui pour le contact | Clé API Resend, pour le formulaire de contact. |
-| `CONTACT_EMAIL` | non | Boîte qui reçoit les messages (par défaut `hello@devsky.io`). |
-| `CONTACT_FROM` | non | Expéditeur vérifié chez Resend (par défaut `Devsky <contact@devsky.io>`). |
+| `RESEND_API_KEY` | conseillé | Clé Resend (resend.com) pour recevoir les messages du formulaire par e-mail. Sans elle, les messages sont seulement dans les journaux Vercel. |
+| `CONTACT_FROM` | non | Expéditeur vérifié chez Resend, par exemple `Devsky <contact@devsky.io>`. |
+| `CONTACT_TO` | non | Destinataires, séparés par des virgules (par défaut : les deux adresses de l'équipe). |
 
 Voir `.env.example`.
 
@@ -40,6 +42,7 @@ Voir `.env.example`.
 
 ```bash
 npm install
+npm run landing   # régénère la page depuis ../devsky-epure.html (planche Silence)
 npm run dev
 ```
 
