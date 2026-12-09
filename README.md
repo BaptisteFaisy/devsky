@@ -25,7 +25,7 @@ Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-15, 
 | `CONTACT_FROM` | non | Expéditeur vérifié chez Resend, par exemple `Devsky <contact@devsky.io>`. |
 | `CONTACT_TO` | non | Destinataires, séparés par des virgules (par défaut : les deux adresses de l'équipe). |
 
-Voir `.env.example`.
+Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DATABASE_URL` au lieu de `DATABASE_URL`, le code les accepte aussi (`lib/db.js`).
 
 ## Comptes clients
 
