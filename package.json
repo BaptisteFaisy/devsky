@@ -3,10 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "landing": "node scripts/build-landing.mjs ../devsky-propositions.html public/landing.html",
+    "landing": "node scripts/build-silence.mjs ../devsky-epure.html public/landing.html",
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "landing:ancienne": "node scripts/build-landing.mjs ../devsky-propositions.html public/landing.html"
   },
   "dependencies": {
     "@solana/pay": "^0.2.6",
