@@ -260,16 +260,6 @@ const PAIRS = [
     1
   ],
   [
-    "<div><h3>Isolée</h3><p>Chaque agent a sa propre VM, avec son noyau, son réseau et l\\'accès root.</p></div>",
-    "<div><h3>Isolated</h3><p>Each agent gets its own VM, with its own kernel, network and root access.</p></div>",
-    1
-  ],
-  [
-    "<div><h3>Prête</h3><p>git, Codex, Claude Code, OpenCode et Pi sont installés. Pas d\\'interface graphique : tout passe par le terminal.</p></div>",
-    "<div><h3>Ready</h3><p>git, Codex, Claude Code, OpenCode and Pi are installed. No graphical interface: everything goes through the terminal.</p></div>",
-    1
-  ],
-  [
     "<h3>Commandes essentielles</h3>",
     "<h3>Essential commands</h3>",
     1

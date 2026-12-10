@@ -93,7 +93,7 @@ h1,h2,h3{margin:0;font-weight:500;text-wrap:balance}p{margin:0}button,input,text
 .cmp td small{display:block;color:var(--dim);font-size:12px;font-weight:400}
 .tblw{overflow-x:auto}
 .fn{font-size:12px;color:var(--dim);margin-top:18px;line-height:1.6;max-width:70ch}
-.tech{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.tech{display:grid;grid-template-columns:1fr;gap:28px}
 .tech h3{font-size:17px;font-weight:500;letter-spacing:-.02em}
 .tech p{color:var(--muted);font-size:14.5px;margin-top:8px;line-height:1.55}
 .tech code{display:block;margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--soft);padding:9px 11px;border-radius:10px;overflow-x:auto;white-space:nowrap}
@@ -247,9 +247,7 @@ var REST=
  '<div class="tblw"><table class="cmp"><thead><tr><th>Provider</th><th>Price / hour</th><th>Agents / machine</th><th>Per agent / month</th></tr></thead><tbody data-rows></tbody></table></div>'+
  '<p class="fn">Memory per agent: 300 MB (Claude Code), 5 MB (ZeroClaw). Competing machines: 4 vCPU, 8 GB; public prices collected by boat.dev/compare on November 8, 2026. CPU use per agent depends on the work: choose it above.</p></div></section>'+
  '<section class="s" data-sec="technique"><div class="s-l">03<b>Tech</b></div><div><h2>One VM per agent. Nothing else to manage.</h2><div class="tech">'+
- '<div><h3>Isolated</h3><p>Each agent gets its own VM, with its own kernel, network and root access.</p></div>'+
- '<div><h3>Ready</h3><p>git, Codex, Claude Code, OpenCode and Pi are installed. No graphical interface: everything goes through the terminal.</p></div>'+
- '<div><h3>Essential commands</h3><code>curl -fsSL https://r630-debian.tail3a8bdf.ts.net:8443/devsky/install | sh</code><code>devsky login</code><code>devsky start</code><code>devsky stop</code></div></div></div></section>'+
+ '<div><h3>Essential commands</h3><code>curl -fsSL https://r630-debian.tail3a8bdf.ts.net:8443/devsky/install | sh</code><code>devsky login</code><code>devsky start</code><code>devsky vm 1</code><code>devsky stop</code></div></div></div></section>'+
  '<section class="s" data-sec="contact"><div class="s-l">04<b>Contact</b></div><div><h2>A question? Write to us.</h2><form class="cform" data-contact novalidate>'+
  '<input type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"><input class="field" type="email" autocomplete="email" placeholder="Your email" aria-label="Your email"><textarea class="field" placeholder="Your message" aria-label="Your message"></textarea>'+
  '<div><button class="pill go" type="submit"><span class="ic">GO</span>Send</button></div><span class="ok" hidden></span></form></div></section>'+
