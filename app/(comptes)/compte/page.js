@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { currentUser } from '../../../lib/auth.js';
 import { accountSummary } from '../../../lib/credit.js';
+import { withPoolInfo } from '../../../lib/devsky.js';
 import Logout from './logout.js';
 import Deposit from './deposit.js';
 import Machine from './machine.js';
@@ -85,6 +86,15 @@ export async function CompteView({ lang = 'fr', searchParams }) {
   } catch (e) {
     console.error('[compte:resume]', e.message);
     return <Unavailable lang={lang} />;
+  }
+
+  /* IP et occupation disque lues sur le pool R630. */
+  if (summary.vms.length) {
+    try {
+      summary.vms = await withPoolInfo(summary.vms);
+    } catch (e) {
+      console.error('[compte:pool]', e.message);
+    }
   }
 
   return (

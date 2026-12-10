@@ -41,6 +41,15 @@ function fmtLease(seconds) {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
+/* Occupation du disque de la VM : espace alloué sur le qcow2 (thin). */
+function fmtDisk(vm) {
+  const used = Number(vm.disk_used_gb);
+  const total = Number(vm.disk_total_gb);
+  if (!Number.isFinite(used) || !Number.isFinite(total) || total <= 0) return '—';
+  const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+  return `${nf.format(used)} / ${nf.format(total)} Go`;
+}
+
 async function loadStatus() {
   try {
     const [hostRes, vmsRes] = await Promise.all([
@@ -197,11 +206,12 @@ export default async function Admin() {
           <>
             <div
               className="small"
-              style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr 1.1fr 0.7fr', gap: 8, paddingBottom: 6 }}
+              style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr 1.1fr 0.9fr 0.7fr', gap: 8, paddingBottom: 6 }}
             >
               <span>VM</span>
               <span>État</span>
               <span>IP</span>
+              <span>Disque</span>
               <span style={{ textAlign: 'right' }}>Bail</span>
             </div>
             {machines.map((vm) => {
@@ -212,7 +222,7 @@ export default async function Admin() {
                 <div
                   className="vm"
                   key={vm.name}
-                  style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr 1.1fr 0.7fr', gap: 8, alignItems: 'center' }}
+                  style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr 1.1fr 0.9fr 0.7fr', gap: 8, alignItems: 'center' }}
                 >
                   <b>{vm.name}</b>
                   <span
@@ -229,6 +239,7 @@ export default async function Admin() {
                     {STATE_LABELS[state] || state}
                   </span>
                   <span style={{ fontVariantNumeric: 'tabular-nums' }}>{vm.ip || '—'}</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtDisk(vm)}</span>
                   <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                     {vm.lease ? fmtLease(vm.lease.expires_in) : '—'}
                   </span>
