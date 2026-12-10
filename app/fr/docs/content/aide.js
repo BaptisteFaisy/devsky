@@ -115,7 +115,7 @@ command -v devsky`,
       { t: 'h2', text: 'Puis-je garder mes fichiers après un arrêt ?' },
       {
         t: 'p',
-        text: "Oui, avec une snapshot : `devsky snapshot` sauvegarde le disque avant d'éteindre la VM. Un simple `devsky stop` rend la machine et le disque est supprimé.",
+        text: "Oui, avec une snapshot : `devsky snapshot` sauvegarde le disque avant d'éteindre la VM. Un simple `devsky stop` rend la machine ; le disque n'est pas garanti effacé avant sa réutilisation.",
       },
       { t: 'h2', text: 'Ai-je root ?' },
       {
