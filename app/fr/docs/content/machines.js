@@ -138,7 +138,7 @@ devsky settings alpine`,
           },
           {
             title: 'L’arrêt',
-            text: "`devsky stop` éteint la VM et rend la machine au pool. Le disque est effacé : rien ne survit sans snapshot.",
+            text: "`devsky stop` suspend la VM et rend la machine au pool. Le disque n'est pas garanti effacé avant sa réutilisation : ne comptez pas sur un arrêt pour effacer des données sensibles. Prenez une snapshot si vous voulez conserver vos fichiers.",
           },
           {
             title: 'La snapshot',
@@ -155,7 +155,7 @@ devsky settings alpine`,
         t: 'table',
         head: ['Élément', 'Après devsky stop', 'Après devsky snapshot'],
         rows: [
-          ['Fichiers du disque', 'Perdus', 'Conservés dans la snapshot'],
+          ['Fichiers du disque', 'Non garantis (disque du pool réutilisé)', 'Conservés dans la snapshot'],
           ['Adresse IP', 'Perdue', 'Nouvelle IP à la restauration'],
           ['Mot de passe', 'Perdu', 'Nouveau mot de passe à la restauration'],
           ['Bail et nom', 'Rendus au pool', 'Nouveau nom à la restauration'],
