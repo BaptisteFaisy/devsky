@@ -41,6 +41,19 @@ CREATE TABLE IF NOT EXISTS vms (
   user_id    bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name       text NOT NULL,
   status     text NOT NULL DEFAULT 'en cours',
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS vms_user_idx ON vms (user_id);
+ALTER TABLE vms ADD COLUMN IF NOT EXISTS expires_at timestamptz;
+
+-- Un démarrage de VM consomme un bloc prépayé de 30 min (0,01 $ à 0,02 $/h).
+CREATE TABLE IF NOT EXISTS charges (
+  id         bigserial PRIMARY KEY,
+  user_id    bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reference  text NOT NULL UNIQUE,
+  vm_name    text,
+  usd        numeric(12,2) NOT NULL CHECK (usd > 0),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS charges_user_idx ON charges (user_id);

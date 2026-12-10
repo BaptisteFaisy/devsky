@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '../../../../lib/auth.js';
 import { approveDevice } from '../../../../lib/devsky.js';
+import { issueCliToken } from '../../../../lib/cli-auth.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,14 @@ export async function POST(req) {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const result = await approveDevice(body.user_code);
+    /* Jeton signé pour les routes de crédit ; le navigateur ne le reçoit jamais. */
+    let siteToken = '';
+    try {
+      siteToken = issueCliToken(user.email);
+    } catch (e) {
+      console.error('[terminal:jeton]', e.message);
+    }
+    const result = await approveDevice(body.user_code, siteToken);
     console.log('[terminal:approuvé]', { user: user.email, code: result.userCode });
     return NextResponse.json({ ok: true, email: user.email });
   } catch (e) {

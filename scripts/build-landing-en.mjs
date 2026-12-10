@@ -270,8 +270,8 @@ const PAIRS = [
     1
   ],
   [
-    "<h3>Deux commandes</h3>",
-    "<h3>Two commands</h3>",
+    "<h3>Commandes essentielles</h3>",
+    "<h3>Essential commands</h3>",
     1
   ],
   [

@@ -34,6 +34,7 @@ Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DAT
 - `/inscription` : e-mail, mot de passe (8 caractères minimum), puis crédit et paiement Phantom.
 - `/connexion` : e-mail, mot de passe, puis espace client.
 - `/compte` : solde, heures restantes à 0,02 $/h, VMs en cours.
+- `devsky start` réserve un bloc de 30 min et débite 0,01 $ du solde ; `devsky stop` arrête la VM sans rembourser le bloc déjà payé. Les débits sont dans `charges`, les VMs actives dans `vms` avec leur expiration.
 - Mots de passe hachés avec bcrypt (12 tours), jamais stockés ni journalisés en clair.
 - Session : jeton aléatoire dans un cookie `httpOnly`, `SameSite=Lax`, `Secure` en production ; seule son empreinte SHA-256 est en base, et elle expire au bout de 30 jours.
 - Retour sur le site : `GET /api/auth/me` lit ce cookie (réponse `private, no-store`) ; la page d'accueil affiche alors l'e-mail dans le bandeau et envoie vers `/compte`, `/connexion` et `/inscription` redirigent vers `/compte` quand la session est valide, et une session à moins de 15 jours de l'expiration est prolongée de 30 jours (renouvellement glissant). On reste donc connecté d'une visite à l'autre, sans ressaisir son mot de passe.
