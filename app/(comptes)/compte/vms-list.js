@@ -8,6 +8,7 @@ const T = {
     disk: 'Disque',
     ramUnit: 'Mo',
     diskUnit: 'Go',
+    saved: 'snapshot',
   },
   en: {
     hint: 'Click a machine to see its IP, password and terminal.',
@@ -16,6 +17,7 @@ const T = {
     disk: 'Disk',
     ramUnit: 'MB',
     diskUnit: 'GB',
+    saved: 'snapshot',
   },
 };
 
@@ -65,7 +67,13 @@ export default function VmsList({ vms, lang = 'fr' }) {
         const hasRam = ramUsed !== null && ramTotal !== null && ramTotal > 0;
         const hasDisk = diskUsed !== null && diskTotal !== null && diskTotal > 0;
         return (
-          <button type="button" className="vm" key={`${vm.name}-${i}`} onClick={() => open(vm.name)}>
+          <button
+            type="button"
+            className="vm"
+            key={`${vm.name}-${i}`}
+            onClick={() => open(vm.name)}
+            disabled={vm.status === 'saved'}
+          >
             <span className="vminfo">
               <b>{vm.name}</b>
               {(cpu !== null || hasRam || hasDisk) && (
@@ -90,7 +98,7 @@ export default function VmsList({ vms, lang = 'fr' }) {
                 </span>
               )}
             </span>
-            <span>{vm.status}</span>
+            <span>{vm.status === 'saved' ? t.saved : vm.status}</span>
           </button>
         );
       })}

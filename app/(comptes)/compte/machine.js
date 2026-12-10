@@ -26,6 +26,11 @@ const T = {
     terminal: 'Terminal',
     stop: 'Arrêter la VM',
     stopping: 'Arrêt…',
+    snapshotOn: 'Sauvegarder une snapshot avant l’arrêt',
+    snapshotHint: 'Le disque de la VM est sauvegardé, la VM s’éteint et revient au pool ; le prochain démarrage restaure vos données.',
+    snapshotting: 'Sauvegarde…',
+    snapshotNotice: 'Snapshot sauvegardée : la machine est libérée. « Démarrer une VM » restaure vos données.',
+    snapshotError: 'Sauvegarde impossible.',
     nextCharge: 'Prochain débit',
     charging: 'Débit en cours',
     copied: 'copié',
@@ -53,6 +58,11 @@ const T = {
     terminal: 'Terminal',
     stop: 'Stop the VM',
     stopping: 'Stopping…',
+    snapshotOn: 'Save a snapshot before stopping',
+    snapshotHint: 'The VM disk is saved, the VM shuts down and returns to the pool; the next start restores your data.',
+    snapshotting: 'Saving…',
+    snapshotNotice: 'Snapshot saved: the machine was released. “Start a VM” restores your data.',
+    snapshotError: 'Could not save the snapshot.',
     nextCharge: 'Next charge',
     charging: 'Charge in progress',
     copied: 'copied',
@@ -102,6 +112,9 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
+  const [snapshot, setSnapshot] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [hasSaved, setHasSaved] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const latest = useRef(null);
   latest.current = vm;
@@ -132,8 +145,9 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
         if (response.ok) {
           if (data.os) setOs(data.os === 'alpine' ? 'alpine' : 'debian');
           const machines = data.vms || [];
+          setHasSaved(machines.some((item) => item.status === 'saved'));
           if (saved) {
-            const match = machines.find((item) => item.name === saved.name);
+            const match = machines.find((item) => item.name === saved.name && item.status !== 'saved');
             if (match) {
               const next = { ...saved, ip: match.ip || saved.ip, expiresAt: stamp(match.billedUntil) || saved.expiresAt };
               store(next);
@@ -142,13 +156,14 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
               store(null);
               setVm(null);
             }
-          } else if (machines[0]) {
+          } else if (machines.find((item) => item.status !== 'saved')) {
+            const activeMachine = machines.find((item) => item.status !== 'saved');
             const restored = {
-              name: machines[0].name,
-              os: machines[0].os || 'debian',
-              ip: machines[0].ip || '',
+              name: activeMachine.name,
+              os: activeMachine.os || 'debian',
+              ip: activeMachine.ip || '',
               password: '',
-              expiresAt: stamp(machines[0].billedUntil),
+              expiresAt: stamp(activeMachine.billedUntil),
               terminal: '',
             };
             setVm(restored);
@@ -306,6 +321,8 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
     setBusy('start');
     setError('');
     setCopied('');
+    setSavedNotice(false);
+    setHasSaved(false);
     try {
       const response = await fetch('/api/cli/start', {
         method: 'POST',
@@ -356,16 +373,19 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
     setBusy('stop');
     setError('');
     try {
-      const response = await fetch('/api/cli/stop', {
+      const response = await fetch(snapshot ? '/api/cli/snapshot' : '/api/cli/stop', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: current.name }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || t.stopError);
+      if (!response.ok) throw new Error(data.error || (snapshot ? t.snapshotError : t.stopError));
+      setSavedNotice(Boolean(data.saved));
+      if (data.saved) setHasSaved(true);
       store(null);
       setVm(null);
       setCopied('');
+      setSnapshot(false);
       router.refresh();
     } catch (e) {
       setError(e.message);
@@ -401,6 +421,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
       {!vm ? (
         <>
           <p className="small">{t.intro.replace('{os}', osLabel)}</p>
+          {(savedNotice || hasSaved) && <p className="hint">{t.snapshotNotice}</p>}
           <div className="mrow">
             <span>{t.os}</span>
             <select
@@ -457,6 +478,19 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
           </div>
 
           <div className="mact">
+            <label
+              className="small"
+              title={t.snapshotHint}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, flexBasis: '100%' }}
+            >
+              <input
+                type="checkbox"
+                checked={snapshot}
+                onChange={(e) => setSnapshot(e.target.checked)}
+                disabled={busy === 'stop'}
+              />
+              <span>{t.snapshotOn}</span>
+            </label>
             <a className="pill" href={terminal} target="_blank" rel="noopener">
               <span className="dot">›_</span>
               {t.terminal}
@@ -471,7 +505,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
               {busy === 'start' ? t.starting : t.newVm}
             </button>
             <button className="ghost" type="button" onClick={stop} disabled={busy === 'stop'}>
-              {busy === 'stop' ? t.stopping : t.stop}
+              {busy === 'stop' ? (snapshot ? t.snapshotting : t.stopping) : t.stop}
             </button>
           </div>
 
