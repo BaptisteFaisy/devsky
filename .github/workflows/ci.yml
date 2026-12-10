@@ -1,0 +1,46 @@
+name: CI
+
+# No-regression gate for devsky-eta.vercel.app: every push to main and
+# every pull request targeting main must produce a clean Next.js
+# production build before it can ship. Updates go through GitHub
+# (branch -> PR -> CI -> merge), never through a direct deploy of a
+# dirty working tree to Vercel.
+#
+# The build runs on GitHub-hosted runners on purpose: this repository is
+# public, so untrusted fork code must not execute on the self-hosted
+# runner (baptiste-MS-7D18, labels baptiste-ms/devsky, registered on
+# this repository for jobs that explicitly opt in via runs-on).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Production build
+        run: npm run build

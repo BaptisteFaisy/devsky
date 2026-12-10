@@ -4,8 +4,13 @@ const nextConfig = {
     return {
       beforeFiles: [
         { source: '/', destination: '/landing.html' },
+      ],
+      /* /en -> landing-en.html en afterFiles : les routes app /en/*
+         (connexion, inscription, compte) gardent la priorité sur le
+         réécriture. En beforeFiles, la réécriture '/en/' avalait
+         /en/* sur Vercel (404 sur /en/connexion, OK en local). */
+      afterFiles: [
         { source: '/en', destination: '/landing-en.html' },
-        { source: '/en/', destination: '/landing-en.html' },
       ],
     };
   },
