@@ -26,10 +26,11 @@ const T = {
     terminal: 'Terminal',
     stop: 'Arrêter la VM',
     stopping: 'Arrêt…',
-    snapshotOn: 'Sauvegarder une snapshot avant l’arrêt',
-    snapshotHint: 'Le disque de la VM est sauvegardé, la VM s’éteint et revient au pool ; le prochain démarrage restaure vos données.',
+    snapshotOn: 'Conserver les données (snapshot)',
+    snapshotName: 'Nom de la snapshot (facultatif)',
+    snapshotHint: 'Le disque de la VM est sauvegardé avec un nom, la VM s’éteint et revient au pool ; démarrez la snapshot pour retrouver cet état.',
     snapshotting: 'Sauvegarde…',
-    snapshotNotice: 'Snapshot sauvegardée : la machine est libérée. « Démarrer une VM » restaure vos données.',
+    snapshotNotice: 'Snapshot sauvegardée : la machine est libérée. Retrouvez-la sous « Vos snapshots » pour démarrer une VM dans cet état.',
     snapshotError: 'Sauvegarde impossible.',
     nextCharge: 'Prochain débit',
     charging: 'Débit en cours',
@@ -58,10 +59,11 @@ const T = {
     terminal: 'Terminal',
     stop: 'Stop the VM',
     stopping: 'Stopping…',
-    snapshotOn: 'Save a snapshot before stopping',
-    snapshotHint: 'The VM disk is saved, the VM shuts down and returns to the pool; the next start restores your data.',
+    snapshotOn: 'Keep session data (snapshot)',
+    snapshotName: 'Snapshot name (optional)',
+    snapshotHint: 'The VM disk is saved with a name, the VM shuts down and returns to the pool; start the snapshot to get that state back.',
     snapshotting: 'Saving…',
-    snapshotNotice: 'Snapshot saved: the machine was released. “Start a VM” restores your data.',
+    snapshotNotice: 'Snapshot saved: the machine was released. Find it under “Your snapshots” to start a VM in that state.',
     snapshotError: 'Could not save the snapshot.',
     nextCharge: 'Next charge',
     charging: 'Charge in progress',
@@ -113,6 +115,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
   const [snapshot, setSnapshot] = useState(false);
+  const [snapshotName, setSnapshotName] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
   const [hasSaved, setHasSaved] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -373,15 +376,21 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
     setBusy('stop');
     setError('');
     try {
+      const body = { name: current.name };
+      if (snapshot) body.label = snapshotName.trim();
       const response = await fetch(snapshot ? '/api/cli/snapshot' : '/api/cli/stop', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: current.name }),
+        body: JSON.stringify(body),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || (snapshot ? t.snapshotError : t.stopError));
       setSavedNotice(Boolean(data.saved));
-      if (data.saved) setHasSaved(true);
+      if (data.saved) {
+        setHasSaved(true);
+        setSnapshotName('');
+        window.dispatchEvent(new Event('devsky:snapshots-changed'));
+      }
       store(null);
       setVm(null);
       setCopied('');
@@ -478,19 +487,29 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
           </div>
 
           <div className="mact">
-            <label
-              className="small"
-              title={t.snapshotHint}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, flexBasis: '100%' }}
-            >
-              <input
-                type="checkbox"
-                checked={snapshot}
-                onChange={(e) => setSnapshot(e.target.checked)}
-                disabled={busy === 'stop'}
-              />
-              <span>{t.snapshotOn}</span>
-            </label>
+            <div className="snapopt">
+              <label className="small" title={t.snapshotHint}>
+                <input
+                  type="checkbox"
+                  checked={snapshot}
+                  onChange={(e) => setSnapshot(e.target.checked)}
+                  disabled={busy === 'stop'}
+                />
+                <span>{t.snapshotOn}</span>
+              </label>
+              {snapshot && (
+                <input
+                  className="snapinput"
+                  type="text"
+                  value={snapshotName}
+                  maxLength={60}
+                  placeholder={t.snapshotName}
+                  aria-label={t.snapshotName}
+                  onChange={(e) => setSnapshotName(e.target.value)}
+                  disabled={busy === 'stop'}
+                />
+              )}
+            </div>
             <a className="pill" href={terminal} target="_blank" rel="noopener">
               <span className="dot">›_</span>
               {t.terminal}
