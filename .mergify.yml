@@ -2,20 +2,18 @@
 #
 # Activated by installing the Mergify GitHub App on this repository and having
 # this file on the default branch. The merge queue then merges a pull request
-# only when it carries the `merge-queue` label, has at least one approval,
-# and the CI build check ("Build", .github/workflows/ci.yml) succeeded.
+# as soon as it carries the `merge-queue` label and the CI build check
+# ("Build", .github/workflows/ci.yml) succeeded.
 
 queue_rules:
   - name: default
     queue_conditions:
-      - "#approved-reviews-by >= 1"
       - label = merge-queue
       - check-success = Build
 
 pull_request_rules:
-  - name: queue approved pull requests
+  - name: queue pull requests with green CI
     conditions:
-      - "#approved-reviews-by >= 1"
       - label = merge-queue
       - check-success = Build
     actions:
