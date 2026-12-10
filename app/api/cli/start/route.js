@@ -5,6 +5,7 @@ import {
   accountBalance,
   blockUsd,
   chargeVmStart,
+  isFreeAccount,
   settleBilling,
   BLOCK_SECONDS,
 } from '../../../../lib/credit.js';
@@ -75,8 +76,10 @@ export async function POST(req) {
 
     const pool = await listVms();
     const cost = blockUsd();
+    /* Compte créé avant la fin de l'offre : pas de vérification de solde ni de débit. */
+    const free = await isFreeAccount(user.id);
     const balance = await accountBalance(user.id);
-    if (balance < cost) {
+    if (!free && balance < cost) {
       return NextResponse.json(
         {
           error: `Solde insuffisant : ${balance.toFixed(2)} $, un démarrage coûte ${cost.toFixed(2)} $. Recharge sur /compte.`,
@@ -137,7 +140,7 @@ export async function POST(req) {
 
     const password = user.viaCli ? '' : await setVmPassword(started.started);
 
-    console.log('[cli:start]', { user: user.email, vm: started.started, os: requested, cost, balance: charged.balanceUsd });
+    console.log('[cli:start]', { user: user.email, vm: started.started, os: requested, cost, free: charged.free, balance: charged.balanceUsd });
     return NextResponse.json({
       ok: true,
       name: started.started,
@@ -146,7 +149,8 @@ export async function POST(req) {
       next_charge_in: Number(started.next_charge_in || BLOCK_SECONDS),
       block_seconds: BLOCK_SECONDS,
       expires_in: Number(started.next_charge_in || BLOCK_SECONDS),
-      cost_usd: cost,
+      free: charged.free,
+      cost_usd: charged.free ? 0 : cost,
       balance_usd: charged.balanceUsd,
       ssh: started.ssh,
       password,
