@@ -10,14 +10,14 @@ export default [
     blocks: [
       {
         t: 'p',
-        text: "Devsky n'utilise pas de conteneurs partagés : chaque client reçoit une machine virtuelle KVM, avec son propre noyau et son propre disque virtuel. Les invitités ne partagent que le matériel de l'hôte.",
+        text: "Devsky n'utilise pas de conteneurs partagés : chaque client reçoit une machine virtuelle KVM, avec son propre noyau et un disque virtuel dédié à la VM, réutilisé entre les baux. Les invités ne partagent que le matériel de l'hôte.",
       },
       {
         t: 'table',
         head: ['Élément', 'Isolation'],
         rows: [
           ['Noyau', 'Un noyau par VM'],
-          ['Disque', 'Image qcow2 propre au bail'],
+          ['Disque', 'Image qcow2 du pool, réutilisée entre les baux ; effacement non garanti'],
           ['Mémoire', 'Allouée à la VM par l’hyperviseur'],
           ['Réseau', 'Adresse du pool, SSH via tailnet'],
           ['Mot de passe', 'Unique par bail'],
@@ -74,7 +74,13 @@ export default [
       { t: 'h2', text: 'Dans la VM' },
       {
         t: 'p',
-        text: "Tout ce que vous écrivez sur le disque reste dans la VM pendant le bail. À l'arrêt, le disque est rendu avec la machine : sans snapshot, le contenu n'est pas conservé pour vous.",
+        text: "Tout ce que vous écrivez sur le disque reste dans la VM pendant le bail. À l'arrêt, le disque est rendu avec la machine : sans snapshot, le contenu n'est pas conservé pour vous, et il n'est pas garanti effacé avant sa réutilisation.",
+      },
+      {
+        t: 'note',
+        kind: 'warn',
+        title: 'Le disque n’est pas effacé à l’arrêt',
+        text: "Devsky ne garantit pas l'effacement du disque d'une VM rendue au pool : ne comptez pas sur `devsky stop` pour supprimer des données sensibles. Effacez-les dans la VM avant l'arrêt, ou gardez-les dans une snapshot.",
       },
       {
         t: 'note',

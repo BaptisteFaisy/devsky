@@ -102,7 +102,7 @@ devsky stop warm-2   # par son nom`,
         t: 'note',
         kind: 'warn',
         title: 'Le disque n’est pas gardé',
-        text: "Une VM rendue au pool peut être réattribuée à quelqu'un d'autre, puis réinitialisée. Si vous tenez à vos fichiers, prenez une [snapshot](/fr/docs/snapshots/creer) avant, ou conservez la session (ci-dessous).",
+        text: "Une VM rendue au pool peut être réattribuée à quelqu'un d'autre sans que son disque soit garanti effacé. Ne stockez pas de secrets durables dans une VM dont vous n'avez plus besoin. Si vous tenez à vos fichiers, prenez une [snapshot](/fr/docs/snapshots/creer) avant.",
       },
       { t: 'h2', text: 'Sauvegarder une snapshot avant l’arrêt' },
       {
@@ -122,7 +122,7 @@ devsky stop warm-2   # par son nom`,
       { t: 'h2', text: 'Crédit épuisé : l’arrêt automatique' },
       {
         t: 'p',
-        text: "Quand le solde ne couvre plus un bloc, la VM est arrêtée automatiquement, comme par `devsky stop` : la machine retourne au pool sans garantie sur son disque. Rechargez votre compte puis `devsky start` pour repartir sur une VM du pool. Si votre travail doit survivre, prenez une snapshot **avant** que le crédit ne s'épuise, ou conservez la session.",
+        text: "Quand le solde ne couvre plus un bloc, la VM est arrêtée automatiquement, comme par `devsky stop` : la machine retourne au pool sans garantie sur son disque. Rechargez votre compte puis `devsky start` pour repartir sur une VM du pool. Si votre travail doit survivre, prenez une snapshot **avant** que le crédit ne s'épuise.",
       },
       { t: 'h2', text: 'Préparer vos applications avant l’arrêt' },
       {
