@@ -48,6 +48,11 @@ Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DAT
 - `/en/inscription`, `/en/connexion`, `/en/compte` : mêmes écrans que les routes françaises, avec la propriété `lang="en"` sur les formulaires partagés (le français reste le défaut) et un en-tête propre (`app/en/layout.js`). Les boutons de la page anglaise mènent vers ces routes.
 - API : les routes acceptent `lang: 'en'` dans le corps JSON (POST) ou `?lang=en` (GET) pour renvoyer leurs messages en anglais. Sans ce paramètre, les messages français sont inchangés (`lib/messages.js`).
 
+## CI et Mergify
+
+- `.github/workflows/ci.yml` : le job `Build` (Node 20, `npm ci`, `npm run build`) tourne sur le runner auto-hébergé `baptiste-MS-7D18` (labels `self-hosted`, `devsky`) pour les pushes et les PR du dépôt. Les PR venues de forks restent sur `ubuntu-latest` pour ne pas exécuter de code non fiable sur la machine.
+- Une PR ne part en file de merge qu'avec le label `merge-queue`, au moins une approbation et le check `Build` vert (`.mergify.yml`).
+
 ## Lancer en local
 
 ```bash
