@@ -20,6 +20,9 @@ export async function GET(req) {
   } catch (e) {
     return NextResponse.json({ error: 'Jeton CLI invalide.' }, { status: 401, headers: NO_STORE });
   }
+  if (!identity) {
+    return NextResponse.json({ error: 'Jeton CLI invalide.' }, { status: 401, headers: NO_STORE });
+  }
   try {
     await ensureSchema();
     const { rows } = await query('SELECT id, email FROM users WHERE email = $1', [identity.email]);
