@@ -26,6 +26,8 @@ Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-8, 8
 | `RESEND_API_KEY` | conseillé | Clé Resend (resend.com) pour recevoir les messages du formulaire par e-mail. Sans elle, les messages sont seulement dans les journaux Vercel. |
 | `CONTACT_FROM` | non | Expéditeur vérifié chez Resend, par exemple `Devsky <contact@devsky.io>`. |
 | `CONTACT_TO` | non | Destinataires, séparés par des virgules (par défaut : les deux adresses de l'équipe). |
+| `STRIPE_SECRET_KEY` | oui pour la carte | Clé secrète Stripe (Développeurs → Clés API). En test : `sk_test_…`. |
+| `STRIPE_WEBHOOK_SECRET` | oui pour la carte | Secret de signature du webhook, endpoint `/api/stripe/webhook` (Développeurs → Webhooks). |
 
 Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DATABASE_URL` au lieu de `DATABASE_URL`, le code les accepte aussi (`lib/db.js`).
 
@@ -42,6 +44,8 @@ Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DAT
 - Retour sur le site : `GET /api/auth/me` lit ce cookie (réponse `private, no-store`) ; la page d'accueil affiche alors l'e-mail dans le bandeau et envoie vers `/compte`, `/connexion` et `/inscription` redirigent vers `/compte` quand la session est valide, et une session à moins de 15 jours de l'expiration est prolongée de 30 jours (renouvellement glissant). On reste donc connecté d'une visite à l'autre, sans ressaisir son mot de passe.
 - Connexion limitée à 8 essais par e-mail et 30 par IP sur 15 minutes.
 - Le solde est crédité **uniquement** quand `/api/checkout/status` confirme le paiement sur la blockchain, une seule fois par référence (clé primaire `topups.reference`).
+- Carte bancaire : `POST /api/wallet/deposit` ouvre une session Stripe Checkout en dollars (5 $ minimum, pas de plafond) ; le cookie de session donne le compte. Le crédit n'est ajouté que par le webhook `/api/stripe/webhook`, une fois par session (`topups.reference` = `stripe:<session>`, colonne `method` = `stripe`). Rien n'est crédité au retour du navigateur.
+- Remboursement et litige : les événements `charge.refunded` (total ou partiel, seul le complément est repris), `charge.dispute.created` et `charge.dispute.closed` reprennent ou rendent le crédit. Le débit s'écrit dans `charges` (références `refund:<paiement>:<cumul>` et `dispute:<litige>`), donc le solde baisse. Un litige gagné rend le crédit (`litige-gagne:<litige>`).
 - Le schéma est créé automatiquement au premier appel (`lib/db.js`, repris dans `db/schema.sql`).
 
 ## Version anglaise
@@ -76,3 +80,4 @@ La page d'accueil est `public/landing.html`, servie sur `/` par une réécriture
 
 Chaque commande créée puis payée apparaît dans les journaux Vercel (`[commande:créée]`, `[commande:payée]`) avec le montant et l'e-mail du client.
 Les fonds arrivent directement dans votre wallet Phantom.
+Les paiements par carte apparaissent avec `[carte:session]` (création) et `[stripe:paiement]` (crédit confirmé). Un renvoi du même événement Stripe ne crédite pas deux fois.

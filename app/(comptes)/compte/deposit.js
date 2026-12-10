@@ -18,6 +18,15 @@ const AMOUNTS = {
   ],
 };
 
+/** Dépôt par carte : 5 $ minimum, aligné sur MIN_CARD_USD (lib/payment.js). */
+const CARD_AMOUNTS = [5, 10, 20, 50];
+const MIN_CARD = 5;
+
+/** Méthodes affichées dans le panneau, dans cet ordre. */
+const METHODS = ['USDC', 'USDT', 'SOL', 'CARD'];
+/** Clé de texte courte associée à chaque méthode. */
+const SMALL = { USDC: 'usdcSmall', USDT: 'usdtSmall', SOL: 'solSmall', CARD: 'cardSmall' };
+
 const moneyFor = (lang) => (v) =>
   lang === 'en'
     ? '$' + new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)
@@ -36,14 +45,17 @@ const T = {
   fr: {
     paymentFailed: 'Paiement indisponible pour le moment.',
     openTitle: 'Déposer du crédit',
-    openSmall: 'USDC ou SOL · dès 0,02 $',
+    openSmall: 'Carte, USDC, USDT ou SOL · dès 0,02 $',
     doneTitle: 'Paiement reçu.',
     cancel: 'Annuler',
     close: 'Fermer',
     otherAmountPlaceholder: 'Autre montant, en $',
     otherAmountLabel: 'Autre montant',
     usdcSmall: 'Phantom · dès 0,02 $',
+    usdtSmall: 'Phantom · dès 0,02 $',
     solSmall: 'Phantom · au cours du jour',
+    cardSmall: 'Stripe · dès 5 $',
+    card: 'Carte',
     depositVerb: 'Déposer',
     ofVps: 'de VPS',
     depositLabel: 'Déposer',
@@ -58,14 +70,17 @@ const T = {
   en: {
     paymentFailed: 'Payment unavailable right now.',
     openTitle: 'Add credit',
-    openSmall: 'USDC or SOL · from $0.02',
+    openSmall: 'Card, USDC, USDT or SOL · from $0.02',
     doneTitle: 'Payment received.',
     cancel: 'Cancel',
     close: 'Close',
     otherAmountPlaceholder: 'Other amount, in $',
     otherAmountLabel: 'Other amount',
     usdcSmall: 'Phantom · from $0.02',
+    usdtSmall: 'Phantom · from $0.02',
     solSmall: 'Phantom · current rate',
+    cardSmall: 'Stripe · from $5',
+    card: 'Card',
     depositVerb: 'Add',
     ofVps: 'of VPS',
     depositLabel: 'Add',
@@ -81,14 +96,13 @@ const T = {
 
 export default function Deposit({ lang = 'fr' }) {
   const t = T[lang] || T.fr;
-  const amounts = AMOUNTS[lang] || AMOUNTS.fr;
   const money = moneyFor(lang);
   const duration = durationFor(lang);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(0.02);
   const [custom, setCustom] = useState('');
-  const [currency, setCurrency] = useState('USDC');
+  const [method, setMethod] = useState('USDC');
   const [pay, setPay] = useState(null);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
@@ -97,7 +111,9 @@ export default function Deposit({ lang = 'fr' }) {
 
   useEffect(() => () => clearInterval(poll.current), []);
 
-  const amountOk = amount >= 0.02 && amount <= 1000;
+  const minAmount = method === 'CARD' ? MIN_CARD : 0.02;
+  const amountOk = amount >= minAmount;
+  const presets = method === 'CARD' ? CARD_AMOUNTS.map((v) => [v, duration(v)]) : AMOUNTS[lang] || AMOUNTS.fr;
 
   async function start(e) {
     e.preventDefault();
@@ -105,11 +121,24 @@ export default function Deposit({ lang = 'fr' }) {
     setBusy(true);
     setError('');
     try {
+      /* Carte bancaire : session Stripe Checkout, puis retour sur /compte?paiement=succes. */
+      if (method === 'CARD') {
+        const r = await fetch('/api/wallet/deposit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usd: amount, ...(lang === 'en' ? { lang: 'en' } : {}) }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.url) throw new Error(d.error || t.paymentFailed);
+        window.location.assign(d.url);
+        return;
+      }
+
       /* Le cookie de session identifie le compte : aucun e-mail dans la requête. */
       const r = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usd: amount, currency, ...(lang === 'en' ? { lang: 'en' } : {}) }),
+        body: JSON.stringify({ usd: amount, currency: method, ...(lang === 'en' ? { lang: 'en' } : {}) }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || t.paymentFailed);
@@ -149,6 +178,14 @@ export default function Deposit({ lang = 'fr' }) {
     setError('');
   }
 
+  function pickMethod(v) {
+    setMethod(v);
+    const min = v === 'CARD' ? MIN_CARD : 0.02;
+    if (amount < min) setAmount(min);
+    setCustom('');
+    setError('');
+  }
+
   function close() {
     clearInterval(poll.current);
     setOpen(false);
@@ -182,7 +219,7 @@ export default function Deposit({ lang = 'fr' }) {
         {!pay ? (
           <form onSubmit={start} noValidate>
             <div className="amounts">
-              {amounts.map(([v, label]) => (
+              {presets.map(([v, label]) => (
                 <button
                   key={v}
                   type="button"
@@ -198,8 +235,7 @@ export default function Deposit({ lang = 'fr' }) {
             <input
               className="field"
               type="number"
-              min="0.02"
-              max="1000"
+              min={minAmount}
               step="0.01"
               inputMode="decimal"
               placeholder={t.otherAmountPlaceholder}
@@ -214,16 +250,16 @@ export default function Deposit({ lang = 'fr' }) {
               style={{ marginTop: 10 }}
             />
             <div className="methods" style={{ marginTop: 10 }}>
-              {['USDC', 'SOL'].map((c) => (
+              {METHODS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   className="method"
-                  aria-pressed={currency === c}
-                  onClick={() => setCurrency(c)}
+                  aria-pressed={method === c}
+                  onClick={() => pickMethod(c)}
                 >
-                  {c}
-                  <small>{c === 'USDC' ? t.usdcSmall : t.solSmall}</small>
+                  {c === 'CARD' ? t.card : c}
+                  <small>{t[SMALL[c]]}</small>
                 </button>
               ))}
             </div>
@@ -250,7 +286,7 @@ export default function Deposit({ lang = 'fr' }) {
                 <>
                   {t.scanPre} <a href={pay.url}>{t.openPhantom}</a>. {t.amountLabel}{' '}
                   <b>
-                    {Number(pay.amount).toFixed(pay.currency === 'USDC' ? 2 : 6)} {pay.currency}
+                    {Number(pay.amount).toFixed(pay.currency === 'SOL' ? 6 : 2)} {pay.currency}
                   </b>
                   .
                 </>

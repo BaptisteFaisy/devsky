@@ -7,6 +7,7 @@ import Logout from './logout.js';
 import Deposit from './deposit.js';
 import Machine from './machine.js';
 import VmsList from './vms-list.js';
+import AutoRefresh from '../admin/auto-refresh.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,7 @@ const T = {
     unavailableText: 'Votre espace client est momentanément inaccessible. Réessayez dans un instant.',
     backToSite: 'Retour au site',
     credit: 'de crédit',
+    paidOk: 'Paiement reçu. Votre solde se met à jour dès que Stripe confirme, en quelques secondes.',
     hoursLeft: 'Heures restantes à 0,02 $/h',
     vmsRunning: 'VMs en cours',
     yourMachines: 'Vos machines',
@@ -33,6 +35,7 @@ const T = {
     unavailableText: 'Your client area is temporarily unavailable. Please try again in a moment.',
     backToSite: 'Back to site',
     credit: 'of credit',
+    paidOk: 'Payment received. Your balance updates as soon as Stripe confirms, within a few seconds.',
     hoursLeft: 'Hours remaining at $0.02/h',
     vmsRunning: 'Running VMs',
     yourMachines: 'Your machines',
@@ -68,6 +71,7 @@ export async function CompteView({ lang = 'fr', searchParams }) {
   const count = countFor(lang);
   const params = await searchParams;
   const code = normalizeCode(params?.code);
+  const paid = params?.paiement === 'succes';
   let user = null;
   try {
     user = await currentUser();
@@ -106,6 +110,13 @@ export async function CompteView({ lang = 'fr', searchParams }) {
           <small>{t.credit}</small>
         </div>
       </div>
+
+      {paid && (
+        <>
+          <p className="paid-ok">{t.paidOk}</p>
+          <AutoRefresh seconds={4} times={3} />
+        </>
+      )}
 
       <div className="stats">
         <div className="stat">
