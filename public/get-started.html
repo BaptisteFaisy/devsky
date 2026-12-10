@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Get started · Devsky</title>
+<meta name="description" content="Install the devsky CLI, start an 8 vCPU / 3 GB / 40 GB VM on Debian 13 or Alpine 3.25, connect to it, and stop it. $0.01 per 30 minutes, no duration cap.">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="canonical" href="https://devsky-eta.vercel.app/get-started">
+<link rel="alternate" hreflang="fr" href="https://devsky-eta.vercel.app/fr/get-started">
+<link rel="alternate" hreflang="en" href="https://devsky-eta.vercel.app/get-started">
+<link rel="alternate" hreflang="x-default" href="https://devsky-eta.vercel.app/get-started">
+<meta property="og:title" content="Devsky · Get started">
+<meta property="og:description" content="A full VM in two minutes. Install the CLI, start a machine, connect, stop. 8 vCPU, 3 GB RAM, 40 GB SSD, $0.01 per 30 minutes.">
+<meta property="og:image" content="/cloud.png">
+<meta property="og:locale" content="en_US">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{--ink:#0B1220;--muted:#5B6577;--dim:#98A1B2;--line:rgba(11,18,32,.08);--acc:#2F6BFF;--bg:#fff;--soft:#F5F7FB;--dark:#0B1220;--f:"Inter Tight",system-ui,-apple-system,sans-serif;--word:"Fredoka",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,monospace;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.035em;line-height:1.1;text-wrap:balance}
+p{margin:0}
+code,kbd,pre{font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:8px}
+.skip{position:absolute;left:12px;top:-48px;z-index:400;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-size:14px}
+.skip:focus{top:12px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:200;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:24px;height:64px;padding:0 24px}
+.brand{display:inline-flex;align-items:center;gap:8px;font-family:var(--word);font-weight:600;font-size:20px;text-decoration:none;letter-spacing:-.01em}
+.brand img{width:28px;height:28px}
+.brand em{font-family:var(--mono);font-style:normal;font-size:10.5px;font-weight:400;color:var(--muted);background:var(--soft);padding:3px 7px;border-radius:999px;letter-spacing:.02em;margin-left:2px}
+.top-nav{display:flex;gap:22px;margin-left:auto}
+.top-nav a{font-size:13.5px;color:var(--muted);text-decoration:none}
+.top-nav a:hover{color:var(--ink)}
+.top-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+.top-nav + .top-actions{margin-left:0}
+.lang{font-size:13px;color:var(--muted);text-decoration:none;padding:6px 4px}
+.lang:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;text-decoration:none;font-size:13.5px;font-weight:500;white-space:nowrap}
+.btn.ghost{color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.ghost:hover{background:var(--soft);color:var(--ink)}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.dark:hover{background:#1B2436}
+.btn .ar{font-family:var(--mono);font-size:12px;transform:translateY(-.5px)}
+
+/* layout */
+.shell{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:216px minmax(0,1fr);gap:64px;padding:40px 24px 120px}
+.side{position:relative}
+.side-in{position:sticky;top:92px}
+.side-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+.side-nav{display:grid;gap:2px;border-left:1px solid var(--line);padding-left:14px}
+.side-nav a{font-size:13.5px;color:var(--muted);text-decoration:none;padding:4px 0;line-height:1.4}
+.side-nav a:hover{color:var(--ink)}
+.side-nav a b{font-family:var(--mono);font-weight:400;font-size:10.5px;color:var(--dim);margin-right:7px}
+.side-nav a.on{color:var(--ink)}
+.side-nav a.on b{color:var(--acc)}
+.side-sep{height:18px}
+.side-card{margin-top:24px;padding:14px;border-radius:14px;background:var(--soft);font-size:12.5px;color:var(--muted);line-height:1.5}
+.side-card a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.side-card a:hover{border-color:var(--ink)}
+
+main{max-width:780px;min-width:0}
+.hero{padding:8px 0 44px;position:relative;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:-80px -120px auto -40px;height:280px;background:radial-gradient(60% 100% at 30% 0%,rgba(47,107,255,.09),transparent 70%);pointer-events:none;z-index:-1}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:14px}
+.hero h1{font-size:clamp(40px,6vw,62px);letter-spacing:-.05em;line-height:1.02;max-width:15ch}
+.lede{margin-top:20px;font-size:18px;line-height:1.55;color:var(--muted);max-width:62ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.chip{font-size:12.5px;color:var(--muted);background:var(--soft);border-radius:999px;padding:6px 11px;white-space:nowrap}
+.chip b{color:var(--ink);font-weight:500}
+
+.step{padding-top:34px;margin-top:52px;border-top:1px solid var(--line)}
+.step-head{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.step-n{font-family:var(--mono);font-size:11px;color:var(--acc);letter-spacing:.1em;padding-top:5px}
+.step h2{font-size:clamp(26px,3.4vw,32px)}
+.step .intro{color:var(--muted);font-size:15.5px;line-height:1.6;margin:10px 0 20px;max-width:68ch}
+.step h3{font-size:17px;margin:26px 0 8px;letter-spacing:-.02em}
+.step .note{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.55}
+.step .note a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.step .note a:hover{border-color:var(--ink)}
+
+/* code */
+.code{margin:14px 0 0;border-radius:14px;overflow:hidden;background:var(--dark);box-shadow:0 14px 40px -24px rgba(11,18,32,.5)}
+.code-top{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-bottom:1px solid rgba(255,255,255,.08);min-height:40px}
+.code-top .file{font-family:var(--mono);font-size:11px;color:#98A6BD;letter-spacing:.02em;margin-right:auto}
+.code-top .tabs{display:flex;gap:2px;background:rgba(255,255,255,.06);border-radius:8px;padding:2px}
+.code-top .tabs button{all:unset;cursor:pointer;font-family:var(--f);font-size:11.5px;color:#98A6BD;padding:4px 9px;border-radius:6px}
+.code-top .tabs button[aria-selected="true"]{background:rgba(255,255,255,.12);color:#fff}
+.copy{all:unset;cursor:pointer;font-size:11px;color:#98A6BD;padding:5px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.12);line-height:1;white-space:nowrap}
+.copy:hover{color:#fff;border-color:rgba(255,255,255,.28)}
+.copy.ok{color:#7EE2B8;border-color:rgba(126,226,184,.4)}
+pre{margin:0;padding:16px;overflow-x:auto;font-size:12.5px;line-height:1.75;color:#E7EEF9;tab-size:2}
+pre .c{color:#7C8BA3}
+pre .p{color:#7EE2B8}
+pre .k{color:#9DBBFF}
+.code[data-panel]{display:none}
+.code[data-panel].show{display:block}
+code.inline{font-size:.88em;background:var(--soft);color:var(--ink);padding:2px 6px;border-radius:6px;white-space:nowrap}
+
+.call{border-radius:14px;padding:14px 16px 14px 44px;background:#F0F5FF;position:relative;font-size:14px;line-height:1.55;color:#34435C;margin-top:16px}
+.call::before{content:"i";position:absolute;left:15px;top:14px;width:19px;height:19px;border-radius:50%;background:var(--acc);color:#fff;font-family:var(--mono);font-size:11px;display:grid;place-items:center}
+.call b{color:var(--ink);font-weight:500}
+.call.warn{background:#FFF7E8;color:#5A4A2A}
+.call.warn::before{content:"!";background:#C98A16}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse;margin-top:18px;font-size:14.5px}
+.tbl th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:400;text-align:left;padding:0 0 10px}
+.tbl th:last-child{text-align:right}
+.tbl td{padding:11px 0;border-top:1px solid var(--line);vertical-align:top;color:var(--muted)}
+.tbl td:first-child{color:var(--ink);white-space:nowrap;padding-right:24px;font-weight:500}
+.tbl td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.tbl td .mono{font-family:var(--mono);font-size:12.5px}
+.tbl tr.tot td{border-bottom:1px solid var(--line)}
+
+details.manual{margin-top:12px;font-size:13.5px;color:var(--muted)}
+details.manual summary{cursor:pointer;color:var(--muted);width:fit-content}
+details.manual summary:hover{color:var(--ink)}
+details.manual .code{margin-top:12px}
+
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.card{display:block;text-decoration:none;border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;transition:transform .2s,box-shadow .2s,border-color .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 16px 30px -24px rgba(11,18,32,.4);border-color:rgba(11,18,32,.16)}
+.card .k{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.card h3{font-size:15.5px;margin:8px 0 4px;letter-spacing:-.02em}
+.card p{font-size:13px;color:var(--muted);line-height:1.5}
+.card .go{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:11px;color:var(--acc)}
+
+.foot{margin-top:72px;padding-top:28px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.foot nav{display:flex;gap:18px;flex-wrap:wrap}
+.foot a{text-decoration:none}
+.foot a:hover{color:var(--ink)}
+
+@media (max-width:980px){
+  .shell{grid-template-columns:1fr;gap:0;padding-top:28px}
+  .side{display:none}
+  main{max-width:none}
+}
+@media (max-width:760px){
+  .top-nav{display:none}
+  .top-actions{margin-left:auto}
+  .btn.ghost{display:none}
+  .top-in{height:58px;padding:0 18px;gap:12px}
+  .shell{padding:24px 18px 80px}
+  .hero::before{inset:-40px -40px auto -40px}
+  .cards{grid-template-columns:1fr}
+  pre{font-size:11.5px;padding:14px}
+  .tbl td:first-child{white-space:normal;padding-right:14px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/"><img src="/cloud.webp" alt="" width="28" height="28">devsky<em>docs</em></a>
+    <nav class="top-nav" aria-label="Documentation">
+      <a href="#install">Install</a>
+      <a href="#start">Start a VM</a>
+      <a href="#use">Use it</a>
+      <a href="#code">From code</a>
+      <a href="#limits">Limits</a>
+    </nav>
+    <div class="top-actions">
+      <a class="lang" href="/fr/get-started" hreflang="fr" aria-label="Version française">FR</a>
+      <a class="btn ghost" href="/connexion">Sign in</a>
+      <a class="btn dark" href="#install">Get started <span class="ar" aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="side">
+    <div class="side-in">
+      <p class="side-label">On this page</p>
+      <nav class="side-nav" aria-label="On this page">
+        <a href="#install"><b>01</b>Install the CLI</a>
+        <a href="#start"><b>02</b>Start a VM</a>
+        <a href="#use"><b>03</b>Use it</a>
+        <a href="#code"><b>04</b>From code</a>
+        <a href="#limits"><b>05</b>Limits</a>
+        <a href="#next"><b>→</b>Next steps</a>
+      </nav>
+      <div class="side-sep"></div>
+      <div class="side-card">
+        Already installed?<br>
+        <a href="/compte">Open your dashboard</a> to top up, see your VMs and change the OS.
+      </div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <section class="hero">
+      <p class="eyebrow">Quickstart</p>
+      <h1>A full VM in two minutes.</h1>
+      <p class="lede">Install the devsky CLI, start a Debian 13 or Alpine 3.25 machine, and connect to it. No Tailscale and no VPN: the CLI reaches the public API, and SSH is tunneled for you.</p>
+      <div class="chips" aria-label="Machine specs">
+        <span class="chip"><b>8</b> vCPU</span>
+        <span class="chip"><b>3 GB</b> RAM</span>
+        <span class="chip"><b>40 GB</b> SSD</span>
+        <span class="chip"><b>$0.01</b> / 30 min</span>
+        <span class="chip">No duration cap</span>
+      </div>
+    </section>
+
+    <section class="step" id="install">
+      <div class="step-head"><span class="step-n">01</span><h2>Install the CLI</h2></div>
+      <p class="intro">One script downloads the CLI, installs it in <code class="inline">~/.local/bin</code> and adds that folder to your shell <code class="inline">PATH</code> permanently. It works on macOS, Linux and Windows through WSL.</p>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">install.sh</span>
+          <button class="copy" type="button" aria-label="Copy install command">Copy</button>
+        </div>
+<pre><code><span class="p">$</span> curl -fsSL https://devsky-eta.vercel.app/install | sh</code></pre>
+      </div>
+
+      <div class="call"><b>Open a new terminal</b> after installing. The current shell has not read the updated <code class="inline">PATH</code> yet, so <code class="inline">devsky</code> would not be found.</div>
+
+      <details class="manual">
+        <summary>Manual install, if you prefer</summary>
+        <div class="code">
+          <div class="code-top">
+            <span class="file">manual</span>
+            <button class="copy" type="button" aria-label="Copy manual install commands">Copy</button>
+          </div>
+<pre><code><span class="p">$</span> mkdir -p ~/.local/bin
+<span class="p">$</span> curl -fsSL https://r630-debian.tail3a8bdf.ts.net:8443/devsky/cli &gt; ~/.local/bin/devsky
+<span class="p">$</span> chmod +x ~/.local/bin/devsky
+<span class="p">$</span> export PATH="$HOME/.local/bin:$PATH"</code></pre>
+        </div>
+      </details>
+
+      <h3>Sign in once per machine</h3>
+      <p class="note">Create an account from the terminal, or link this machine to the account you already have. <code class="inline">devsky login</code> opens the site, asks you to approve the terminal, and stores a session valid for 30 days. Repeat on as many machines as you need.</p>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">terminal</span>
+          <button class="copy" type="button" aria-label="Copy sign-in commands">Copy</button>
+        </div>
+<pre><code><span class="c"># create an account</span>
+<span class="p">$</span> devsky register
+
+<span class="c"># or link this machine to an existing account</span>
+<span class="p">$</span> devsky login
+
+<span class="c"># no browser? sign in directly</span>
+<span class="p">$</span> devsky login --password</code></pre>
+      </div>
+
+      <div class="call"><b>No Tailscale required.</b> The CLI talks to the Devsky API over HTTPS. When Tailscale is available it is used for direct SSH; otherwise <code class="inline">devsky connect</code> opens the web terminal in your browser.</div>
+    </section>
+
+    <section class="step" id="start">
+      <div class="step-head"><span class="step-n">02</span><h2>Start a VM</h2></div>
+      <p class="intro">A machine is already suspended and waiting. Starting one is a resume, not a boot: it is usually ready in under a second. Billing runs in 30-minute blocks from the moment it starts.</p>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">terminal</span>
+          <button class="copy" type="button" aria-label="Copy start commands">Copy</button>
+        </div>
+<pre><code><span class="p">$</span> devsky start                     <span class="c"># Debian 13, the default</span>
+<span class="p">$</span> devsky start --os alpine         <span class="c"># Alpine 3.25, just this once</span></code></pre>
+      </div>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">example output</span>
+        </div>
+<pre><code>VM warm-1 created in 0.42s — Debian 13, $0.01 every 30 min
+IP           192.168.122.201
+Password     4f9c1e07b2ad8e61
+Terminal     https://r630-debian.tail3a8bdf.ts.net:8443/?arg=warm-1
+SSH          ssh -J r630-debian.tail3a8bdf.ts.net devsky@192.168.122.201
+Next         devsky start (another VM) · devsky terminal N · devsky stop</code></pre>
+      </div>
+
+      <p class="note"><code class="inline">create</code> is an alias for <code class="inline">start</code>, and <code class="inline">disable</code> is an alias for <code class="inline">stop</code>.</p>
+
+      <table class="tbl">
+        <caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Machine specifications</caption>
+        <thead><tr><th scope="col">Property</th><th scope="col">Value</th></tr></thead>
+        <tbody>
+          <tr><td>Type</td><td>Full virtual machine, KVM</td></tr>
+          <tr><td>OS</td><td>Debian 13 or Alpine 3.25</td></tr>
+          <tr><td>CPU</td><td>8 vCPU</td></tr>
+          <tr><td>RAM</td><td>3 GB</td></tr>
+          <tr><td>Disk</td><td>40 GB SSD</td></tr>
+          <tr><td>Installed</td><td><span class="mono">git</span>, <span class="mono">sudo</span>, OpenSSH</td></tr>
+          <tr><td>Billing</td><td>$0.01 per 30-minute block</td></tr>
+          <tr><td>Duration</td><td>No cap — runs until you stop it</td></tr>
+          <tr class="tot"><td>Pool</td><td>10 VMs total, 5 Debian + 5 Alpine</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Choose Debian or Alpine</h3>
+      <p class="note">Debian is the default. Your choice is stored in <code class="inline">~/.devsky/settings</code> and synced to your account, so the site and your next machine use the same OS. <code class="inline">--os</code> overrides it once without changing the preference.</p>
+      <div class="code">
+        <div class="code-top">
+          <span class="file">terminal</span>
+          <button class="copy" type="button" aria-label="Copy OS commands">Copy</button>
+        </div>
+<pre><code><span class="p">$</span> devsky settings                 <span class="c"># show the current choice</span>
+<span class="p">$</span> devsky settings alpine          <span class="c"># use Alpine for future starts</span>
+<span class="p">$</span> devsky settings debian          <span class="c"># back to Debian</span></code></pre>
+      </div>
+      <p class="note">The images are deliberately minimal: <code class="inline">git</code>, <code class="inline">sudo</code> and an SSH server. Install what your project needs inside the VM; nothing else is preloaded.</p>
+    </section>
+
+    <section class="step" id="use">
+      <div class="step-head"><span class="step-n">03</span><h2>Use it</h2></div>
+      <p class="intro">Open a shell, run a command, or hand the VM to a script. The password printed at start is regenerated for every lease; <code class="inline">devsky terminal</code> can reset it inside the VM if you lost it.</p>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">terminal</span>
+          <button class="copy" type="button" aria-label="Copy day-to-day commands">Copy</button>
+        </div>
+<pre><code><span class="p">$</span> devsky terminal 1              <span class="c"># SSH into warm-1 (Alpine: devsky terminal alpine-warm-1)</span>
+<span class="p">$</span> devsky connect                 <span class="c"># web terminal, plus IP and password</span>
+<span class="p">$</span> devsky connect 'uname -a'      <span class="c"># run one command inside the VM</span>
+<span class="p">$</span> devsky status                  <span class="c"># account, active VMs, next charge</span>
+<span class="p">$</span> devsky stop                    <span class="c"># stop and return the machine to the pool</span></code></pre>
+      </div>
+
+      <table class="tbl">
+        <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+        <tbody>
+          <tr><td>devsky connect</td><td>Opens a full shell in the browser (ttyd → SSH). Nothing to install on the client.</td></tr>
+          <tr><td>devsky terminal N</td><td>SSH into an already running VM. Does not start or bill anything.</td></tr>
+          <tr><td>devsky connect 'cmd'</td><td>Runs a command inside the current VM and prints its output.</td></tr>
+          <tr><td>devsky stop</td><td>Stops the VM and frees the slot. The current 30-minute block stays due.</td></tr>
+          <tr><td>devsky snapshot</td><td>Saves the disk, shuts the VM down and frees the machine.</td></tr>
+          <tr><td>devsky snapshots</td><td>Lists the snapshots saved for your account.</td></tr>
+          <tr class="tot"><td>devsky restore id</td><td>Restores a snapshot into a fresh VM. Billed one block.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="call warn"><b>Blocks are not refunded.</b> Each started 30-minute block is charged in full. Stopping after 5 minutes ends the VM, but the block remains due. <code class="inline">snapshot</code> is the clean way to pause work without losing the disk.</div>
+
+      <h3>SSH directly</h3>
+      <p class="note">The SSH line printed by <code class="inline">devsky start</code> gives you the host and the password. With Tailscale connected, use <code class="inline">ssh devsky@warm-1.&lt;tailnet&gt;</code> for a direct connection; otherwise open the web terminal with <code class="inline">devsky connect</code>, which tunnels SSH for you. The password changes at every new lease.</p>
+    </section>
+
+    <section class="step" id="code">
+      <div class="step-head"><span class="step-n">04</span><h2>From code</h2></div>
+      <p class="intro">Every command is scriptable. Use the CLI in a Makefile or a CI job; it handles login, the lease and the password for you.</p>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">ci.sh</span>
+          <button class="copy" type="button" aria-label="Copy CI script">Copy</button>
+        </div>
+<pre><code><span class="k">#!/bin/sh</span>
+<span class="k">set</span> -eu
+
+curl -fsSL https://devsky-eta.vercel.app/install | sh
+<span class="k">export</span> PATH="$HOME/.local/bin:$PATH"
+
+<span class="c"># Once per machine: devsky login --password</span>
+<span class="c"># In CI, reuse a session file created beforehand:</span>
+<span class="k">export</span> DEVSKY_AUTH=/path/to/auth
+
+devsky start --os alpine
+devsky connect './run-tests.sh'
+devsky stop</code></pre>
+      </div>
+
+      <p class="note">There is no SDK yet: the CLI is the supported client and wraps the HTTP API below. The session token is the <code class="inline">token=</code> line in <code class="inline">~/.devsky/auth</code>.</p>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">api.sh</span>
+          <button class="copy" type="button" aria-label="Copy API example">Copy</button>
+        </div>
+<pre><code><span class="k">export</span> DEVSKY_API=https://r630-debian.tail3a8bdf.ts.net:8443/devsky
+<span class="k">export</span> DEVSKY_TOKEN=$(sed -n 's/^token=//p' ~/.devsky/auth)
+
+<span class="c"># who am I?</span>
+curl -sS "$DEVSKY_API/api/me" -H "Authorization: Bearer $DEVSKY_TOKEN"
+
+<span class="c"># run a command in an active VM (body = the command)</span>
+printf 'uname -a' | curl -sS -X POST "$DEVSKY_API/api/exec" \
+  -H "Authorization: Bearer $DEVSKY_TOKEN" \
+  -H "X-Devsky-VM: warm-1" --data-binary @-
+
+<span class="c"># stop the VM and release its slot</span>
+curl -sS -X POST "$DEVSKY_API/api/vm/stop" \
+  -H "Authorization: Bearer $DEVSKY_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"warm-1"}'</code></pre>
+      </div>
+
+      <table class="tbl">
+        <thead><tr><th scope="col">Endpoint</th><th scope="col">Use</th></tr></thead>
+        <tbody>
+          <tr><td>GET /api/me</td><td>Check the token and the account it belongs to.</td></tr>
+          <tr><td>POST /api/exec</td><td>Run a command in a leased VM. Header <span class="mono">X-Devsky-VM</span>, raw command as body.</td></tr>
+          <tr><td>POST /api/vm/stop</td><td>Stop a VM and return it to the pool.</td></tr>
+          <tr class="tot"><td>POST /api/vm/snapshot</td><td>Save the disk and free the machine.</td></tr>
+        </tbody>
+      </table>
+      <p class="note">The API answers JSON, except <code class="inline">/api/exec</code> which returns plain text and puts the exit code in the <code class="inline">X-Devsky-Rc</code> header.</p>
+    </section>
+
+    <section class="step" id="limits">
+      <div class="step-head"><span class="step-n">05</span><h2>Limits</h2></div>
+      <p class="intro">The pool is shared and fixed at ten machines. Both OSes draw from it, so an Alpine start can wait while Debian slots are free.</p>
+      <table class="tbl">
+        <tbody>
+          <tr><td>Pool size</td><td>10 VMs in total</td></tr>
+          <tr><td>Per OS</td><td>5 Debian + 5 Alpine</td></tr>
+          <tr><td>Active per device</td><td>1 VM</td></tr>
+          <tr><td>Active overall</td><td>10 VMs</td></tr>
+          <tr><td>Minimum billing</td><td>One 30-minute block per start</td></tr>
+          <tr class="tot"><td>Maximum duration</td><td>None</td></tr>
+        </tbody>
+      </table>
+      <p class="note">If the pool is full, <code class="inline">devsky start</code> returns an error and the API refills as soon as a machine is freed. Retry a few seconds later, or stop a VM you no longer use.</p>
+    </section>
+
+    <section class="step" id="next">
+      <div class="step-head"><span class="step-n">→</span><h2>Next steps</h2></div>
+      <div class="cards">
+        <a class="card" href="/compte">
+          <span class="k">Dashboard</span>
+          <h3>Top up and manage VMs</h3>
+          <p>See your balance, your active machines and the OS selector.</p>
+          <span class="go">Open /compte →</span>
+        </a>
+        <a class="card" href="#use">
+          <span class="k">Reference</span>
+          <h3>Every CLI command</h3>
+          <p>Start, connect, stop, snapshot, restore and status, with examples.</p>
+          <span class="go">Read the commands →</span>
+        </a>
+        <a class="card" href="/fr/get-started" hreflang="fr">
+          <span class="k">Français</span>
+          <h3>Guide de démarrage</h3>
+          <p>The same quickstart, in French.</p>
+          <span class="go">Lire en français →</span>
+        </a>
+        <a class="card" href="/">
+          <span class="k">Devsky</span>
+          <h3>What the pool is made of</h3>
+          <p>Pricing, comparison and the infrastructure behind the machines.</p>
+          <span class="go">Back to the site →</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>© 2026 Devsky · VPS for AI agents</span>
+      <nav aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/fr/get-started" hreflang="fr">Français</a>
+        <a href="/connexion">Sign in</a>
+        <a href="/compte">Account</a>
+      </nav>
+    </footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  // Copy buttons
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('.copy');
+    if (!button) return;
+    var block = button.closest('.code');
+    var code = block && block.querySelector('pre code');
+    if (!code) return;
+    var text = code.innerText;
+    var done = function () {
+      var previous = button.textContent;
+      button.textContent = 'Copied';
+      button.classList.add('ok');
+      clearTimeout(button._t);
+      button._t = setTimeout(function () {
+        button.textContent = previous;
+        button.classList.remove('ok');
+      }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {});
+    } else {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand('copy'); done(); } catch (error) {}
+      document.body.removeChild(area);
+    }
+  });
+
+  // Highlight the section currently in view
+  var links = Array.prototype.slice.call(document.querySelectorAll('.side-nav a[href^="#"]'));
+  var targets = links.map(function (link) {
+    return document.querySelector(link.getAttribute('href'));
+  }).filter(Boolean);
+  if ('IntersectionObserver' in window && targets.length) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (link) {
+          link.classList.toggle('on', link.getAttribute('href') === '#' + entry.target.id);
+        });
+      });
+    }, { rootMargin: '-20% 0px -65% 0px', threshold: 0 });
+    targets.forEach(function (target) { observer.observe(target); });
+  }
+})();
+</script>
+</body>
+</html>

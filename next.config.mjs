@@ -1,13 +1,5 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  async redirects() {
-    return [
-      /* La documentation est en français sous /fr/docs ; /docs reste l'URL
-         évidente depuis le site anglais. */
-      { source: '/docs', destination: '/fr/docs', permanent: false },
-      { source: '/docs/:path*', destination: '/fr/docs/:path*', permanent: false },
-    ];
-  },
   async rewrites() {
     return {
       beforeFiles: [
@@ -20,6 +12,10 @@ const nextConfig = {
       afterFiles: [
         { source: '/en', destination: '/landing-en.html' },
         { source: '/fr', destination: '/landing.html' },
+        { source: '/get-started', destination: '/get-started.html' },
+        { source: '/quickstart', destination: '/get-started.html' },
+        { source: '/fr/get-started', destination: '/get-started-fr.html' },
+        { source: '/fr/quickstart', destination: '/get-started-fr.html' },
       ],
     };
   },
@@ -28,6 +24,8 @@ const nextConfig = {
     return [
       { source: '/landing.html', headers: noCache },
       { source: '/landing-en.html', headers: noCache },
+      { source: '/get-started.html', headers: noCache },
+      { source: '/get-started-fr.html', headers: noCache },
     ];
   },
 };
