@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import './comptes.css';
 
-export const metadata = { title: 'Devsky · Compte' };
+export const metadata = { title: 'Devsky · Account' };
 
+/* English client area (default). French pages live under /fr with their own header. */
 export default function ComptesLayout({ children }) {
   return (
     <div className="sky">
@@ -17,9 +18,14 @@ export default function ComptesLayout({ children }) {
           <img src="/cloud.webp" alt="" width="26" height="26" />
           devsky
         </Link>
-        <Link className="sky-link" href="/">
-          Retour au site
-        </Link>
+        <span style={{ display: 'inline-flex', gap: 18, alignItems: 'center' }}>
+          <Link className="sky-link" href="/fr" hrefLang="fr" aria-label="Version française">
+            FR
+          </Link>
+          <Link className="sky-link" href="/">
+            Back to site
+          </Link>
+        </span>
       </header>
       <main className="sky-main">{children}</main>
     </div>

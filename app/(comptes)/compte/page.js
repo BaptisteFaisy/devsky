@@ -52,7 +52,7 @@ function Unavailable({ lang = 'fr' }) {
       <p className="small">{t.unavailableText}</p>
       <div className="fend">
         <span className="hint" />
-        <Link className="next" href={lang === 'en' ? '/en' : '/'} aria-label={t.backToSite}>
+        <Link className="next" href={lang === 'fr' ? '/fr' : '/'} aria-label={t.backToSite}>
           <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
         </Link>
       </div>
@@ -62,7 +62,7 @@ function Unavailable({ lang = 'fr' }) {
 
 export async function CompteView({ lang = 'fr', searchParams }) {
   const t = T[lang] || T.fr;
-  const prefix = lang === 'en' ? '/en' : '';
+  const prefix = lang === 'fr' ? '/fr' : '';
   const money = moneyFor(lang);
   const count = countFor(lang);
   const params = await searchParams;
@@ -104,7 +104,7 @@ export async function CompteView({ lang = 'fr', searchParams }) {
         </div>
         <div className="stat">
           <span>{t.vmsRunning}</span>
-          <b>{count(summary.vms.length)}</b>
+          <b>{count(summary.vms.filter((vm) => vm.status === 'en cours').length)}</b>
         </div>
       </div>
 
@@ -132,5 +132,5 @@ export async function CompteView({ lang = 'fr', searchParams }) {
 }
 
 export default async function Compte({ searchParams }) {
-  return <CompteView lang="fr" searchParams={searchParams} />;
+  return <CompteView lang="en" searchParams={searchParams} />;
 }

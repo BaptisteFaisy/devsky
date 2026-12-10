@@ -12,7 +12,7 @@ export default function Logout({ lang = 'fr' }) {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
     } finally {
-      router.push(lang === 'en' ? '/en' : '/');
+      router.push(lang === 'fr' ? '/fr' : '/');
       router.refresh();
     }
   }

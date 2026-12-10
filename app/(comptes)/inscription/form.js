@@ -122,7 +122,7 @@ const T = {
 
 export default function InscriptionForm({ next = '/compte', lang = 'fr' }) {
   const t = T[lang] || T.fr;
-  const prefix = lang === 'en' ? '/en' : '';
+  const prefix = lang === 'fr' ? '/fr' : '';
   const amounts = AMOUNTS[lang] || AMOUNTS.fr;
   const money = moneyFor(lang);
   const duration = durationFor(lang);

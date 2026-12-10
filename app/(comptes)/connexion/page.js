@@ -17,5 +17,5 @@ export default async function Connexion({ searchParams }) {
     console.error('[connexion:session]', e.message);
   }
   if (user) redirect(next);
-  return <ConnexionForm next={next} />;
+  return <ConnexionForm next={next} lang="en" />;
 }
