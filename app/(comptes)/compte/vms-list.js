@@ -3,18 +3,44 @@
 const T = {
   fr: {
     hint: 'Cliquez sur une machine pour voir son IP, son mot de passe et son terminal.',
+    cpu: 'CPU',
+    ram: 'RAM',
     disk: 'Disque',
-    unit: 'Go',
+    ramUnit: 'Mo',
+    diskUnit: 'Go',
   },
   en: {
     hint: 'Click a machine to see its IP, password and terminal.',
+    cpu: 'CPU',
+    ram: 'RAM',
     disk: 'Disk',
-    unit: 'GB',
+    ramUnit: 'MB',
+    diskUnit: 'GB',
   },
 };
 
 const number = (lang, value) =>
   new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'fr-FR', { maximumFractionDigits: 1 }).format(value);
+
+const numeric = (value) => {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const ratio = (used, total) => (total > 0 ? Math.min(100, Math.max(0, (used / total) * 100)) : 0);
+
+function Meter({ label, percent, value }) {
+  return (
+    <span className="vmmetric">
+      <em>{label}</em>
+      <span className="vmbar" aria-hidden="true">
+        <i style={{ width: `${percent}%` }} />
+      </span>
+      <span className="vmval">{value}</span>
+    </span>
+  );
+}
 
 export default function VmsList({ vms, lang = 'fr' }) {
   const t = T[lang] || T.fr;
@@ -31,25 +57,36 @@ export default function VmsList({ vms, lang = 'fr' }) {
   return (
     <>
       {vms.map((vm, i) => {
-        const used = Number(vm.diskUsedGb);
-        const total = Number(vm.diskTotalGb);
-        const hasDisk = Number.isFinite(used) && Number.isFinite(total) && total > 0;
-        const percent = hasDisk ? Math.min(100, Math.max(0, (used / total) * 100)) : 0;
+        const cpu = numeric(vm.cpuPct);
+        const ramUsed = numeric(vm.ramUsedMb);
+        const ramTotal = numeric(vm.ramTotalMb);
+        const diskUsed = numeric(vm.diskUsedGb);
+        const diskTotal = numeric(vm.diskTotalGb);
+        const hasRam = ramUsed !== null && ramTotal !== null && ramTotal > 0;
+        const hasDisk = diskUsed !== null && diskTotal !== null && diskTotal > 0;
         return (
           <button type="button" className="vm" key={`${vm.name}-${i}`} onClick={() => open(vm.name)}>
             <span className="vminfo">
               <b>{vm.name}</b>
-              {hasDisk && (
-                <span
-                  className="vmdisk"
-                  aria-label={`${t.disk} : ${number(lang, used)} / ${number(lang, total)} ${t.unit}`}
-                >
-                  <span className="vmdisk-bar" aria-hidden="true">
-                    <i style={{ width: `${percent}%` }} />
-                  </span>
-                  <em>
-                    {number(lang, used)} / {number(lang, total)} {t.unit}
-                  </em>
+              {(cpu !== null || hasRam || hasDisk) && (
+                <span className="vmstats">
+                  {cpu !== null && (
+                    <Meter label={t.cpu} percent={ratio(cpu, 100)} value={`${number(lang, cpu)} %`} />
+                  )}
+                  {hasRam && (
+                    <Meter
+                      label={t.ram}
+                      percent={ratio(ramUsed, ramTotal)}
+                      value={`${number(lang, ramUsed)} / ${number(lang, ramTotal)} ${t.ramUnit}`}
+                    />
+                  )}
+                  {hasDisk && (
+                    <Meter
+                      label={t.disk}
+                      percent={ratio(diskUsed, diskTotal)}
+                      value={`${number(lang, diskUsed)} / ${number(lang, diskTotal)} ${t.diskUnit}`}
+                    />
+                  )}
                 </span>
               )}
             </span>
