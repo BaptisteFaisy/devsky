@@ -23,9 +23,9 @@ const CARD_AMOUNTS = [5, 10, 20, 50];
 const MIN_CARD = 5;
 
 /** Méthodes affichées dans le panneau, dans cet ordre. */
-const METHODS = ['USDC', 'SOL', 'CARD'];
+const METHODS = ['USDC', 'USDT', 'SOL', 'CARD'];
 /** Clé de texte courte associée à chaque méthode. */
-const SMALL = { USDC: 'usdcSmall', SOL: 'solSmall', CARD: 'cardSmall' };
+const SMALL = { USDC: 'usdcSmall', USDT: 'usdtSmall', SOL: 'solSmall', CARD: 'cardSmall' };
 
 const moneyFor = (lang) => (v) =>
   lang === 'en'
@@ -45,13 +45,14 @@ const T = {
   fr: {
     paymentFailed: 'Paiement indisponible pour le moment.',
     openTitle: 'Déposer du crédit',
-    openSmall: 'Carte, USDC ou SOL · dès 0,02 $',
+    openSmall: 'Carte, USDC, USDT ou SOL · dès 0,02 $',
     doneTitle: 'Paiement reçu.',
     cancel: 'Annuler',
     close: 'Fermer',
     otherAmountPlaceholder: 'Autre montant, en $',
     otherAmountLabel: 'Autre montant',
     usdcSmall: 'Phantom · dès 0,02 $',
+    usdtSmall: 'Phantom · dès 0,02 $',
     solSmall: 'Phantom · au cours du jour',
     cardSmall: 'Stripe · dès 5 $',
     card: 'Carte',
@@ -69,13 +70,14 @@ const T = {
   en: {
     paymentFailed: 'Payment unavailable right now.',
     openTitle: 'Add credit',
-    openSmall: 'Card, USDC or SOL · from $0.02',
+    openSmall: 'Card, USDC, USDT or SOL · from $0.02',
     doneTitle: 'Payment received.',
     cancel: 'Cancel',
     close: 'Close',
     otherAmountPlaceholder: 'Other amount, in $',
     otherAmountLabel: 'Other amount',
     usdcSmall: 'Phantom · from $0.02',
+    usdtSmall: 'Phantom · from $0.02',
     solSmall: 'Phantom · current rate',
     cardSmall: 'Stripe · from $5',
     card: 'Card',
