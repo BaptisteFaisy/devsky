@@ -385,7 +385,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
   }
 
   const terminal = vm ? vm.terminal || TTY_FALLBACK + encodeURIComponent(vm.name) : '';
-  const osLabel = os === 'alpine' ? 'Alpine 3.25' : 'Debian 12';
+  const osLabel = os === 'alpine' ? 'Alpine 3.25' : 'Debian 13';
 
   return (
     <section className="machine" aria-label={t.title}>
@@ -409,7 +409,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
               disabled={!!busy}
               aria-label={t.os}
             >
-              <option value="debian">Debian 12</option>
+              <option value="debian">Debian 13</option>
               <option value="alpine">Alpine 3.25</option>
             </select>
           </div>
@@ -429,7 +429,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
           </div>
           <div className="mrow">
             <span>{t.os}</span>
-            <b>{vm.os === 'alpine' ? 'Alpine 3.25' : 'Debian 12'}</b>
+            <b>{vm.os === 'alpine' ? 'Alpine 3.25' : 'Debian 13'}</b>
           </div>
           <div className="mrow">
             <span>{t.ip}</span>
