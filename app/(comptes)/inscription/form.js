@@ -57,6 +57,7 @@ const T = {
     usdcSmall: 'Phantom · dès 0,02 $',
     solSmall: 'Phantom · au cours du jour',
     cardSoon: 'Carte bancaire : bientôt disponible.',
+    promo: 'Offre : compte créé avant le 18 décembre à minuit, utilisation non facturée.',
     depositVerb: 'Déposer',
     ofVps: 'de VPS',
     depositLabel: 'Déposer',
@@ -99,6 +100,7 @@ const T = {
     usdcSmall: 'Phantom · from $0.02',
     solSmall: 'Phantom · current rate',
     cardSoon: 'Bank card: coming soon.',
+    promo: 'Offer: account created before December 18 at midnight, usage is not billed.',
     depositVerb: 'Add',
     ofVps: 'of VPS',
     depositLabel: 'Add',
@@ -366,6 +368,7 @@ export default function InscriptionForm({ next = '/compte', lang = 'fr' }) {
             ))}
           </div>
           <p className="small">{t.cardSoon}</p>
+          <p className="small">{t.promo}</p>
           <div className="fend">
             <span className={error ? 'hint warn' : 'hint'}>
               {error || (

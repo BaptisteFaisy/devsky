@@ -85,6 +85,26 @@ const PAIRS = [
     1
   ],
   [
+    "/* bandeau promo noir : appel à l'action « créez un compte », compte à rebours jusqu'au 18 à minuit */",
+    "/* black promo bar: \"create an account\" call to action, countdown to the 18th at midnight */",
+    1
+  ],
+  [
+    "<a class=\"promo\" id=\"promo\" data-day=\"j\" href=\"/fr/inscription\" data-start>",
+    "<a class=\"promo\" id=\"promo\" data-day=\"d\" href=\"/inscription\" data-start>",
+    1
+  ],
+  [
+    "<span class=\"promo-lab\">Offre</span>",
+    "<span class=\"promo-lab\">Offer</span>",
+    1
+  ],
+  [
+    "Utilisez nos serveurs gratuitement",
+    "Use our servers for free",
+    1
+  ],
+  [
     "<span>03</span>Le prix",
     "<span>03</span>The price",
     1
@@ -135,8 +155,8 @@ const PAIRS = [
     1
   ],
   [
-    "href=\"/en\" hreflang=\"en\" aria-label=\"English version\"",
-    "href=\"/\" hreflang=\"fr\" aria-label=\"Version française\"",
+    "href=\"/\" hreflang=\"en\" aria-label=\"English version\"",
+    "href=\"/fr\" hreflang=\"fr\" aria-label=\"Version française\"",
     1
   ],
   [
@@ -225,28 +245,13 @@ const PAIRS = [
     1
   ],
   [
-    ">0,1 vCPU<",
-    ">0.1 vCPU<",
-    1
-  ],
-  [
-    "aria-pressed=\"true\">0,25<",
-    "aria-pressed=\"true\">0.25<",
-    1
-  ],
-  [
-    ">0,5<",
-    ">0.5<",
+    ">0,5 vCPU<",
+    ">0.5 vCPU<",
     1
   ],
   [
     "<th>Fournisseur</th><th>Prix / heure</th><th>Agents / machine</th><th>Par agent / mois</th>",
     "<th>Provider</th><th>Price / hour</th><th>Agents / machine</th><th>Per agent / month</th>",
-    1
-  ],
-  [
-    "<p class=\"fn\">Mémoire par agent : 300 Mo (Claude Code), 5 Mo (ZeroClaw). Machines concurrentes : 4 vCPU, 8 Go ; prix publics relevés par boat.dev/compare le 8 novembre 2026. La consommation de processeur par agent dépend du travail : choisissez-la ci-dessus.</p>",
-    "<p class=\"fn\">Memory per agent: 300 MB (Claude Code), 5 MB (ZeroClaw). Competing machines: 4 vCPU, 8 GB; public prices collected by boat.dev/compare on November 8, 2026. CPU use per agent depends on the work: choose it above.</p>",
     1
   ],
   [
@@ -510,13 +515,13 @@ const PAIRS = [
     1
   ],
   [
+    "location.href=sessionEmail?'/fr/compte':'/fr/inscription'",
     "location.href=sessionEmail?'/compte':'/inscription'",
-    "location.href=sessionEmail?'/en/compte':'/en/inscription'",
     1
   ],
   [
+    "location.href=sessionEmail?'/fr/compte':'/fr/connexion'",
     "location.href=sessionEmail?'/compte':'/connexion'",
-    "location.href=sessionEmail?'/en/compte':'/en/connexion'",
     1
   ]
 ];
