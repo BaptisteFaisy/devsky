@@ -13,6 +13,19 @@ Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-8, 8
 - `app/api/checkout` : crée une demande de paiement **Solana Pay** (USDC ou SOL) vers votre wallet Phantom, avec QR code.
 - `app/api/checkout/status` : vérifie sur la blockchain que le paiement est bien arrivé, avec le bon montant.
 - `lib/payment.js` : prix à l'heure, durées proposées, signature des commandes.
+- `app/fr/docs` : la documentation du service, servie sur `/fr/docs` (voir ci-dessous).
+
+## Documentation
+
+La documentation est servie sur **`/fr/docs`** (source : `app/fr/docs`). `/docs` et `/docs/*` redirigent vers la version française, pour que l'URL évidente fonctionne aussi depuis le site anglais.
+
+- `app/fr/docs/content/*.js` : les pages, groupées par thème (démarrage, CLI, machines, accès, snapshots, compte et facturation, équipes, sécurité, guides, API, aide). Chaque page est un tableau de blocs (`p`, `h2`, `ul`, `code`, `note`, `table`, `steps`, `cards`).
+- `app/fr/docs/content/index.js` : ordre des groupes et des pages, sommaire, pagination et index de recherche.
+- `app/fr/docs/nav.js`, `search.js`, `doc-page.js`, `blocks.js` : navigation, recherche locale (⌘K), rendu et table des matières.
+- `app/fr/docs/docs.css` : coque de la documentation, adaptée de docs.boat.dev.
+- Pour ajouter une page : l'ajouter au module de son groupe, puis l'importer dans `content/index.js`. Les liens internes sont des chemins `/fr/docs/...`.
+
+La page Compte pointe vers la documentation (`/fr/docs` en français, `/docs` en anglais).
 
 ## Variables d'environnement (Vercel → Project → Settings → Environment Variables)
 

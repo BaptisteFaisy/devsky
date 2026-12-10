@@ -27,6 +27,7 @@ const T = {
     vmsRunning: 'VMs en cours',
     yourMachines: 'Vos machines',
     empty: 'Aucune VM en cours. Votre crédit est prêt dès que vous lancez une machine.',
+    docs: 'Documentation',
   },
   en: {
     unavailableTitle: 'Account unavailable',
@@ -37,6 +38,7 @@ const T = {
     vmsRunning: 'Running VMs',
     yourMachines: 'Your machines',
     empty: 'No VM running. Your credit is ready as soon as you launch a machine.',
+    docs: 'Documentation',
   },
 };
 
@@ -132,6 +134,9 @@ export async function CompteView({ lang = 'fr', searchParams }) {
       </div>
 
       <div className="account-foot">
+        <Link className="ghost" href={lang === 'fr' ? '/fr/docs' : '/docs'}>
+          {t.docs}
+        </Link>
         <Link className="ghost" href={prefix || '/'}>
           {t.backToSite}
         </Link>

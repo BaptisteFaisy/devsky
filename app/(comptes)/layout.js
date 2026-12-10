@@ -19,6 +19,9 @@ export default function ComptesLayout({ children }) {
           devsky
         </Link>
         <span style={{ display: 'inline-flex', gap: 18, alignItems: 'center' }}>
+          <Link className="sky-link" href="/docs">
+            Docs
+          </Link>
           <Link className="sky-link" href="/fr" hrefLang="fr" aria-label="Version française">
             FR
           </Link>
