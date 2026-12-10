@@ -200,6 +200,11 @@ const PAIRS = [
     1
   ],
   [
+    "02<b>Comparatif</b>",
+    "02<b>Comparison</b>",
+    1
+  ],
+  [
     "<h2>Plus d\\'agents pour moins cher.</h2>",
     "<h2>More agents for less.</h2>",
     1
@@ -242,6 +247,11 @@ const PAIRS = [
   [
     "<p class=\"fn\">Mémoire par agent : 300 Mo (Claude Code), 5 Mo (ZeroClaw). Machines concurrentes : 4 vCPU, 8 Go ; prix publics relevés par boat.dev/compare le 8 novembre 2026. La consommation de processeur par agent dépend du travail : choisissez-la ci-dessus.</p>",
     "<p class=\"fn\">Memory per agent: 300 MB (Claude Code), 5 MB (ZeroClaw). Competing machines: 4 vCPU, 8 GB; public prices collected by boat.dev/compare on November 8, 2026. CPU use per agent depends on the work: choose it above.</p>",
+    1
+  ],
+  [
+    "03<b>Technique</b>",
+    "03<b>Tech</b>",
     1
   ],
   [
