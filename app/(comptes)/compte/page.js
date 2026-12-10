@@ -56,7 +56,7 @@ export default async function Compte() {
 
       <div className="stats">
         <div className="stat">
-          <span>Heures restantes à 0,03 $/h</span>
+          <span>Heures restantes à 0,02 $/h</span>
           <b>{count(summary.hours)} h</b>
         </div>
         <div className="stat">

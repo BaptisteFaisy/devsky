@@ -4,16 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 const AMOUNTS = [
-  [0.03, '1 h'],
-  [1, '33 h'],
-  [10, '14 j'],
-  [30, '42 j'],
+  [0.02, '1 h'],
+  [1, '50 h'],
+  [10, '21 j'],
+  [30, '63 j'],
 ];
 
 const money = (v) =>
   new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + ' $';
 
-const hours = (v) => Math.floor(v / 0.03);
+const hours = (v) => Math.floor(Math.round(v * 100) / 2);
 
 function duration(usd) {
   const h = hours(usd);
@@ -25,7 +25,7 @@ export default function Inscription() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [amount, setAmount] = useState(0.03);
+  const [amount, setAmount] = useState(0.02);
   const [custom, setCustom] = useState('');
   const [currency, setCurrency] = useState('USDC');
   const [error, setError] = useState('');
@@ -38,7 +38,7 @@ export default function Inscription() {
 
   const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
   const passwordOk = password.length >= 8;
-  const amountOk = amount >= 0.03 && amount <= 1000;
+  const amountOk = amount >= 0.02 && amount <= 1000;
 
   async function createAccount(e) {
     e.preventDefault();
@@ -216,7 +216,7 @@ export default function Inscription() {
           <input
             className="field"
             type="number"
-            min="0.03"
+            min="0.02"
             max="1000"
             step="0.01"
             inputMode="decimal"
@@ -240,7 +240,7 @@ export default function Inscription() {
                 onClick={() => setCurrency(c)}
               >
                 {c}
-                <small>{c === 'USDC' ? 'Phantom · dès 0,03 $' : 'Phantom · au cours du jour'}</small>
+                <small>{c === 'USDC' ? 'Phantom · dès 0,02 $' : 'Phantom · au cours du jour'}</small>
               </button>
             ))}
           </div>

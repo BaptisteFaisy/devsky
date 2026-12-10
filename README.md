@@ -1,6 +1,6 @@
 # Devsky
 
-Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-15, 15 vCPU à Paris, 0,03 $/h).
+Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-8, 8 vCPU, 3 Go de RAM et 40 Go de disque à Paris, 0,02 $/h).
 
 ## Ce que contient le projet
 
@@ -31,7 +31,7 @@ Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DAT
 
 - `/inscription` : e-mail, mot de passe (8 caractères minimum), puis crédit et paiement Phantom.
 - `/connexion` : e-mail, mot de passe, puis espace client.
-- `/compte` : solde, heures restantes à 0,03 $/h, VMs en cours.
+- `/compte` : solde, heures restantes à 0,02 $/h, VMs en cours.
 - Mots de passe hachés avec bcrypt (12 tours), jamais stockés ni journalisés en clair.
 - Session : jeton aléatoire dans un cookie `httpOnly`, `SameSite=Lax`, `Secure` en production ; seule son empreinte SHA-256 est en base, et elle expire au bout de 30 jours.
 - Connexion limitée à 8 essais par e-mail et 30 par IP sur 15 minutes.

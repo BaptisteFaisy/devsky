@@ -31,7 +31,7 @@ export async function POST(req) {
     const email = normalizeEmail(user?.email || body.email);
     if (!isEmail(email)) throw new PublicError('Indiquez une adresse e-mail valide pour recevoir vos accès.');
 
-    // Deux façons de commander : un crédit libre en dollars (dès 0,03 $) ou une durée prépayée.
+    // Deux façons de commander : un crédit libre en dollars (dès 0,02 $) ou une durée prépayée.
     let usd;
     let hours;
     if (body.usd !== undefined && body.usd !== null && body.usd !== '') {

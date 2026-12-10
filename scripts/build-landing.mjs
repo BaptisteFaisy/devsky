@@ -49,7 +49,7 @@ h = h.replace(/(fr:\{nav_offer)/, 'fr:{pay_wait:"En attente du paiement… Valid
 
 const head = `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Devsky : le VPS le moins cher pour faire tourner vos agents IA. 15 vCPU à Paris pour 0,03 $ de l'heure.">
+<meta name="description" content="Devsky : le VPS le moins cher pour faire tourner vos agents IA. 8 vCPU à Paris pour 0,02 $ de l'heure.">
 <style>body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
 `;
 fs.writeFileSync(out, head + h + '\n</body></html>\n');
