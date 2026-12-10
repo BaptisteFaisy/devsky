@@ -19,6 +19,9 @@ export default function FrLayout({ children }) {
           devsky
         </Link>
         <span style={{ display: 'inline-flex', gap: 18, alignItems: 'center' }}>
+          <Link className="sky-link" href="/fr/docs">
+            Documentation
+          </Link>
           <Link className="sky-link" href="/" hrefLang="en" aria-label="English version">
             EN
           </Link>

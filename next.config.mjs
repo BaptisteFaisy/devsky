@@ -1,5 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [
+      /* La documentation est en français sous /fr/docs ; /docs reste l'URL
+         évidente depuis le site anglais. */
+      { source: '/docs', destination: '/fr/docs', permanent: false },
+      { source: '/docs/:path*', destination: '/fr/docs/:path*', permanent: false },
+    ];
+  },
   async rewrites() {
     return {
       beforeFiles: [
