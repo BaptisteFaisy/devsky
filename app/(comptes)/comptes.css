@@ -198,6 +198,12 @@
 button.vm { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 button.vm:hover b { text-decoration: underline; text-underline-offset: 3px; }
 button.vm:focus-visible { outline: 2px solid var(--acc); border-radius: 6px; }
+button.vm { align-items: center; }
+button.vm .vminfo { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--ink); }
+.vmdisk { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.vmdisk-bar { width: 110px; height: 4px; border-radius: 999px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; flex: none; }
+.vmdisk-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ink); }
+.vmdisk em { font-style: normal; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .empty { font-size: 14.5px; color: var(--muted); padding: 16px 0; border-bottom: 1px solid var(--line); }
 /* Dépôt crypto depuis l'espace client */
 .deposit { display: flex; flex-direction: column; }
