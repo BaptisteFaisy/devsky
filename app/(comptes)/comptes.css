@@ -327,3 +327,14 @@ button.vm .vminfo { display: flex; flex-direction: column; gap: 6px; min-width: 
 .outline:hover { background: var(--soft); }
 .outline:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .outline[disabled] { opacity: 0.45; pointer-events: none; }
+
+/* Retour de Stripe : le solde arrive avec le webhook, on le rappelle au client. */
+.paid-ok {
+  padding: 10px 14px;
+  border: 1px solid #cfe9d8;
+  border-radius: 12px;
+  background: #eef8f1;
+  color: #1f7a44;
+  font-size: 13px;
+  line-height: 1.45;
+}

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { Connection, PublicKey, clusterApiUrl } from '@solana/web3.js';
 import { FindReferenceError, ValidateTransferError, findReference, validateTransfer } from '@solana/pay';
 import BigNumber from 'bignumber.js';
-import { PublicError, recipientKey, usdcMint, verifyOrder } from '../../../../lib/payment.js';
+import { PublicError, SOLANA_TOKENS, recipientKey, tokenMint, verifyOrder } from '../../../../lib/payment.js';
 import { creditTopup } from '../../../../lib/credit.js';
 import { langOf, m } from '../../../../lib/messages.js';
 
@@ -21,6 +21,10 @@ export async function GET(req) {
     const order = verifyOrder(token, lang);
     if (!order) throw new PublicError(m(lang, 'orderUnknown'));
 
+    /* Commandes antérieures : currency vaut USDC ou SOL. Un jeton inconnu est refusé. */
+    const symbol = SOLANA_TOKENS[order.currency] ? order.currency : '';
+    if (!symbol) throw new PublicError(m(lang, 'paymentMismatch'));
+
     const connection = new Connection(process.env.SOLANA_RPC_URL || clusterApiUrl('mainnet-beta'), 'confirmed');
     const reference = new PublicKey(order.reference);
     try {
@@ -31,7 +35,8 @@ export async function GET(req) {
         {
           recipient: recipientKey(lang),
           amount: new BigNumber(order.amount),
-          splToken: order.currency === 'USDC' ? usdcMint() : undefined,
+          /* Le SOL arrive en lamports, pas comme jeton SPL : pas de mint à vérifier. */
+          splToken: symbol === 'SOL' ? undefined : tokenMint(symbol, lang),
           reference,
         },
         { commitment: 'confirmed' },
@@ -44,7 +49,7 @@ export async function GET(req) {
             reference: order.reference,
             userId: order.userId,
             usd: order.usd,
-            currency: order.currency,
+            currency: symbol,
           });
         } catch (e) {
           /* Le paiement reste valide même si le crédit échoue ; il sera retenté au prochain appel. */
@@ -52,7 +57,7 @@ export async function GET(req) {
         }
       }
 
-      console.log('[commande:payée]', { reference: order.reference, signature, currency: order.currency, usd: order.usd, email: order.email, credited });
+      console.log('[commande:payée]', { reference: order.reference, signature, currency: symbol, usd: order.usd, email: order.email, credited });
       return NextResponse.json({ paid: true, signature, credited });
     } catch (e) {
       if (e instanceof FindReferenceError) return NextResponse.json({ paid: false });
