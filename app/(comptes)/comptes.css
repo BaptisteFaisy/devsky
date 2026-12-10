@@ -196,6 +196,45 @@
 .vm { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .vm span { color: var(--muted); }
 .empty { font-size: 14.5px; color: var(--muted); padding: 16px 0; border-bottom: 1px solid var(--line); }
+/* Dépôt crypto depuis l'espace client */
+.deposit { display: flex; flex-direction: column; }
+.deposit-open {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+}
+.deposit-open small { color: rgba(255, 255, 255, 0.65); font-size: 12.5px; font-weight: 400; }
+.deposit-open:hover { opacity: 0.92; }
+.deposit-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 60px -36px rgba(11, 18, 32, 0.5);
+}
+.deposit-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.deposit-top h2 { font-size: 18px; font-weight: 500; letter-spacing: -0.02em; margin: 0; }
+.spin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  display: inline-block;
+  animation: spin 0.7s linear infinite;
+}
+.spin-dark { border-color: rgba(11, 18, 32, 0.2); border-top-color: var(--ink); }
+@keyframes spin { to { transform: rotate(360deg); } }
 .account-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .ghost {
   all: unset;
@@ -206,6 +245,39 @@
   text-underline-offset: 3px;
 }
 .ghost:hover { color: var(--ink); }
+
+/* Sortie sans payer, depuis l'étape crédit */
+.later {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: background 0.2s;
+}
+.skip:hover { background: #e9eef7; }
+.skip svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 @media (max-width: 480px) {
   .card { padding: 22px; }
   .stats { grid-template-columns: 1fr; }

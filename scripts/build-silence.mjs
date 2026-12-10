@@ -79,7 +79,10 @@ fc.addEventListener('submit',async function(e){e.preventDefault();if(!can())retu
     catch(err){F.err=err.message;render()}finally{F.busy=false;sync()}}});
 function open(mode){last=last||document.activeElement;clearInterval(poll);F={mode:mode,s:1,e:'',a:.02,c:false,cur:'USDC',err:'',busy:false};flow.hidden=false;document.body.style.overflow='hidden';render()}
 function close(){clearInterval(poll);flow.hidden=true;document.body.style.overflow='';if(last&&last.focus)last.focus();last=null}
-document.addEventListener('click',function(e){if(e.target.closest('[data-start]')&&!e.target.closest('.fcard'))open('signup');if(e.target.closest('[data-login]'))open('login');if(e.target===flow)close()});
+/* session : cookie de connexion encore valide → le bandeau propose le compte (e-mail affiché), pas une nouvelle connexion */
+var sessionEmail='';
+fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.email)return;sessionEmail=d.email;var label=d.email.length>26?d.email.slice(0,25)+'…':d.email;document.querySelectorAll('[data-login]').forEach(function(b){b.title=d.email;for(var i=0;i<b.childNodes.length;i++){if(b.childNodes[i].nodeType===3)b.childNodes[i].textContent=label}})}).catch(function(){});
+document.addEventListener('click',function(e){if(e.target.closest('[data-start]')&&!e.target.closest('.fcard')){location.href=sessionEmail?'/compte':'/inscription';return}if(e.target.closest('[data-login]')){location.href=sessionEmail?'/compte':'/connexion';return}if(e.target===flow)close()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!flow.hidden)close()});
 
 `);

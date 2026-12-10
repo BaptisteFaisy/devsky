@@ -6,6 +6,8 @@ Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-8, 8
 
 - `public/landing.html` : la page du site, design « Silence » (haut de page, offre, comparatif, technique, contact).
   Elle est générée à partir de la maquette validée avec `npm run landing`. Ne pas la modifier à la main.
+- `public/landing-en.html` : la même page en anglais, servie sur `/en`. Régénérée avec `node scripts/build-landing-en.mjs`.
+  Toute retouche de `landing.html` doit être répercutée dans la génération anglaise (le script échoue si un texte source a changé).
 - `public/cloud.webp`, `public/cloud.png`, `public/favicon.png` : le nuage de verre, pré-rendu en 3D.
 - `app/api/contact` : le formulaire « Nous contacter » ; les messages partent par e-mail à l'équipe (Resend) et restent dans les journaux Vercel.
 - `app/api/checkout` : crée une demande de paiement **Solana Pay** (USDC ou SOL) vers votre wallet Phantom, avec QR code.
@@ -34,9 +36,16 @@ Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DAT
 - `/compte` : solde, heures restantes à 0,02 $/h, VMs en cours.
 - Mots de passe hachés avec bcrypt (12 tours), jamais stockés ni journalisés en clair.
 - Session : jeton aléatoire dans un cookie `httpOnly`, `SameSite=Lax`, `Secure` en production ; seule son empreinte SHA-256 est en base, et elle expire au bout de 30 jours.
+- Retour sur le site : `GET /api/auth/me` lit ce cookie (réponse `private, no-store`) ; la page d'accueil affiche alors l'e-mail dans le bandeau et envoie vers `/compte`, `/connexion` et `/inscription` redirigent vers `/compte` quand la session est valide, et une session à moins de 15 jours de l'expiration est prolongée de 30 jours (renouvellement glissant). On reste donc connecté d'une visite à l'autre, sans ressaisir son mot de passe.
 - Connexion limitée à 8 essais par e-mail et 30 par IP sur 15 minutes.
 - Le solde est crédité **uniquement** quand `/api/checkout/status` confirme le paiement sur la blockchain, une seule fois par référence (clé primaire `topups.reference`).
 - Le schéma est créé automatiquement au premier appel (`lib/db.js`, repris dans `db/schema.sql`).
+
+## Version anglaise
+
+- `/en` : page d'accueil en anglais (`public/landing-en.html`, servie par réécriture comme `/` pour le français). Le globe du bandeau bascule FR ↔ EN sur les deux pages ; les deux fichiers partagent le même HTML/CSS/JS, seuls les textes et le format des nombres changent.
+- `/en/inscription`, `/en/connexion`, `/en/compte` : mêmes écrans que les routes françaises, avec la propriété `lang="en"` sur les formulaires partagés (le français reste le défaut) et un en-tête propre (`app/en/layout.js`). Les boutons de la page anglaise mènent vers ces routes.
+- API : les routes acceptent `lang: 'en'` dans le corps JSON (POST) ou `?lang=en` (GET) pour renvoyer leurs messages en anglais. Sans ce paramètre, les messages français sont inchangés (`lib/messages.js`).
 
 ## Lancer en local
 

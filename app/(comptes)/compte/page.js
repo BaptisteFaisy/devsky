@@ -3,22 +3,55 @@ import { redirect } from 'next/navigation';
 import { currentUser } from '../../../lib/auth.js';
 import { accountSummary } from '../../../lib/credit.js';
 import Logout from './logout.js';
+import DeviceApproval from './device-approval.js';
+import Deposit from './deposit.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const money = (v) =>
-  new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + ' $';
-const count = (v) => new Intl.NumberFormat('fr-FR').format(v);
+const moneyFor = (lang) => (v) =>
+  lang === 'en'
+    ? '$' + new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)
+    : new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + ' $';
+const countFor = (lang) => (v) => new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'fr-FR').format(v);
 
-function Unavailable() {
+const T = {
+  fr: {
+    unavailableTitle: 'Compte indisponible',
+    unavailableText: 'Votre espace client est momentanément inaccessible. Réessayez dans un instant.',
+    backToSite: 'Retour au site',
+    credit: 'de crédit',
+    hoursLeft: 'Heures restantes à 0,02 $/h',
+    vmsRunning: 'VMs en cours',
+    yourMachines: 'Vos machines',
+    empty: 'Aucune VM en cours. Votre crédit est prêt dès que vous lancez une machine.',
+  },
+  en: {
+    unavailableTitle: 'Account unavailable',
+    unavailableText: 'Your client area is temporarily unavailable. Please try again in a moment.',
+    backToSite: 'Back to site',
+    credit: 'of credit',
+    hoursLeft: 'Hours remaining at $0.02/h',
+    vmsRunning: 'Running VMs',
+    yourMachines: 'Your machines',
+    empty: 'No VM running. Your credit is ready as soon as you launch a machine.',
+  },
+};
+
+const normalizeCode = (value) => {
+  const compact = String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  return compact.length > 4 ? `${compact.slice(0, 4)}-${compact.slice(4)}` : compact;
+};
+
+function Unavailable({ lang = 'fr' }) {
+  const t = T[lang] || T.fr;
   return (
     <div className="card">
-      <h1>Compte indisponible</h1>
-      <p className="small">Votre espace client est momentanément inaccessible. Réessayez dans un instant.</p>
+      <h1>{t.unavailableTitle}</h1>
+      <p className="small">{t.unavailableText}</p>
       <div className="fend">
         <span className="hint" />
-        <Link className="next" href="/" aria-label="Retour au site">
+        <Link className="next" href={lang === 'en' ? '/en' : '/'} aria-label={t.backToSite}>
           <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
         </Link>
       </div>
@@ -26,22 +59,31 @@ function Unavailable() {
   );
 }
 
-export default async function Compte() {
+export async function CompteView({ lang = 'fr', searchParams }) {
+  const t = T[lang] || T.fr;
+  const prefix = lang === 'en' ? '/en' : '';
+  const money = moneyFor(lang);
+  const count = countFor(lang);
+  const params = await searchParams;
+  const code = normalizeCode(params?.code);
   let user = null;
   try {
     user = await currentUser();
   } catch (e) {
     console.error('[compte:lecture]', e.message);
-    return <Unavailable />;
+    return <Unavailable lang={lang} />;
   }
-  if (!user) redirect('/connexion');
+  if (!user) {
+    const target = `${prefix}/compte` + (code ? `?code=${code}` : '');
+    redirect(`${prefix}/connexion?next=` + encodeURIComponent(target));
+  }
 
   let summary;
   try {
     summary = await accountSummary(user.id);
   } catch (e) {
     console.error('[compte:resume]', e.message);
-    return <Unavailable />;
+    return <Unavailable lang={lang} />;
   }
 
   return (
@@ -50,25 +92,29 @@ export default async function Compte() {
         <span className="who">{user.email}</span>
         <div className="balance">
           {money(summary.balanceUsd)}
-          <small>de crédit</small>
+          <small>{t.credit}</small>
         </div>
       </div>
 
+      <DeviceApproval code={code} lang={lang} />
+
       <div className="stats">
         <div className="stat">
-          <span>Heures restantes à 0,02 $/h</span>
+          <span>{t.hoursLeft}</span>
           <b>{count(summary.hours)} h</b>
         </div>
         <div className="stat">
-          <span>VMs en cours</span>
+          <span>{t.vmsRunning}</span>
           <b>{count(summary.vms.length)}</b>
         </div>
       </div>
 
+      <Deposit lang={lang} />
+
       <div className="panel">
-        <h2>Vos machines</h2>
+        <h2>{t.yourMachines}</h2>
         {summary.vms.length === 0 ? (
-          <p className="empty">Aucune VM en cours. Votre crédit est prêt dès que vous lancez une machine.</p>
+          <p className="empty">{t.empty}</p>
         ) : (
           summary.vms.map((vm, i) => (
             <div className="vm" key={`${vm.name}-${i}`}>
@@ -80,11 +126,15 @@ export default async function Compte() {
       </div>
 
       <div className="account-foot">
-        <Link className="ghost" href="/">
-          Retour au site
+        <Link className="ghost" href={prefix || '/'}>
+          {t.backToSite}
         </Link>
-        <Logout />
+        <Logout lang={lang} />
       </div>
     </div>
   );
+}
+
+export default async function Compte({ searchParams }) {
+  return <CompteView lang="fr" searchParams={searchParams} />;
 }

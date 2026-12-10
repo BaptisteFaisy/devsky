@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-export default function Logout() {
+export default function Logout({ lang = 'fr' }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -12,7 +12,7 @@ export default function Logout() {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
     } finally {
-      router.push('/');
+      router.push(lang === 'en' ? '/en' : '/');
       router.refresh();
     }
   }
@@ -20,7 +20,7 @@ export default function Logout() {
   return (
     <button className="pill" type="button" onClick={logout} disabled={busy}>
       <span className="dot">X</span>
-      {busy ? 'Déconnexion…' : 'Se déconnecter'}
+      {busy ? (lang === 'en' ? 'Logging out…' : 'Déconnexion…') : lang === 'en' ? 'Log out' : 'Se déconnecter'}
     </button>
   );
 }

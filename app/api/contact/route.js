@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { langOf, m } from '../../../lib/messages.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,10 +22,11 @@ export async function POST(req) {
   // Champ piège invisible : un humain le laisse vide.
   if (body.site) return NextResponse.json({ ok: true });
 
+  const lang = langOf(body.lang);
   const email = String(body.email || '').trim().slice(0, 200);
   const message = String(body.message || '').trim().slice(0, 5000);
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ error: 'Indiquez une adresse e-mail valide.' }, { status: 400 });
-  if (message.length < 2) return NextResponse.json({ error: 'Votre message est vide.' }, { status: 400 });
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ error: m(lang, 'invalidEmail') }, { status: 400 });
+  if (message.length < 2) return NextResponse.json({ error: m(lang, 'emptyMessage') }, { status: 400 });
 
   console.log('[contact]', { email, message });
 

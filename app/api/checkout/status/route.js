@@ -4,6 +4,7 @@ import { FindReferenceError, ValidateTransferError, findReference, validateTrans
 import BigNumber from 'bignumber.js';
 import { PublicError, recipientKey, usdcMint, verifyOrder } from '../../../../lib/payment.js';
 import { creditTopup } from '../../../../lib/credit.js';
+import { langOf, m } from '../../../../lib/messages.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,10 +15,11 @@ export const dynamic = 'force-dynamic';
  * une seule fois par référence (la base refuse les doublons).
  */
 export async function GET(req) {
+  const lang = langOf(new URL(req.url).searchParams.get('lang'));
   try {
     const token = new URL(req.url).searchParams.get('order');
-    const order = verifyOrder(token);
-    if (!order) throw new PublicError('Commande inconnue.');
+    const order = verifyOrder(token, lang);
+    if (!order) throw new PublicError(m(lang, 'orderUnknown'));
 
     const connection = new Connection(process.env.SOLANA_RPC_URL || clusterApiUrl('mainnet-beta'), 'confirmed');
     const reference = new PublicKey(order.reference);
@@ -27,7 +29,7 @@ export async function GET(req) {
         connection,
         signature,
         {
-          recipient: recipientKey(),
+          recipient: recipientKey(lang),
           amount: new BigNumber(order.amount),
           splToken: order.currency === 'USDC' ? usdcMint() : undefined,
           reference,
@@ -54,12 +56,12 @@ export async function GET(req) {
       return NextResponse.json({ paid: true, signature, credited });
     } catch (e) {
       if (e instanceof FindReferenceError) return NextResponse.json({ paid: false });
-      if (e instanceof ValidateTransferError) return NextResponse.json({ paid: false, error: 'Un paiement a été trouvé mais le montant ou le destinataire ne correspond pas.' });
+      if (e instanceof ValidateTransferError) return NextResponse.json({ paid: false, error: m(lang, 'paymentMismatch') });
       throw e;
     }
   } catch (e) {
     const status = e instanceof PublicError ? e.status : 500;
     if (status === 500) console.error('[statut:erreur]', e);
-    return NextResponse.json({ error: e instanceof PublicError ? e.message : 'Vérification impossible pour le moment.' }, { status });
+    return NextResponse.json({ error: e instanceof PublicError ? e.message : m(lang, 'verificationFailed') }, { status });
   }
 }
