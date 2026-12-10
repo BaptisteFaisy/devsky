@@ -12,10 +12,9 @@ queue_rules:
       - check-success = Build
 
 pull_request_rules:
-  - name: queue pull requests with green CI
+  - name: queue labeled pull requests
     conditions:
       - label = merge-queue
-      - check-success = Build
     actions:
       queue:
         name: default
