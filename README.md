@@ -51,7 +51,7 @@ Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DAT
 ## CI et Mergify
 
 - `.github/workflows/ci.yml` : le job `Build` (Node 20, `npm ci`, `npm run build`) tourne sur le runner auto-hébergé `baptiste-MS-7D18` (labels `self-hosted`, `devsky`) pour les pushes et les PR du dépôt. Les PR venues de forks restent sur `ubuntu-latest` pour ne pas exécuter de code non fiable sur la machine.
-- Une PR ne part en file de merge qu'avec le label `merge-queue`, au moins une approbation et le check `Build` vert (`.mergify.yml`).
+- Une PR part automatiquement en file de merge dès qu'elle porte le label `merge-queue` et que le check `Build` est vert (`.mergify.yml`).
 
 ## Lancer en local
 
