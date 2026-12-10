@@ -169,7 +169,7 @@ export default [
         t: 'note',
         kind: 'info',
         title: 'Ce qui n’existe pas',
-        text: "Pas de route de suppression de VM, de redimensionnement, de domaine public ni de suppression ou téléchargement direct de snapshot : les snapshots se prennent, se listent et se restaurent via la CLI et l'API du pool, et la plus ancienne est purgée automatiquement au-delà de trois.",
+        text: "Pas de route de suppression de VM, de redimensionnement, de domaine public ni de suppression ou téléchargement direct de snapshot : les snapshots se prennent, se listent, se renomment et se restaurent via la CLI, le site et l'API du pool, sans plafond de nombre.",
       },
       { t: 'h2', text: 'Réponse du compte' },
       {
