@@ -6,6 +6,7 @@ import { withPoolInfo } from '../../../lib/devsky.js';
 import Logout from './logout.js';
 import Deposit from './deposit.js';
 import Machine from './machine.js';
+import Snapshots from './snapshots.js';
 import VmsList from './vms-list.js';
 
 export const runtime = 'nodejs';
@@ -99,6 +100,10 @@ export async function CompteView({ lang = 'fr', searchParams }) {
     }
   }
 
+  /* Les lignes « saved » sont l'historique des snapshots : la liste dédiée
+     sous le panneau machine les affiche, pas la liste des machines. */
+  const runningVms = summary.vms.filter((vm) => vm.status !== 'saved');
+
   return (
     <div className="account">
       <div className="account-head">
@@ -122,14 +127,16 @@ export async function CompteView({ lang = 'fr', searchParams }) {
 
       <Machine lang={lang} initialOs={summary.os} />
 
+      <Snapshots lang={lang} />
+
       <Deposit lang={lang} />
 
       <div className="panel">
         <h2>{t.yourMachines}</h2>
-        {summary.vms.length === 0 ? (
+        {runningVms.length === 0 ? (
           <p className="empty">{t.empty}</p>
         ) : (
-          <VmsList vms={summary.vms} lang={lang} />
+          <VmsList vms={runningVms} lang={lang} />
         )}
       </div>
 
