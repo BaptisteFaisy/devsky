@@ -6,10 +6,10 @@ name: CI
 # (branch -> PR -> CI -> merge), never through a direct deploy of a
 # dirty working tree to Vercel.
 #
-# The build runs on GitHub-hosted runners on purpose: this repository is
-# public, so untrusted fork code must not execute on the self-hosted
-# runner (baptiste-MS-7D18, labels baptiste-ms/devsky, registered on
-# this repository for jobs that explicitly opt in via runs-on).
+# The build runs on the self-hosted runner (baptiste-MS-7D18, labels
+# self-hosted/devsky) for pushes and same-repository pull requests. PRs
+# from forks stay on GitHub-hosted runners: this repository is public, so
+# untrusted fork code must never execute on the self-hosted machine.
 on:
   push:
     branches: [main]
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'ubuntu-latest' || fromJSON('["self-hosted","devsky"]') }}
     timeout-minutes: 15
     steps:
       - name: Checkout
