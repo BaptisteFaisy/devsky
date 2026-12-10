@@ -41,7 +41,7 @@ const T = {
 
 export default function ConnexionForm({ next = '/compte', lang = 'fr' }) {
   const t = T[lang] || T.fr;
-  const prefix = lang === 'en' ? '/en' : '';
+  const prefix = lang === 'fr' ? '/fr' : '';
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');

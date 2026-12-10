@@ -17,5 +17,5 @@ export default async function Inscription({ searchParams }) {
     console.error('[inscription:session]', e.message);
   }
   if (user) redirect(next);
-  return <InscriptionForm next={next} />;
+  return <InscriptionForm next={next} lang="en" />;
 }

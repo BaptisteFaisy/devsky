@@ -14,15 +14,15 @@ export default function EnLayout({ children }) {
         rel="stylesheet"
       />
       <header className="sky-nav">
-        <Link className="sky-brand" href="/en">
+        <Link className="sky-brand" href="/">
           <img src="/cloud.webp" alt="" width="26" height="26" />
           devsky
         </Link>
         <span style={{ display: 'inline-flex', gap: 18, alignItems: 'center' }}>
-          <Link className="sky-link" href="/" hrefLang="fr" aria-label="Version française">
+          <Link className="sky-link" href="/fr" hrefLang="fr" aria-label="Version française">
             FR
           </Link>
-          <Link className="sky-link" href="/en">
+          <Link className="sky-link" href="/">
             Back to site
           </Link>
         </span>
