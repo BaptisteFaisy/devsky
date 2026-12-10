@@ -1,27 +1,50 @@
 import { NextResponse } from 'next/server';
+import { currentUser } from '../../../../lib/auth.js';
 import { ensureSchema, query } from '../../../../lib/db.js';
-import { accountBalance, activeVm, chargeVmStart, markVmStopped } from '../../../../lib/credit.js';
+import {
+  accountBalance,
+  blockUsd,
+  chargeVmStart,
+  settleBilling,
+  BLOCK_SECONDS,
+} from '../../../../lib/credit.js';
 import { bearerToken, verifyCliToken } from '../../../../lib/cli-auth.js';
-import { listVms, startVm, stopVm } from '../../../../lib/devsky.js';
-import { PRICE_PER_HOUR } from '../../../../lib/payment.js';
-
+import { listVms, setVmPassword, startVm, stopVm, terminalUrl } from '../../../../lib/devsky.js';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const roundCents = (value) => Math.round(Number(value) * 100) / 100;
-
+/**
+ * Jeton CLI (`devsky start`) ou session du site (/compte), pour la même
+ * facturation : un bloc de 30 min est débité au départ, puis à chaque demi-heure.
+ */
 async function accountFromRequest(req) {
-  const identity = verifyCliToken(bearerToken(req));
-  if (!identity) return null;
-  await ensureSchema();
-  const { rows } = await query('SELECT id, email FROM users WHERE email = $1', [identity.email]);
-  return rows[0] || null;
+  const token = bearerToken(req);
+  if (token) {
+    let identity = null;
+    try {
+      identity = verifyCliToken(token);
+    } catch (e) {
+      identity = null;
+    }
+    if (!identity) return null;
+    await ensureSchema();
+    const { rows } = await query('SELECT id, email, os FROM users WHERE email = $1', [identity.email]);
+    return rows[0] ? { ...rows[0], viaCli: true } : null;
+  }
+
+  let user = null;
+  try {
+    user = await currentUser();
+  } catch (e) {
+    console.error('[compte:vm:session]', e.message);
+  }
+  return user ? { ...user, viaCli: false } : null;
 }
 
 /**
- * Démarre une VM du pool chaud pour le compte du jeton CLI.
- * Le prix est prépayé pour la durée du bail R630 (30 min par défaut) :
- * l'arrêt ne rembourse pas le temps non utilisé, mais ne débite rien de plus.
+ * Démarre une VM du pool chaud pour le compte connecté (ou le jeton CLI).
+ * Le premier bloc de 30 min est débité au démarrage, puis un bloc toutes les
+ * 30 min tant que la VM tourne. L'arrêt ne rembourse pas le bloc en cours.
  */
 export async function POST(req) {
   let user;
@@ -31,26 +54,27 @@ export async function POST(req) {
     console.error('[cli:start:session]', e.message);
     return NextResponse.json({ error: 'Compte indisponible pour le moment.' }, { status: 503 });
   }
-  if (!user) return NextResponse.json({ error: 'Jeton CLI invalide. Relance « devsky login ».' }, { status: 401 });
+  if (!user) {
+    return NextResponse.json(
+      { error: 'Connectez-vous pour démarrer une VM, ou relance « devsky login ».' },
+      { status: 401 },
+    );
+  }
 
   try {
-    const current = await activeVm(user.id);
-    if (current) {
-      /* Si le bail a expiré côté R630, la ligne locale ne doit pas bloquer un nouveau départ. */
-      const pool = await listVms();
-      const live = (pool.vms || []).find((vm) => vm.name === current.name);
-      if (live?.state === 'running') {
-        return NextResponse.json(
-          { error: `La VM ${current.name} est déjà démarrée. Arrête-la avec « devsky stop ».`, name: current.name },
-          { status: 409 },
-        );
-      }
-      await markVmStopped(user.id, current.name);
-    }
+    /* Débite les blocs échus : si le crédit est vide, la VM est déjà arrêtée. */
+    await settleBilling(user.id);
+
+    const body = await req.json().catch(() => ({}));
+    const requested = ['debian', 'alpine'].includes(body.os)
+      ? body.os
+      : user.os === 'alpine'
+        ? 'alpine'
+        : 'debian';
+    const osName = requested === 'alpine' ? 'Alpine' : 'Debian';
 
     const pool = await listVms();
-    const expiresIn = Number(pool.ttl || 1800);
-    const cost = Math.max(0.01, roundCents((PRICE_PER_HOUR * expiresIn) / 3600));
+    const cost = blockUsd();
     const balance = await accountBalance(user.id);
     if (balance < cost) {
       return NextResponse.json(
@@ -63,16 +87,21 @@ export async function POST(req) {
       );
     }
 
-    const candidates = (pool.vms || []).filter((vm) => vm.state === 'paused' && !vm.lease).slice(0, 2);
+    const candidates = (pool.vms || [])
+      .filter((vm) => vm.state === 'paused' && !vm.lease && vm.os === requested)
+      .slice(0, 2);
     if (candidates.length === 0) {
-      return NextResponse.json({ error: 'Aucune VM prête pour le moment. Réessaie dans un instant.' }, { status: 503 });
+      return NextResponse.json(
+        { error: `Aucune VM ${osName} prête pour le moment. Réessaie dans un instant.` },
+        { status: 503 },
+      );
     }
 
     let started = null;
     let lastError = null;
     for (const candidate of candidates) {
       try {
-        started = await startVm(candidate.name);
+        started = await startVm(candidate.name, requested);
         break;
       } catch (e) {
         lastError = e;
@@ -91,16 +120,11 @@ export async function POST(req) {
       name: started.started,
       reference: `vm-start:${started.started}:${Date.now()}`,
       usd: cost,
-      expiresAt: new Date(Date.now() + Number(started.expires_in || expiresIn) * 1000),
+      billedUntil: new Date(Date.now() + BLOCK_SECONDS * 1000),
+      os: requested,
     });
     if (!charged.ok) {
       await stopVm(started.started).catch((e) => console.error('[cli:start:rollback]', e.message));
-      if (charged.reason === 'active') {
-        return NextResponse.json(
-          { error: `La VM ${charged.name} est déjà démarrée.`, name: charged.name },
-          { status: 409 },
-        );
-      }
       return NextResponse.json(
         {
           error: `Solde insuffisant : ${(charged.balanceUsd || 0).toFixed(2)} $, un démarrage coûte ${cost.toFixed(2)} $.`,
@@ -111,15 +135,22 @@ export async function POST(req) {
       );
     }
 
-    console.log('[cli:start]', { user: user.email, vm: started.started, cost, balance: charged.balanceUsd });
+    const password = user.viaCli ? '' : await setVmPassword(started.started);
+
+    console.log('[cli:start]', { user: user.email, vm: started.started, os: requested, cost, balance: charged.balanceUsd });
     return NextResponse.json({
       ok: true,
       name: started.started,
+      os: requested,
       ip: started.ip,
-      expires_in: Number(started.expires_in || expiresIn),
+      next_charge_in: Number(started.next_charge_in || BLOCK_SECONDS),
+      block_seconds: BLOCK_SECONDS,
+      expires_in: Number(started.next_charge_in || BLOCK_SECONDS),
       cost_usd: cost,
       balance_usd: charged.balanceUsd,
       ssh: started.ssh,
+      password,
+      terminal: terminalUrl(started.started),
     });
   } catch (e) {
     console.error('[cli:start]', e.message);

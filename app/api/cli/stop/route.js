@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+import { currentUser } from '../../../../lib/auth.js';
 import { ensureSchema, query } from '../../../../lib/db.js';
-import { accountBalance, markVmStopped } from '../../../../lib/credit.js';
+import { accountBalance, markVmStopped, settleBilling } from '../../../../lib/credit.js';
 import { bearerToken, verifyCliToken } from '../../../../lib/cli-auth.js';
 import { stopVm } from '../../../../lib/devsky.js';
 
@@ -8,14 +9,30 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 async function accountFromRequest(req) {
-  const identity = verifyCliToken(bearerToken(req));
-  if (!identity) return null;
-  await ensureSchema();
-  const { rows } = await query('SELECT id, email FROM users WHERE email = $1', [identity.email]);
-  return rows[0] || null;
+  const token = bearerToken(req);
+  if (token) {
+    let identity = null;
+    try {
+      identity = verifyCliToken(token);
+    } catch (e) {
+      identity = null;
+    }
+    if (!identity) return null;
+    await ensureSchema();
+    const { rows } = await query('SELECT id, email FROM users WHERE email = $1', [identity.email]);
+    return rows[0] || null;
+  }
+
+  let user = null;
+  try {
+    user = await currentUser();
+  } catch (e) {
+    console.error('[compte:vm:stop:session]', e.message);
+  }
+  return user || null;
 }
 
-/** Arrête une VM du compte. Le bloc de 30 min déjà payé n'est pas remboursé. */
+/** Arrête une VM du compte. Le bloc de 30 min en cours n'est pas remboursé. */
 export async function POST(req) {
   let user;
   try {
@@ -24,7 +41,12 @@ export async function POST(req) {
     console.error('[cli:stop:session]', e.message);
     return NextResponse.json({ error: 'Compte indisponible pour le moment.' }, { status: 503 });
   }
-  if (!user) return NextResponse.json({ error: 'Jeton CLI invalide. Relance « devsky login ».' }, { status: 401 });
+  if (!user) {
+    return NextResponse.json(
+      { error: 'Connectez-vous pour arrêter une VM, ou relance « devsky login ».' },
+      { status: 401 },
+    );
+  }
 
   try {
     const body = await req.json().catch(() => ({}));
@@ -33,14 +55,18 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Nom de VM invalide.' }, { status: 400 });
     }
 
+    /* Débite les blocs échus avant l'arrêt (le bloc courant reste dû). */
+    await settleBilling(user.id);
+
     const { rows } = await query(
       `SELECT name FROM vms
-        WHERE user_id = $1 AND name = $2 AND status = 'en cours'
+        WHERE user_id = $1 AND name = $2
+        ORDER BY created_at DESC
         LIMIT 1`,
       [user.id, name],
     );
     if (!rows[0]) {
-      return NextResponse.json({ error: `Aucune VM active ${name} pour ce compte.` }, { status: 404 });
+      return NextResponse.json({ error: `Aucune VM ${name} pour ce compte.` }, { status: 404 });
     }
 
     await stopVm(name);

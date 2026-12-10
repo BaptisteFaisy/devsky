@@ -3,8 +3,9 @@ import { redirect } from 'next/navigation';
 import { currentUser } from '../../../lib/auth.js';
 import { accountSummary } from '../../../lib/credit.js';
 import Logout from './logout.js';
-import DeviceApproval from './device-approval.js';
 import Deposit from './deposit.js';
+import Machine from './machine.js';
+import VmsList from './vms-list.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -96,8 +97,6 @@ export async function CompteView({ lang = 'fr', searchParams }) {
         </div>
       </div>
 
-      <DeviceApproval code={code} lang={lang} />
-
       <div className="stats">
         <div className="stat">
           <span>{t.hoursLeft}</span>
@@ -109,6 +108,8 @@ export async function CompteView({ lang = 'fr', searchParams }) {
         </div>
       </div>
 
+      <Machine lang={lang} initialOs={summary.os} />
+
       <Deposit lang={lang} />
 
       <div className="panel">
@@ -116,12 +117,7 @@ export async function CompteView({ lang = 'fr', searchParams }) {
         {summary.vms.length === 0 ? (
           <p className="empty">{t.empty}</p>
         ) : (
-          summary.vms.map((vm, i) => (
-            <div className="vm" key={`${vm.name}-${i}`}>
-              <b>{vm.name}</b>
-              <span>{vm.status}</span>
-            </div>
-          ))
+          <VmsList vms={summary.vms} lang={lang} />
         )}
       </div>
 

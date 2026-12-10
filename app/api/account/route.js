@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '../../../lib/auth.js';
-import { accountSummary } from '../../../lib/credit.js';
+import { OSES, accountSummary } from '../../../lib/credit.js';
+import { query } from '../../../lib/db.js';
+import { bearerToken, verifyCliToken } from '../../../lib/cli-auth.js';
+import { listVms } from '../../../lib/devsky.js';
 import { langOf, m } from '../../../lib/messages.js';
 
 export const runtime = 'nodejs';
@@ -16,9 +19,57 @@ export async function GET(req) {
     const user = await currentUser();
     if (!user) return NextResponse.json({ error: m(lang, 'accountLoginRequired') }, { status: 401, headers: NO_STORE });
     const summary = await accountSummary(user.id);
+
+    /* Adresse IP de la VM en cours, pour l'afficher dans l'espace client. */
+    if (summary.vms.length) {
+      try {
+        const pool = await listVms();
+        const byName = new Map((pool.vms || []).map((vm) => [vm.name, vm]));
+        summary.vms = summary.vms.map((vm) => ({ ...vm, ip: byName.get(vm.name)?.ip || null }));
+      } catch (e) {
+        console.error('[compte:pool]', e.message);
+      }
+    }
+
     return NextResponse.json({ email: user.email, ...summary }, { headers: NO_STORE });
   } catch (e) {
     console.error('[compte:erreur]', e.message);
+    return NextResponse.json({ error: m(lang, 'accountUnavailable') }, { status: 500, headers: NO_STORE });
+  }
+}
+
+/** Enregistre la préférence d'OS du compte (Debian par défaut, Alpine en option). */
+export async function POST(req) {
+  const lang = langOf(new URL(req.url).searchParams.get('lang'));
+  try {
+    let user = null;
+    try {
+      user = await currentUser();
+    } catch (e) {
+      console.error('[compte:os:session]', e.message);
+    }
+    if (!user) {
+      /* `devsky settings` peut enregistrer la préférence avec le jeton CLI. */
+      const token = bearerToken(req);
+      if (token) {
+        try {
+          const identity = verifyCliToken(token);
+          const { rows } = await query('SELECT id, email FROM users WHERE email = $1', [identity.email]);
+          user = rows[0] || null;
+        } catch (e) {
+          user = null;
+        }
+      }
+    }
+    if (!user) return NextResponse.json({ error: m(lang, 'accountLoginRequired') }, { status: 401, headers: NO_STORE });
+    const body = await req.json().catch(() => ({}));
+    if (!OSES.includes(body.os)) {
+      return NextResponse.json({ error: 'OS invalide : debian ou alpine.' }, { status: 400, headers: NO_STORE });
+    }
+    await query('UPDATE users SET os = $1 WHERE id = $2', [body.os, user.id]);
+    return NextResponse.json({ ok: true, os: body.os }, { headers: NO_STORE });
+  } catch (e) {
+    console.error('[compte:os]', e.message);
     return NextResponse.json({ error: m(lang, 'accountUnavailable') }, { status: 500, headers: NO_STORE });
   }
 }

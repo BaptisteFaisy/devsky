@@ -6,8 +6,10 @@ CREATE TABLE IF NOT EXISTS users (
   id            bigserial PRIMARY KEY,
   email         text NOT NULL UNIQUE,
   password_hash text NOT NULL,
+  os            text NOT NULL DEFAULT 'debian',
   created_at    timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS os text NOT NULL DEFAULT 'debian';
 
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash text PRIMARY KEY,
@@ -37,17 +39,23 @@ CREATE INDEX IF NOT EXISTS login_attempts_email_idx ON login_attempts (email, cr
 CREATE INDEX IF NOT EXISTS login_attempts_ip_idx ON login_attempts (ip, created_at);
 
 CREATE TABLE IF NOT EXISTS vms (
-  id         bigserial PRIMARY KEY,
-  user_id    bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  name       text NOT NULL,
-  status     text NOT NULL DEFAULT 'en cours',
-  created_at timestamptz NOT NULL DEFAULT now(),
-  expires_at timestamptz
+  id           bigserial PRIMARY KEY,
+  user_id      bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name         text NOT NULL,
+  os           text NOT NULL DEFAULT 'debian',
+  status       text NOT NULL DEFAULT 'en cours',
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  expires_at   timestamptz,
+  billed_until timestamptz
 );
 CREATE INDEX IF NOT EXISTS vms_user_idx ON vms (user_id);
+ALTER TABLE vms ADD COLUMN IF NOT EXISTS os text NOT NULL DEFAULT 'debian';
 ALTER TABLE vms ADD COLUMN IF NOT EXISTS expires_at timestamptz;
+ALTER TABLE vms ADD COLUMN IF NOT EXISTS billed_until timestamptz;
+UPDATE vms SET billed_until = now() + interval '30 minutes'
+ WHERE billed_until IS NULL AND status = 'en cours';
 
--- Un démarrage de VM consomme un bloc prépayé de 30 min (0,01 $ à 0,02 $/h).
+-- Chaque bloc de 30 min d'une VM en marche débite 0,01 $ (0,02 $/h).
 CREATE TABLE IF NOT EXISTS charges (
   id         bigserial PRIMARY KEY,
   user_id    bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
