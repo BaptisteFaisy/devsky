@@ -6,23 +6,14 @@ import {
   blockUsd,
   chargeVmStart,
   isFreeAccount,
-  markVmResumed,
   settleBilling,
   BLOCK_SECONDS,
 } from '../../../../lib/credit.js';
 import { bearerToken, verifyCliToken } from '../../../../lib/cli-auth.js';
-import {
-  listVms,
-  restoreVm,
-  setVmPassword,
-  snapshotVm,
-  startVm,
-  stopVm,
-  terminalUrl,
-} from '../../../../lib/devsky.js';
+import { listVms, setVmPassword, startVm, stopVm, terminalUrl } from '../../../../lib/devsky.js';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-/* Une reprise de snapshot copie le disque et démarre la VM. */
+/* Démarre une VM neuve du pool chaud. */
 export const maxDuration = 60;
 
 /**
@@ -101,47 +92,23 @@ export async function POST(req) {
       );
     }
 
-    /* Reprend d'abord une session sauvegardée en snapshot par ce compte. */
-    const { rows: savedRows } = await query(
-      `SELECT name, os FROM vms
-        WHERE user_id = $1 AND status = 'saved'
-        ORDER BY created_at DESC
-        LIMIT 5`,
-      [user.id],
-    );
-    let resumed = null;
     let started = null;
     let lastError = null;
-    for (const row of savedRows) {
-      const savedOs = ['debian', 'alpine'].includes(row.os) ? row.os : requested;
+    const candidates = (pool.vms || [])
+      .filter((vm) => vm.state === 'paused' && !vm.lease && !vm.saved && vm.os === requested)
+      .slice(0, 2);
+    if (candidates.length === 0) {
+      return NextResponse.json(
+        { error: lastError?.message || `Aucune VM ${osName} prête pour le moment. Réessaie dans un instant.` },
+        { status: 503 },
+      );
+    }
+    for (const candidate of candidates) {
       try {
-        const restored = await restoreVm(String(user.id), '', savedOs);
-        started = { ...restored, started: restored.name };
-        resumed = row;
-        requested = savedOs;
+        started = await startVm(candidate.name, requested, String(user.id));
         break;
       } catch (e) {
         lastError = e;
-      }
-    }
-
-    if (!started) {
-      const candidates = (pool.vms || [])
-        .filter((vm) => vm.state === 'paused' && !vm.lease && !vm.saved && vm.os === requested)
-        .slice(0, 2);
-      if (candidates.length === 0) {
-        return NextResponse.json(
-          { error: lastError?.message || `Aucune VM ${osName} prête pour le moment. Réessaie dans un instant.` },
-          { status: 503 },
-        );
-      }
-      for (const candidate of candidates) {
-        try {
-          started = await startVm(candidate.name, requested, String(user.id));
-          break;
-        } catch (e) {
-          lastError = e;
-        }
       }
     }
     if (!started) {
@@ -161,14 +128,7 @@ export async function POST(req) {
       os: requested,
     });
     if (!charged.ok) {
-      /* Une session restaurée garde ses données : on la re-sauvegarde. */
-      if (resumed) {
-        await snapshotVm(started.started, String(user.id)).catch((e) =>
-          console.error('[cli:start:rollback]', e.message),
-        );
-      } else {
-        await stopVm(started.started).catch((e) => console.error('[cli:start:rollback]', e.message));
-      }
+      await stopVm(started.started).catch((e) => console.error('[cli:start:rollback]', e.message));
       return NextResponse.json(
         {
           error: `Solde insuffisant : ${(charged.balanceUsd || 0).toFixed(2)} $, un démarrage coûte ${cost.toFixed(2)} $.`,
@@ -179,7 +139,6 @@ export async function POST(req) {
       );
     }
 
-    if (resumed) await markVmResumed(user.id, resumed.name);
     const password = user.viaCli ? '' : await setVmPassword(started.started);
 
     console.log('[cli:start]', {
@@ -204,7 +163,6 @@ export async function POST(req) {
       balance_usd: charged.balanceUsd,
       ssh: started.ssh,
       password,
-      restored: Boolean(resumed),
       terminal: terminalUrl(started.started),
     });
   } catch (e) {

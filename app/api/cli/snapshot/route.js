@@ -73,7 +73,8 @@ export async function POST(req) {
       return NextResponse.json({ error: `Aucune VM active ${name} pour ce compte.` }, { status: 404 });
     }
 
-    const saved = await snapshotVm(name, String(user.id));
+    const label = String(body.label || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const saved = await snapshotVm(name, String(user.id), label);
     await markVmSaved(user.id, name);
     console.log('[cli:snapshot]', {
       user: user.email,
@@ -85,6 +86,7 @@ export async function POST(req) {
       ok: true,
       name,
       snapshot: saved.snapshot,
+      label: saved.label || label,
       size_gb: saved.size_gb,
       saved: true,
       balance_usd: await accountBalance(user.id),
