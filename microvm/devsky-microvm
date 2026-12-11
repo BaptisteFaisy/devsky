@@ -42,8 +42,8 @@ LOCK_FILE = RUN / ".manager.lock"
 
 SLOTS = (1, 2)
 NAMES = {
-    1: {"debian": "warm-8", "alpine": "alpine-warm-8"},
-    2: {"debian": "warm-9", "alpine": "alpine-warm-9"},
+    1: {"debian": "warm-8", "alpine": "alpine-warm-8", "sandbox": "sandbox-1"},
+    2: {"debian": "warm-9", "alpine": "alpine-warm-9", "sandbox": "sandbox-2"},
 }
 IPS = {1: "172.16.1.2", 2: "172.16.2.2"}
 TAPS = {1: "fc-tap1", 2: "fc-tap2"}
@@ -56,6 +56,8 @@ OSES = ("debian", "alpine")
 VCPUS = int(os.environ.get("MICROVM_VCPUS", "30"))
 MEM_MIB = int(os.environ.get("MICROVM_MEM_MIB", "15360"))
 DISK_GB = int(os.environ.get("MICROVM_DISK_GB", "200"))
+SANDBOX_VCPUS = int(os.environ.get("MICROVM_SANDBOX_VCPUS", "4"))
+SANDBOX_MEM_MIB = int(os.environ.get("MICROVM_SANDBOX_MEM_MIB", "8192"))
 MAX_VMS = int(os.environ.get("MICROVM_MAX_VMS", "2"))
 MEM_HEADROOM_MIB = int(os.environ.get("MICROVM_MEM_HEADROOM_MIB", "1024"))
 POOL_VM_RE = re.compile(r"^(?:alpine-)?warm-[0-9]+$")
@@ -193,15 +195,15 @@ def libvirt_mem_mib() -> int:
     return reserved
 
 
-def memory_status() -> dict:
-    """Capacité mémoire : chaque VM réserve MEM_MIB, les baux libvirt comptent."""
+def memory_status(mem_mib: int = MEM_MIB) -> dict:
+    """Capacité mémoire : chaque machine réserve sa mémoire, les baux libvirt comptent."""
     total, available = meminfo()
     running = running_slots()
     micro = sum(int(entry.get("mem_mib") or MEM_MIB) for entry in running.values())
     legacy = libvirt_mem_mib()
     reserved = micro + legacy
-    by_total = (total - reserved - MEM_HEADROOM_MIB) // MEM_MIB
-    by_available = (available - MEM_HEADROOM_MIB) // MEM_MIB
+    by_total = (total - reserved - MEM_HEADROOM_MIB) // mem_mib
+    by_available = (available - MEM_HEADROOM_MIB) // mem_mib
     by_count = MAX_VMS - len(running)
     free = max(0, min(by_total, by_available, by_count))
     message = ""
@@ -215,7 +217,7 @@ def memory_status() -> dict:
                 reserved,
                 micro,
                 legacy,
-                MEM_MIB,
+                mem_mib,
                 MEM_HEADROOM_MIB,
                 total,
             )
@@ -226,7 +228,7 @@ def memory_status() -> dict:
         "reserved_mib": reserved,
         "micro_mib": micro,
         "legacy_mib": legacy,
-        "required_mib": MEM_MIB,
+        "required_mib": mem_mib,
         "headroom_mib": MEM_HEADROOM_MIB,
         "free_slots": free,
         "can_start": free >= 1,
@@ -291,9 +293,22 @@ def cmd_start(args: argparse.Namespace) -> int:
     if os_name not in OSES:
         die("OS invalide : %s" % os_name)
 
+    sandbox = bool(getattr(args, "sandbox", False))
+    vcpus = int(getattr(args, "vcpus", None) or (SANDBOX_VCPUS if sandbox else VCPUS))
+    mem_mib = int(getattr(args, "mem_mib", None) or (SANDBOX_MEM_MIB if sandbox else MEM_MIB))
+    if not 1 <= vcpus <= 32:
+        die("vcpus invalide : %s (1-32)" % vcpus)
+    if mem_mib < 512:
+        die("mémoire invalide : %s MiB (minimum 512)" % mem_mib)
+
     fd = lock()
     try:
         running = running_slots()
+        if sandbox:
+            if os_name != "debian":
+                die("le sandbox CI utilise l'image Debian")
+            if running or libvirt_mem_mib() > 0:
+                die("sandbox CI disponible uniquement lorsqu'aucune VM ne tourne")
         slot = args.slot or (free_slots()[0] if free_slots() else None)
         if slot is None:
             die("limite de %d microVM en marche atteinte" % MAX_VMS)
@@ -303,7 +318,7 @@ def cmd_start(args: argparse.Namespace) -> int:
             die("slot %d déjà en marche (%s)" % (slot, running[slot].get("name", "?")))
         if len(running) >= MAX_VMS:
             die("limite de %d microVM en marche atteinte" % MAX_VMS)
-        memory = memory_status()
+        memory = memory_status(mem_mib)
         if memory["free_slots"] < 1:
             die(memory["message"])
         require_files(os_name)
@@ -312,8 +327,8 @@ def cmd_start(args: argparse.Namespace) -> int:
         env = os.environ.copy()
         env.update(
             {
-                "VCPUS": str(VCPUS),
-                "MEM_MIB": str(MEM_MIB),
+                "VCPUS": str(vcpus),
+                "MEM_MIB": str(mem_mib),
                 "MAX_VMS": str(MAX_VMS),
                 "MICROVM_OS": os_name,
                 "MICROVM_SSH_KEY": str(SSH_KEY),
@@ -338,14 +353,15 @@ def cmd_start(args: argparse.Namespace) -> int:
         state = read_state()
         slots = state.get("slots") if isinstance(state.get("slots"), dict) else {}
         slots[str(slot)] = {
-            "name": NAMES[slot][os_name],
+            "name": NAMES[slot]["sandbox" if sandbox else os_name],
+            "kind": "ci" if sandbox else "vm",
             "os": os_name,
             "slot": slot,
             "ip": IPS[slot],
             "pid": pid,
             "running": True,
-            "vcpus": VCPUS,
-            "mem_mib": MEM_MIB,
+            "vcpus": vcpus,
+            "mem_mib": mem_mib,
             "disk_gb": DISK_GB,
             "tap": TAPS[slot],
             "ssh_key": str(SSH_KEY),
@@ -416,8 +432,10 @@ def cmd_status(args: argparse.Namespace) -> int:
                 "max": MAX_VMS,
                 "vcpus": VCPUS,
                 "mem_mib": MEM_MIB,
+                "sandbox_vcpus": SANDBOX_VCPUS,
+                "sandbox_mem_mib": SANDBOX_MEM_MIB,
                 "disk_gb": DISK_GB,
-                "memory": memory_status(),
+                "memory": memory_status(getattr(args, "mem_mib", None) or MEM_MIB),
             },
             ensure_ascii=False,
         )
@@ -462,13 +480,17 @@ def main() -> int:
     start = sub.add_parser("start")
     start.add_argument("--os", default="alpine", choices=OSES)
     start.add_argument("--slot", type=int, choices=SLOTS)
+    start.add_argument("--vcpus", type=int, help="vCPU pour cette machine (1-32)")
+    start.add_argument("--mem-mib", type=int, help="mémoire en MiB pour cette machine")
+    start.add_argument("--sandbox", action="store_true", help="sandbox CI 4 vCPU / 8 Go")
 
     stop = sub.add_parser("stop")
     stop.add_argument("--slot", type=int, choices=SLOTS)
     stop.add_argument("--name")
     stop.add_argument("--all", action="store_true")
 
-    sub.add_parser("status")
+    status = sub.add_parser("status")
+    status.add_argument("--mem-mib", type=int, help="mémoire requise pour le calcul des places")
 
     exec_parser = sub.add_parser("exec")
     exec_parser.add_argument("--slot", type=int, choices=SLOTS)
