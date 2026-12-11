@@ -38,8 +38,6 @@ const T = {
     environment: 'Environnement',
     envDefault: 'Environnement par défaut',
     envNone: 'Aucun (--no-env : rien du compte)',
-    perVmVars: 'Variables pour cette VM seulement (CLÉ=valeur, une par ligne)',
-    setupOnce: 'Script de setup pour cette VM (une seule fois)',
     setupStatus: 'Setup',
     copied: 'copié',
     copiedF: 'copiée',
@@ -78,8 +76,6 @@ const T = {
     environment: 'Environment',
     envDefault: 'Default environment',
     envNone: 'None (--no-env: nothing from the account)',
-    perVmVars: 'Variables for this VM only (KEY=value, one per line)',
-    setupOnce: 'Setup script for this VM (runs once)',
     setupStatus: 'Setup',
     copied: 'copied',
     copiedF: 'copied',
@@ -131,8 +127,6 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
   const [keepSession, setKeepSession] = useState(false);
   const [envChoice, setEnvChoice] = useState('default');
   const [envList, setEnvList] = useState([]);
-  const [perVmVars, setPerVmVars] = useState('');
-  const [setupScript, setSetupScript] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const latest = useRef(null);
@@ -351,16 +345,9 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
     setCopied('');
     setSavedNotice(false);
     try {
-      const envMap = {};
-      for (const line of perVmVars.split('\n')) {
-        const m = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(line.trim());
-        if (m) envMap[m[1]] = m[2];
-      }
       const payload = { os };
       if (envChoice === '__none__') payload.noEnv = true;
       else if (envChoice !== 'default') payload.environment = envChoice;
-      if (Object.keys(envMap).length) payload.env = envMap;
-      if (setupScript.trim()) payload.setupScript = setupScript;
       const response = await fetch('/api/cli/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -486,13 +473,6 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
               <option value="__none__">{t.envNone}</option>
             </select>
           </div>
-          <details>
-            <summary className="small">{t.perVmVars} · {t.setupOnce}</summary>
-            <textarea className="field" style={{ width: '100%', marginTop: 8, fontFamily: 'ui-monospace, monospace', fontSize: 13 }}
-              rows={3} value={perVmVars} onChange={(e) => setPerVmVars(e.target.value)} placeholder={'DATABASE_URL=postgres://…'} />
-            <textarea className="field" style={{ width: '100%', marginTop: 8, fontFamily: 'ui-monospace, monospace', fontSize: 13 }}
-              rows={4} value={setupScript} onChange={(e) => setSetupScript(e.target.value)} placeholder={'#!/bin/sh\nnpm install'} />
-          </details>
           <div className="mfend">
             <span className={error ? 'hint warn' : 'hint'}>{error || (promo ? t.promoSpec : t.spec)}</span>
             <button className="pill" type="button" onClick={start} disabled={!!busy}>
