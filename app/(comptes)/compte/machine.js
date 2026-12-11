@@ -11,13 +11,27 @@ const T = {
     title: 'Votre machine',
     intro: 'Une VM {os} avec root, facturée 0,01 $ par bloc de 30 min. Elle tourne jusqu’à l’arrêt ou l’épuisement du crédit.',
     promoIntro: 'Une VM {os} avec root, gratuite pendant l’offre de lancement. Elle tourne jusqu’à l’arrêt.',
+    ciIntro: 'Un sandbox CI Debian avec root, 4 vCPU et 8 Go, facturé 0,01 $ par bloc de 30 min. Il ne démarre que si aucune VM ne tourne, et libère sa mémoire à l’arrêt.',
+    promoCiIntro: 'Un sandbox CI Debian avec root, 4 vCPU et 8 Go, gratuit pendant l’offre de lancement. Il ne démarre que si aucune VM ne tourne.',
     os: 'Système',
     spec: '0,01 $/30 min · 30 vCPU · 15 Go · 200 Go SSD',
     promoSpec: '0,00 $/30 min · 30 vCPU · 15 Go · 200 Go SSD',
+    ciSpec: '0,01 $/30 min · 4 vCPU · 8 Go · 200 Go SSD',
+    promoCiSpec: '0,00 $/30 min · 4 vCPU · 8 Go · 200 Go SSD',
     start: 'Démarrer une VM',
+    startCi: 'Démarrer le sandbox CI',
     starting: 'Démarrage…',
     newVm: 'Nouvelle VM',
     newVmHint: 'Démarre une VM supplémentaire (0,01 $ par bloc de 30 min).',
+    kindVm: 'VM',
+    kindCi: 'Sandbox CI',
+    kindVmSpec: '30 vCPU · 15 Go',
+    kindCiSpec: '4 vCPU · 8 Go',
+    kindUnavailable: 'Arrêtez votre VM pour libérer la mémoire du sandbox.',
+    type: 'Type',
+    resources: 'Ressources',
+    stopCi: 'Arrêter le sandbox',
+    ciNote: 'Le sandbox CI est éphémère : son disque est remis à zéro à l’arrêt.',
     machine: 'Machine',
     ip: 'Adresse IP',
     password: 'Mot de passe',
@@ -49,13 +63,27 @@ const T = {
     title: 'Your machine',
     intro: 'An {os} VM with root, billed $0.01 per 30-minute block. It runs until you stop it or the credit runs out.',
     promoIntro: 'An {os} VM with root, free during the launch offer. It runs until you stop it.',
+    ciIntro: 'A Debian CI sandbox with root, 4 vCPU and 8 GB, billed $0.01 per 30-minute block. It only starts when no VM is running, and frees its memory when stopped.',
+    promoCiIntro: 'A Debian CI sandbox with root, 4 vCPU and 8 GB, free during the launch offer. It only starts when no VM is running.',
     os: 'Operating system',
     spec: '$0.01/30 min · 30 vCPU · 15 GB · 200 GB SSD',
     promoSpec: '$0.00/30 min · 30 vCPU · 15 GB · 200 GB SSD',
+    ciSpec: '$0.01/30 min · 4 vCPU · 8 GB · 200 GB SSD',
+    promoCiSpec: '$0.00/30 min · 4 vCPU · 8 GB · 200 GB SSD',
     start: 'Start a VM',
+    startCi: 'Start the CI sandbox',
     starting: 'Starting…',
     newVm: 'New VM',
     newVmHint: 'Starts an additional VM ($0.01 per 30-minute block).',
+    kindVm: 'VM',
+    kindCi: 'CI sandbox',
+    kindVmSpec: '30 vCPU · 15 GB',
+    kindCiSpec: '4 vCPU · 8 GB',
+    kindUnavailable: 'Stop your VM to free the sandbox memory.',
+    type: 'Type',
+    resources: 'Resources',
+    stopCi: 'Stop the sandbox',
+    ciNote: 'The CI sandbox is ephemeral: its disk is reset when stopped.',
     machine: 'Machine',
     ip: 'IP address',
     password: 'Password',
@@ -115,10 +143,12 @@ function clock(seconds) {
   return m + ':' + (s < 10 ? '0' : '') + s;
 }
 
-export default function Machine({ lang = 'fr', initialOs = 'debian', promo = false }) {
+export default function Machine({ lang = 'fr', initialOs = 'debian', promo = false, sandboxAvailable = false }) {
   const t = T[lang] || T.fr;
   const router = useRouter();
   const [os, setOs] = useState(initialOs === 'alpine' ? 'alpine' : 'debian');
+  const [kind, setKind] = useState('vm');
+  const [sandbox, setSandbox] = useState(Boolean(sandboxAvailable));
   const [vm, setVm] = useState(null);
   const [left, setLeft] = useState(0);
   const [busy, setBusy] = useState('');
@@ -133,6 +163,11 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
   latest.current = vm;
 
   const accountUrl = lang === 'en' ? '/api/account?lang=en' : '/api/account';
+
+  /* Le serveur recalcule la disponibilité après un arrêt ou un refresh. */
+  useEffect(() => {
+    setSandbox(Boolean(sandboxAvailable));
+  }, [sandboxAvailable]);
 
   async function requestPassword(name) {
     const response = await fetch('/api/cli/password', {
@@ -167,13 +202,23 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
         if (stopped) return;
         if (response.ok) {
           if (data.os) setOs(data.os === 'alpine' ? 'alpine' : 'debian');
+          if (typeof data.sandboxAvailable === 'boolean') setSandbox(data.sandboxAvailable);
           const machines = data.vms || [];
           if (saved) {
             const match = machines.find((item) => item.name === saved.name);
             if (match) {
-              const next = { ...saved, ip: match.ip || saved.ip, expiresAt: stamp(match.billedUntil) || saved.expiresAt };
+              const next = {
+                ...saved,
+                ip: match.ip || saved.ip,
+                kind: match.kind || saved.kind || 'vm',
+                vcpus: match.vcpus ?? saved.vcpus,
+                ramMb: match.ramMb ?? saved.ramMb,
+                diskGb: match.diskGb ?? saved.diskGb,
+                expiresAt: stamp(match.billedUntil) || saved.expiresAt,
+              };
               store(next);
               setVm(next);
+              setKind(next.kind === 'ci' ? 'ci' : 'vm');
             } else {
               store(null);
               setVm(null);
@@ -183,11 +228,16 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
             const restored = {
               name: activeMachine.name,
               os: activeMachine.os || 'debian',
+              kind: activeMachine.kind || 'vm',
+              vcpus: activeMachine.vcpus,
+              ramMb: activeMachine.ramMb,
+              diskGb: activeMachine.diskGb,
               ip: activeMachine.ip || '',
               password: '',
               expiresAt: stamp(activeMachine.billedUntil),
               terminal: '',
             };
+            setKind(restored.kind === 'ci' ? 'ci' : 'vm');
             setVm(restored);
             /* VM démarrée ailleurs : on redemande un mot de passe au serveur. */
             try {
@@ -241,12 +291,18 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
         if (!match) {
           store(null);
           setVm(null);
+          setKind('vm');
           setError('');
           return;
         }
+        if (typeof data.sandboxAvailable === 'boolean') setSandbox(data.sandboxAvailable);
         const next = {
           ...current,
           ip: match.ip || current.ip,
+          kind: match.kind || current.kind || 'vm',
+          vcpus: match.vcpus ?? current.vcpus,
+          ramMb: match.ramMb ?? current.ramMb,
+          diskGb: match.diskGb ?? current.diskGb,
           expiresAt: stamp(match.billedUntil) || current.expiresAt,
         };
         store(next);
@@ -278,6 +334,10 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
         const next = {
           name,
           os: match?.os || 'debian',
+          kind: match?.kind || 'vm',
+          vcpus: match?.vcpus,
+          ramMb: match?.ramMb,
+          diskGb: match?.diskGb,
           ip: match?.ip || '',
           password: '',
           expiresAt: stamp(match?.billedUntil),
@@ -311,7 +371,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
   useEffect(() => {
     if (!loaded || askedPassword.current) return;
     const current = latest.current;
-    if (current && !current.password) {
+    if (current && current.kind !== 'ci' && !current.password) {
       askedPassword.current = true;
       showPassword();
     }
@@ -338,16 +398,22 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
     }
   }
 
-  async function start() {
+  async function start(nextKind = kind) {
     if (busy) return;
+    if (nextKind === 'ci' && !sandbox) {
+      setError(t.kindUnavailable);
+      return;
+    }
     setBusy('start');
     setError('');
     setCopied('');
     setSavedNotice(false);
     try {
-      const payload = { os };
-      if (envChoice === '__none__') payload.noEnv = true;
-      else if (envChoice !== 'default') payload.environment = envChoice;
+      const payload = { os: nextKind === 'ci' ? 'debian' : os, type: nextKind };
+      if (nextKind !== 'ci') {
+        if (envChoice === '__none__') payload.noEnv = true;
+        else if (envChoice !== 'default') payload.environment = envChoice;
+      }
       const response = await fetch('/api/cli/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -357,7 +423,11 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
       if (!response.ok) throw new Error(data.error || t.startError);
       const value = {
         name: data.name,
-        os: data.os || os,
+        os: data.os || (nextKind === 'ci' ? 'debian' : os),
+        kind: data.kind || nextKind,
+        vcpus: data.vcpus,
+        ramMb: data.ram_mb,
+        diskGb: data.disk_gb,
         ip: data.ip || '',
         password: data.password || '',
         terminal: data.terminal || '',
@@ -368,6 +438,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
       };
       store(value);
       setVm(value);
+      setSandbox(false);
       router.refresh();
     } catch (e) {
       setError(e.message);
@@ -400,10 +471,11 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
     setBusy('stop');
     setError('');
     try {
+      const keep = keepSession && current.kind !== 'ci';
       const response = await fetch('/api/cli/stop', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: current.name, keep: keepSession }),
+        body: JSON.stringify({ name: current.name, keep }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || t.stopError);
@@ -411,6 +483,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
       store(null);
       setVm(null);
       setCopied('');
+      setKind('vm');
       router.refresh();
     } catch (e) {
       setError(e.message);
@@ -431,6 +504,9 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
 
   const terminal = vm ? vm.terminal || TTY_FALLBACK + encodeURIComponent(vm.name) : '';
   const osLabel = os === 'alpine' ? 'Alpine 3.25' : 'Debian 13';
+  const vmKind = vm?.kind === 'ci' ? 'ci' : 'vm';
+  const vmRamGb = vm?.ramMb ? Math.round(Number(vm.ramMb) / 1024) : vmKind === 'ci' ? 8 : 15;
+  const vmVcpus = vm?.vcpus || (vmKind === 'ci' ? 4 : 30);
 
   return (
     <section className="machine" aria-label={t.title}>
@@ -449,35 +525,78 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
 
       {!vm ? (
         <>
-          <p className="small">{(promo ? t.promoIntro : t.intro).replace('{os}', osLabel)}</p>
-          {savedNotice && <p className="hint">{t.savedNotice}</p>}
+          <div className="mkinds" role="group" aria-label={t.type}>
+            <button
+              type="button"
+              className={kind === 'vm' ? 'mk on' : 'mk'}
+              aria-pressed={kind === 'vm'}
+              onClick={() => { setKind('vm'); setError(''); }}
+              disabled={!!busy}
+            >
+              <b>{t.kindVm}</b>
+              <span>{t.kindVmSpec}</span>
+            </button>
+            <button
+              type="button"
+              className={kind === 'ci' ? 'mk on' : 'mk'}
+              aria-pressed={kind === 'ci'}
+              onClick={() => { setKind('ci'); setError(''); }}
+              disabled={!!busy}
+            >
+              <b>{t.kindCi}</b>
+              <span>{t.kindCiSpec}</span>
+              {!sandbox && <small>{t.kindUnavailable}</small>}
+            </button>
+          </div>
+          <p className="small">
+            {kind === 'ci'
+              ? (promo ? t.promoCiIntro : t.ciIntro)
+              : (promo ? t.promoIntro : t.intro).replace('{os}', osLabel)}
+          </p>
+          {savedNotice && kind === 'vm' && <p className="hint">{t.savedNotice}</p>}
           <div className="mrow">
             <span>{t.os}</span>
-            <select
-              value={os}
-              onChange={(e) => chooseOs(e.target.value)}
-              disabled={!!busy}
-              aria-label={t.os}
-            >
-              <option value="debian">Debian 13</option>
-              <option value="alpine">Alpine 3.25</option>
-            </select>
+            {kind === 'ci' ? (
+              <b>Debian 13</b>
+            ) : (
+              <select
+                value={os}
+                onChange={(e) => chooseOs(e.target.value)}
+                disabled={!!busy}
+                aria-label={t.os}
+              >
+                <option value="debian">Debian 13</option>
+                <option value="alpine">Alpine 3.25</option>
+              </select>
+            )}
           </div>
-          <div className="mrow">
-            <span>{t.environment}</span>
-            <select value={envChoice} onChange={(e) => setEnvChoice(e.target.value)} disabled={!!busy} aria-label={t.environment}>
-              <option value="default">{t.envDefault}</option>
-              {envList.map((e) => (
-                <option key={e.id} value={e.name}>{e.name} (v{e.version})</option>
-              ))}
-              <option value="__none__">{t.envNone}</option>
-            </select>
-          </div>
+          {kind !== 'ci' && (
+            <div className="mrow">
+              <span>{t.environment}</span>
+              <select value={envChoice} onChange={(e) => setEnvChoice(e.target.value)} disabled={!!busy} aria-label={t.environment}>
+                <option value="default">{t.envDefault}</option>
+                {envList.map((e) => (
+                  <option key={e.id} value={e.name}>{e.name} (v{e.version})</option>
+                ))}
+                <option value="__none__">{t.envNone}</option>
+              </select>
+            </div>
+          )}
           <div className="mfend">
-            <span className={error ? 'hint warn' : 'hint'}>{error || (promo ? t.promoSpec : t.spec)}</span>
-            <button className="pill" type="button" onClick={start} disabled={!!busy}>
+            <span className={error ? 'hint warn' : 'hint'}>
+              {error ||
+                (kind === 'ci'
+                  ? (promo ? t.promoCiSpec : t.ciSpec)
+                  : (promo ? t.promoSpec : t.spec))}
+            </span>
+            <button
+              className="pill"
+              type="button"
+              onClick={() => start(kind)}
+              disabled={!!busy || (kind === 'ci' && !sandbox)}
+            >
               <span className="dot">GO</span>
-              {busy === 'start' ? t.starting : t.start}
+              {busy === 'start' ? t.starting : kind === 'ci' ? t.startCi : t.start}
             </button>
           </div>
         </>
@@ -488,10 +607,18 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
             <b className="mono">{vm.name}</b>
           </div>
           <div className="mrow">
+            <span>{t.type}</span>
+            <b>{vmKind === 'ci' ? t.kindCi : t.kindVm}</b>
+          </div>
+          <div className="mrow">
             <span>{t.os}</span>
             <b>{vm.os === 'alpine' ? 'Alpine 3.25' : 'Debian 13'}</b>
           </div>
-          {vm.environment && (
+          <div className="mrow">
+            <span>{t.resources}</span>
+            <b>{vmVcpus} vCPU · {vmRamGb} Go</b>
+          </div>
+          {vmKind !== 'ci' && vm.environment && (
             <div className="mrow">
               <span>{t.environment}</span>
               <b className="mono">{vm.environment}{vm.environmentVersion ? ` v${vm.environmentVersion}` : ''}</b>
@@ -508,52 +635,59 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
               <span className="mono">{t.hidden}</span>
             )}
           </div>
-          <div className="mrow">
-            <span>{t.password}</span>
-            {vm.password ? (
-              <button className="mono copy" type="button" onClick={() => copy(vm.password, 'pw')}>
-                {vm.password}
-                {copied === 'pw' ? ' · ' + t.copied : ''}
-              </button>
-            ) : (
-              <button className="ghost" type="button" onClick={showPassword} disabled={busy === 'pw'}>
-                {busy === 'pw' ? t.passwordLoading : t.showPassword}
-              </button>
-            )}
-          </div>
+          {vmKind !== 'ci' && (
+            <div className="mrow">
+              <span>{t.password}</span>
+              {vm.password ? (
+                <button className="mono copy" type="button" onClick={() => copy(vm.password, 'pw')}>
+                  {vm.password}
+                  {copied === 'pw' ? ' · ' + t.copied : ''}
+                </button>
+              ) : (
+                <button className="ghost" type="button" onClick={showPassword} disabled={busy === 'pw'}>
+                  {busy === 'pw' ? t.passwordLoading : t.showPassword}
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="mact">
-            <label
-              className="small"
-              title={t.keepHint}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, flexBasis: '100%' }}
-            >
-              <input
-                type="checkbox"
-                checked={keepSession}
-                onChange={(e) => setKeepSession(e.target.checked)}
-                disabled={busy === 'stop'}
-              />
-              <span>{t.keepSession}</span>
-            </label>
+            {vmKind !== 'ci' && (
+              <label
+                className="small"
+                title={t.keepHint}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, flexBasis: '100%' }}
+              >
+                <input
+                  type="checkbox"
+                  checked={keepSession}
+                  onChange={(e) => setKeepSession(e.target.checked)}
+                  disabled={busy === 'stop'}
+                />
+                <span>{t.keepSession}</span>
+              </label>
+            )}
             <a className="pill" href={terminal} target="_blank" rel="noopener">
               <span className="dot">›_</span>
               {t.terminal}
             </a>
-            <button
-              className="outline"
-              type="button"
-              onClick={start}
-              disabled={busy === 'start'}
-              title={t.newVmHint}
-            >
-              {busy === 'start' ? t.starting : t.newVm}
-            </button>
+            {vmKind !== 'ci' && (
+              <button
+                className="outline"
+                type="button"
+                onClick={() => start('vm')}
+                disabled={busy === 'start'}
+                title={t.newVmHint}
+              >
+                {busy === 'start' ? t.starting : t.newVm}
+              </button>
+            )}
             <button className="ghost" type="button" onClick={stop} disabled={busy === 'stop'}>
-              {busy === 'stop' ? t.stopping : t.stop}
+              {busy === 'stop' ? t.stopping : vmKind === 'ci' ? t.stopCi : t.stop}
             </button>
           </div>
 
+          <p className="small">{vmKind === 'ci' ? t.ciNote : ''}</p>
           {error && <p className="hint warn">{error}</p>}
         </>
       )}

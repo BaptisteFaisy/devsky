@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS vms (
   user_id      bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name         text NOT NULL,
   os           text NOT NULL DEFAULT 'debian',
+  kind         text NOT NULL DEFAULT 'vm',
   status       text NOT NULL DEFAULT 'en cours',
   created_at   timestamptz NOT NULL DEFAULT now(),
   expires_at   timestamptz,
@@ -50,6 +51,7 @@ CREATE TABLE IF NOT EXISTS vms (
 );
 CREATE INDEX IF NOT EXISTS vms_user_idx ON vms (user_id);
 ALTER TABLE vms ADD COLUMN IF NOT EXISTS os text NOT NULL DEFAULT 'debian';
+ALTER TABLE vms ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'vm';
 ALTER TABLE vms ADD COLUMN IF NOT EXISTS expires_at timestamptz;
 ALTER TABLE vms ADD COLUMN IF NOT EXISTS billed_until timestamptz;
 UPDATE vms SET billed_until = now() + interval '30 minutes'

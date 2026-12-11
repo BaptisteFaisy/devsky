@@ -39,7 +39,10 @@ export default function VmsList({ vms, lang = 'fr' }) {
           onClick={() => open(vm.name)}
           disabled={vm.status === 'saved'}
         >
-          <b>{vm.name}</b>
+          <b>
+            {vm.name}
+            {vm.kind === 'ci' && <em className="vmkind">CI</em>}
+          </b>
           <span>{statusLabel(vm.status)}</span>
         </button>
       ))}

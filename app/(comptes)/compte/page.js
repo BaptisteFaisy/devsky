@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { currentUser } from '../../../lib/auth.js';
 import { accountSummary } from '../../../lib/credit.js';
 import { isAdmin } from '../../../lib/admin.js';
+import { listVms } from '../../../lib/devsky.js';
 import Logout from './logout.js';
 import Deposit from './deposit.js';
 import Machine from './machine.js';
@@ -92,6 +93,15 @@ export async function CompteView({ lang = 'fr', searchParams }) {
     return <Unavailable lang={lang} />;
   }
 
+  /* Le sandbox CI ne peut partir que si le pool n'a aucune VM active. */
+  let pool = null;
+  try {
+    pool = await listVms();
+  } catch (e) {
+    console.error('[compte:pool]', e.message);
+  }
+  const sandboxAvailable = Boolean(pool) && Number(pool.active || 0) === 0;
+
   return (
     <div className="account">
       <div className="account-head">
@@ -115,7 +125,12 @@ export async function CompteView({ lang = 'fr', searchParams }) {
 
       {summary.promo && <p className="small">{t.promoNote}</p>}
 
-      <Machine lang={lang} initialOs={summary.os} promo={summary.promo} />
+      <Machine
+        lang={lang}
+        initialOs={summary.os}
+        promo={summary.promo}
+        sandboxAvailable={sandboxAvailable}
+      />
 
       <Deposit lang={lang} />
 
