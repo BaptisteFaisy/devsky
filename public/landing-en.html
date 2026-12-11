@@ -225,7 +225,7 @@ textarea.field{min-height:120px;white-space:pre-wrap}
 "use strict";
 var PROMO_END=new Date('2026-12-19T00:00:00+01:00').getTime();
 var el=document.getElementById('promo');if(!el)return;
-var out=document.getElementById('promo-t'),day=el.getAttribute('data-day')||'d';
+var out=document.getElementById('promo-t'),day=el.getAttribute('data-day')||'j';
 function two(n){return (n<10?'0':'')+n}
 function tick(){var left=PROMO_END-Date.now();if(left<=0){el.hidden=true;clearInterval(timer);return}
   var s=Math.floor(left/1000),d=Math.floor(s/86400);s-=d*86400;
@@ -269,7 +269,14 @@ var DC='<svg viewBox="0 0 24 24"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.4 2.8a1
 var REST=
  '<section class="s" data-sec="prix"><div class="s-l">01<b>The plan</b></div><div><h2>One machine. One price.</h2><div class="big">$0.02<small>/ hour</small></div>'+
  '<ul class="facts"><li><span>vCPU</span><b>30 · 2.3 → 3.6 GHz</b></li><li><span>Memory</span><b>15 GB DDR4</b></li><li><span>Disk</span><b>200 GB SSD</b></li><li><span>Network</span><b>Paris · 9 ms</b></li><li><span>Preinstalled</span><b>git, Codex, Claude Code, OpenCode, Pi</b></li><li><span>Interface</span><b>None · terminal and SSH</b></li></ul>'+
- '<div class="row" style="margin-top:34px"><button class="pill go lg" data-start type="button"><span class="ic">GO</span>Start with $0.02</button><span class="from">From <b>$0.02</b>, for one hour.</span></div></div></section>'+
+ '<div class="row" style="margin-top:34px"><button class="pill go lg" data-start type="button"><span class="ic">GO</span>Start with $0.02</button><span class="from">From <b>$0.02</b>, for one hour.</span></div>'+
+ '<div style="margin-top:54px;padding-top:38px;border-top:1px solid var(--line)">'+
+ '<div class="s-l" style="margin-bottom:8px">CI runner</div>'+
+ '<h3 style="font-size:clamp(22px,2.4vw,30px);letter-spacing:-.03em;margin-bottom:18px">A 4-vCPU CI runner, at $0.01 an hour.</h3>'+
+ '<div class="big" style="font-size:clamp(48px,6vw,76px)">$0.01<small>/ hour</small></div>'+
+ '<ul class="facts"><li><span>vCPU</span><b>4 physical cores</b></li><li><span>Job CI</span><b>218.9 s · runnersbench v6</b></li><li><span>Cost per job</span><b>$0.00061</b></li><li><span>$/job rank</span><b>1st at this price</b></li></ul>'+
+ '<div class="row" style="margin-top:26px"><a class="pill" href="#contact" data-to="contact" style="text-decoration:none"><span class="ic">GO</span>Contact us</a><span class="from">Measured on the R630, four physical cores.</span></div>'+
+ '</div></div></section>'+
  '<section class="s" data-sec="comparatif"><div class="s-l">02<b>Comparison</b></div><div><h2>More agents for less.</h2>'+
  '<div class="row"><div class="seg" role="group" aria-label="Agent" data-ag><button type="button" data-a="cc" aria-pressed="true">Claude Code · 300 MB</button><button type="button" data-a="zc" aria-pressed="false">ZeroClaw · 5 MB</button></div>'+
  '<div class="seg" role="group" aria-label="vCPU per agent" data-cpu><button type="button" data-c=".5" aria-pressed="true">0.5 vCPU</button></div></div>'+
