@@ -91,3 +91,5 @@ La page d'accueil est `public/landing.html`, servie sur `/` par une réécriture
 
 Chaque commande créée puis payée apparaît dans les journaux Vercel (`[commande:créée]`, `[commande:payée]`) avec le montant et l'e-mail du client.
 Les fonds arrivent directement dans votre wallet Phantom.
+
+<!-- verification du gate CI, PR de test a fermer -->
