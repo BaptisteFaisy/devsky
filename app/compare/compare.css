@@ -1,0 +1,230 @@
+/* Page de comparaison : mêmes couleurs et mêmes polices que le site. */
+.cmp-page {
+  --ink: #0b1220;
+  --muted: #5b6577;
+  --dim: #98a1b2;
+  --soft: #f5f7fb;
+  --line: rgba(11, 18, 32, 0.08);
+  --acc: #2f6bff;
+  --f: "Inter Tight", system-ui, sans-serif;
+  --word: "Fredoka", system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--f);
+  -webkit-font-smoothing: antialiased;
+}
+.cmp-page *,
+.cmp-page *::before,
+.cmp-page *::after {
+  box-sizing: border-box;
+}
+.cmp-page a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cmp-nav {
+  width: 100%;
+  max-width: 980px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0 26px;
+}
+.cmp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--word);
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+.cmp-brand img {
+  width: 26px;
+  height: 26px;
+}
+.cmp-links {
+  display: inline-flex;
+  gap: 18px;
+  align-items: center;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.cmp-links a:hover {
+  color: var(--ink);
+}
+
+.cmp-main {
+  width: 100%;
+  max-width: 980px;
+  flex: 1;
+  padding: 18px 0 64px;
+}
+
+.cmp-crumb {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.cmp-main h1 {
+  margin: 0;
+  font-size: clamp(32px, 4.6vw, 46px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+.cmp-lede {
+  margin: 16px 0 0;
+  max-width: 620px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.cmp-block {
+  margin-top: 40px;
+}
+.cmp-block h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.cmp-block h2 small {
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--dim);
+}
+
+.cmp-wrap {
+  overflow-x: auto;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.cmp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 560px;
+}
+.cmp-table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.cmp-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.cmp-table tr:last-child td {
+  border-bottom: 0;
+}
+.cmp-table td:first-child {
+  color: var(--ink);
+  font-weight: 500;
+}
+.cmp-table tr.mine td {
+  background: color-mix(in srgb, var(--acc) 5%, #fff);
+  color: var(--ink);
+}
+.cmp-table tr.mine td:first-child::after {
+  content: "you";
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--acc);
+  color: #fff;
+  vertical-align: 2px;
+}
+
+.cmp-note {
+  margin-top: 34px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--soft);
+}
+.cmp-note b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.cmp-note p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.cmp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.cmp-page .cmp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 22px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+}
+.cmp-page .cmp-btn:hover {
+  opacity: 0.9;
+}
+.cmp-page .cmp-btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.cmp-page .cmp-btn.ghost:hover {
+  box-shadow: inset 0 0 0 1px rgba(11, 18, 32, 0.24);
+  opacity: 1;
+}
+
+.cmp-foot {
+  width: 100%;
+  max-width: 980px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 26px 0 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--dim);
+}
+.cmp-foot span:last-child {
+  display: inline-flex;
+  gap: 18px;
+}
+.cmp-foot a:hover {
+  color: var(--ink);
+}

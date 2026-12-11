@@ -11,6 +11,8 @@ const nextConfig = {
          pour les anciens liens. */
       { source: '/ressources', destination: '/fr/ressources', permanent: false },
       { source: '/blog', destination: '/fr/ressources', permanent: false },
+      { source: '/fr/blog', destination: '/fr/ressources', permanent: false },
+      { source: '/comparateur', destination: '/compare', permanent: false },
     ];
   },
   async rewrites() {
