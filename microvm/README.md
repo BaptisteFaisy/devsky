@@ -9,10 +9,11 @@ froid, empreinte mémoire et densité, avec le même hôte R630.
 
 ## Résultats mesurés
 
-R630 (Dell PowerEdge, Debian 13), le 2026-12-11. Firecracker **1.18.0**, noyau
-**6.18.36** (artefact CI Firecracker), Alpine **3.22.2**, **4 vCPU**, **8 GiB**
-de RAM et disque ext4 de **40 GiB** (≈ 27 Mio réellement alloués par copie).
-Maximum **3 microVM en marche** par hôte.
+R630 (Dell PowerEdge, Debian 13) et baptiste-MS-7D18 (12 vCPU, 31 GiB),
+le 2026-12-11. Firecracker **1.18.0**, noyau **6.18.36** (artefact CI
+Firecracker), Alpine **3.22.2**, **4 vCPU**, **8 GiB** de RAM et disque ext4
+de **40 GiB** (≈ 25–27 Mio réellement alloués par copie). Maximum **3 microVM
+en marche par hôte**.
 
 `ready` = le marqueur `MICROVM_READY` est écrit après le lancement d'OpenSSH.
 `ssh` = la première commande SSH réussie. Les deux sont mesurés depuis le début
@@ -39,8 +40,25 @@ disque :
 | vm2 | 1873 | 2141 | 287 844 |
 
 Un quatrième `up.sh` est refusé : `limite de 3 microVM en marche atteinte`.
-L'hôte passe de 3,9 Go à 4,9 Go utilisés avec les trois VM ; il reste 27 Go
+Le R630 passe de 3,9 Go à 4,9 Go utilisés avec les trois VM ; il reste 27 Go
 disponibles. Chaque invité voit bien 4 vCPU, 7 965 MiB et 39,1 GiB.
+
+### Deuxième hôte : baptiste-MS-7D18
+
+Le même banc tourne sur la machine MS (12 vCPU, 31 GiB), avec la même limite :
+
+| VM | ready (ms) | SSH (ms) | RSS hôte (KiB) |
+|---|---|---|---|
+| vm0 | 869 | 1068 | 283 304 |
+| vm1 | 851 | 1045 | 282 384 |
+| vm2 | 858 | 1075 | 283 200 |
+
+Le quatrième départ est refusé de la même façon. La machine passe de 20,1 Go
+à 21,0 Go utilisés ; il reste 10,9 Go disponibles. Les 3 × 8 GiB sont
+virtuels et alloués paresseusement : à vide, chaque Firecracker ne prend que
+~283 Mio. Trois invités qui remplissent réellement 8 GiB ne tiennent pas sur
+cette machine ; la limite de 3 est une règle d'exploitation, pas une garantie
+de 24 Go résidents. Le R630, avec 27 Go disponibles, tient les trois.
 
 À comparer au pool libvirt actuel : démarrage à froid **20–40 s** (le pool
 chaud, quand il est utilisé, fait un `virsh resume` en ~0,4 s).
@@ -135,7 +153,8 @@ L'image est construite en chroot : `apk add openssh sudo`, utilisateur
 ## Plan de bascule
 
 1. **Runtime** (ce banc) : Firecracker, 4 vCPU / 8 GiB / 40 GiB, image Alpine,
-   réseau tap, SSH, disque éphémère par VM, maximum 3 VM en marche.
+   réseau tap, SSH, disque éphémère par VM, maximum 3 VM en marche par hôte
+   (R630 et baptiste-MS-7D18).
 2. **API** : remplacer les appels `virsh`/`fastvm` de `devsky-api.py` par un
    gestionnaire Firecracker (start, stop, status), garder les routes et la CLI.
 3. **Comptes et facturation** : brancher les baux, le crédit et les blocs de
