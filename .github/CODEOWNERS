@@ -1,6 +1,5 @@
-# Gate files: the trusted `Gate files unchanged` workflow blocks pull requests
-# that edit these paths. This file documents the owner of each path so GitHub
-# can request a review from them.
+# Gate files: Mergify's `Gate files unchanged` protection blocks pull requests
+# that edit these paths. This file documents the owner of each path.
 /.github/ @BaptisteFaisy
 /.mergify.yml @BaptisteFaisy
 /package.json @BaptisteFaisy
