@@ -155,6 +155,11 @@ const PAIRS = [
     1
   ],
   [
+    "<a href=\"/fr/blog\">Blog</a>",
+    "<a href=\"/blog\">Blog</a>",
+    1
+  ],
+  [
     "href=\"/\" hreflang=\"en\" aria-label=\"English version\"",
     "href=\"/fr\" hreflang=\"fr\" aria-label=\"Version française\"",
     1
