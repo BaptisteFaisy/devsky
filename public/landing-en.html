@@ -93,7 +93,7 @@ h1,h2,h3{margin:0;font-weight:500;text-wrap:balance}p{margin:0}button,input,text
 .cmp td small{display:block;color:var(--dim);font-size:12px;font-weight:400}
 .tblw{overflow-x:auto}
 .fn{font-size:12px;color:var(--dim);margin-top:18px;line-height:1.6;max-width:70ch}
-.tech{display:grid;grid-template-columns:1fr;gap:28px}
+.tech{display:grid;grid-template-columns:1fr;gap:28px;margin-top:22px}.tech[hidden]{display:none}
 .tech h3{font-size:17px;font-weight:500;letter-spacing:-.02em}
 .tech p{color:var(--muted);font-size:14.5px;margin-top:8px;line-height:1.55}
 .tech code{display:block;margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--soft);padding:9px 11px;border-radius:10px;overflow-x:auto;white-space:nowrap}
@@ -246,9 +246,13 @@ var REST=
  '<div class="seg" role="group" aria-label="vCPU per agent" data-cpu><button type="button" data-c=".5" aria-pressed="true">0.5 vCPU</button></div></div>'+
  '<div class="tblw"><table class="cmp"><thead><tr><th>Provider</th><th>Price / hour</th><th>Agents / machine</th><th>Per agent / month</th></tr></thead><tbody data-rows></tbody></table></div>'+
  '</div></section>'+
- '<section class="s" data-sec="technique"><div class="s-l">03<b>Tech</b></div><div><h2>One VM per agent. Nothing else to manage.</h2><div class="tech">'+
- '<div><h3>Essential commands</h3><code>curl -fsSL https://r630-debian.tail3a8bdf.ts.net:8443/devsky/install | sh</code><code>devsky login</code><code>devsky start</code><code>devsky terminal 1</code><code>devsky stop</code></div>'+
- '<div><h3>Windows (WSL 2)</h3><p>The CLI is a POSIX script: on Windows it runs inside WSL 2. Install Ubuntu, open its terminal, then run the install command above.</p><code>wsl --install</code></div></div></div></section>'+
+ '<section class="s" data-sec="technique"><div class="s-l">03<b>Tech</b></div><div><h2>One VM per agent. Nothing else to manage.</h2>'+
+ '<div class="seg" role="group" aria-label="System" data-os><button type="button" data-o="unix" aria-pressed="true">Linux · macOS</button><button type="button" data-o="win" aria-pressed="false">Windows</button></div>'+
+ '<div class="tech" data-pane="unix">'+
+ '<div><h3>Essential commands</h3><code>curl -fsSL https://r630-debian.tail3a8bdf.ts.net:8443/devsky/install | sh</code><code>devsky login</code><code>devsky start</code><code>devsky terminal 1</code><code>devsky stop</code></div></div>'+
+ '<div class="tech" data-pane="win" hidden>'+
+ '<div><h3>Windows (WSL 2)</h3><p>The CLI is a POSIX script: on Windows it runs inside WSL 2. Run the first command to install Ubuntu, open its terminal, then run the rest.</p><code>wsl --install</code><code>curl -fsSL https://r630-debian.tail3a8bdf.ts.net:8443/devsky/install | sh</code><code>devsky login</code><code>devsky start</code><code>devsky terminal 1</code><code>devsky stop</code></div></div>'+
+ '</div></section>'+
  '<section class="s" data-sec="contact"><div class="s-l">04<b>Contact</b></div><div><h2>A question? Write to us.</h2><form class="cform" data-contact novalidate>'+
  '<input type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"><input class="field" type="email" autocomplete="email" placeholder="Your email" aria-label="Your email"><textarea class="field" placeholder="Your message" aria-label="Your message"></textarea>'+
  '<div><button class="pill go" type="submit"><span class="ic">GO</span>Send</button></div><span class="ok" hidden></span></form></div></section>'+
@@ -275,6 +279,7 @@ function usd(v){return '$'+num(v,v<1?3:2)}
 function table(){var R=P.map(function(p){var per=Math.min(Math.floor(p[3]/MEM[st.ag]),Math.floor(p[2]/st.cpu+1e-9));return {p:p,per:per,c:per?p[1]*730/per:Infinity}}).sort(function(a,b){return a.c-b.c});
   var html=R.map(function(r){return '<tr'+(r.p[4]?' class="me"':'')+'><td>'+r.p[0]+'<small>'+(r.p[4]?'8 vCPU · 3 GB':'4 vCPU · 8 GB')+'</small></td><td>$'+num(r.p[1],3)+'</td><td>'+num(r.per,0)+'</td><td>'+usd(r.c)+'</td></tr>'}).join('');
   document.querySelectorAll('[data-rows]').forEach(function(t){t.innerHTML=html})}
+document.addEventListener('click',function(e){var o=e.target.closest('[data-o]');if(!o)return;document.querySelectorAll('[data-pane]').forEach(function(p){p.hidden=p.dataset.pane!==o.dataset.o});document.querySelectorAll('[data-os] button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.o===o.dataset.o)})});
 document.addEventListener('click',function(e){var a=e.target.closest('[data-ag] button'),c=e.target.closest('[data-cpu] button');
   if(a){st.ag=a.dataset.a;document.querySelectorAll('[data-ag] button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.a===st.ag)});table()}
   if(c){st.cpu=+c.dataset.c;document.querySelectorAll('[data-cpu] button').forEach(function(x){x.setAttribute('aria-pressed',+x.dataset.c===st.cpu)});table()}});

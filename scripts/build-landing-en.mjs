@@ -265,8 +265,13 @@ const PAIRS = [
     1
   ],
   [
-    "<p>La CLI est un script POSIX : sous Windows, elle tourne dans WSL 2. Installez Ubuntu, ouvrez son terminal, puis lancez la commande d’installation ci-dessus.</p>",
-    "<p>The CLI is a POSIX script: on Windows it runs inside WSL 2. Install Ubuntu, open its terminal, then run the install command above.</p>",
+    "aria-label=\"Système\" data-os",
+    "aria-label=\"System\" data-os",
+    1
+  ],
+  [
+    "<p>La CLI est un script POSIX : sous Windows, elle tourne dans WSL 2. Lancez la première commande pour installer Ubuntu, ouvrez son terminal, puis exécutez les suivantes.</p>",
+    "<p>The CLI is a POSIX script: on Windows it runs inside WSL 2. Run the first command to install Ubuntu, open its terminal, then run the rest.</p>",
     1
   ],
   [
