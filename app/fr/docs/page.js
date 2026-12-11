@@ -7,5 +7,6 @@ export const metadata = {
 };
 
 export default function DocsHome() {
-  return <DocPage page={findPage('')} />;
+  /* Boat sert le Quickstart à la racine de sa documentation : même choix ici. */
+  return <DocPage page={findPage('quickstart')} />;
 }

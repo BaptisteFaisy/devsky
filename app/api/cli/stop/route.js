@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '../../../../lib/auth.js';
 import { ensureSchema, query } from '../../../../lib/db.js';
-import { accountBalance, markVmStopped, settleBilling } from '../../../../lib/credit.js';
+import { accountBalance, markVmSaved, markVmStopped, settleBilling } from '../../../../lib/credit.js';
 import { bearerToken, verifyCliToken } from '../../../../lib/cli-auth.js';
 import { stopVm } from '../../../../lib/devsky.js';
 
@@ -51,7 +51,8 @@ export async function POST(req) {
   try {
     const body = await req.json().catch(() => ({}));
     const name = String(body.name || '').trim();
-    if (!/^warm-[0-9]+$/.test(name)) {
+    const keep = Boolean(body.keep);
+    if (!/^(?:alpine-)?warm-[0-9]+$/.test(name)) {
       return NextResponse.json({ error: 'Nom de VM invalide.' }, { status: 400 });
     }
 
@@ -69,10 +70,16 @@ export async function POST(req) {
       return NextResponse.json({ error: `Aucune VM ${name} pour ce compte.` }, { status: 404 });
     }
 
-    await stopVm(name);
-    await markVmStopped(user.id, name);
-    console.log('[cli:stop]', { user: user.email, vm: name });
-    return NextResponse.json({ ok: true, name, balance_usd: await accountBalance(user.id) });
+    await stopVm(name, { keep, account: user.email });
+    if (keep) await markVmSaved(user.id, name);
+    else await markVmStopped(user.id, name);
+    console.log('[cli:stop]', { user: user.email, vm: name, keep });
+    return NextResponse.json({
+      ok: true,
+      name,
+      saved: keep,
+      balance_usd: await accountBalance(user.id),
+    });
   } catch (e) {
     console.error('[cli:stop]', e.message);
     return NextResponse.json({ error: e.message || 'Arrêt impossible.' }, { status: 502 });

@@ -10,8 +10,10 @@ const T = {
   fr: {
     title: 'Votre machine',
     intro: 'Une VM {os} avec root, facturée 0,01 $ par bloc de 30 min. Elle tourne jusqu’à l’arrêt ou l’épuisement du crédit.',
+    promoIntro: 'Une VM {os} avec root, gratuite pendant l’offre de lancement. Elle tourne jusqu’à l’arrêt.',
     os: 'Système',
-    spec: '0,01 $/30 min · 8 vCPU · 3 Go · 40 Go SSD',
+    spec: '0,01 $/30 min · 30 vCPU · 15 Go · 200 Go SSD',
+    promoSpec: '0,00 $/30 min · 30 vCPU · 15 Go · 200 Go SSD',
     start: 'Démarrer une VM',
     starting: 'Démarrage…',
     newVm: 'Nouvelle VM',
@@ -26,26 +28,30 @@ const T = {
     terminal: 'Terminal',
     stop: 'Arrêter la VM',
     stopping: 'Arrêt…',
-    snapshotOn: 'Conserver les données (snapshot)',
-    snapshotName: 'Nom de la snapshot (facultatif)',
-    snapshotHint: 'Sans cette case, arrêter la VM remet son disque à zéro : les fichiers non sauvegardés sont perdus. Cochée, le disque est sauvegardé avec un nom, la VM s’éteint et revient au pool ; démarrez la snapshot pour retrouver cet état.',
-    snapshotting: 'Sauvegarde…',
-    snapshotNotice: 'Snapshot sauvegardée : la machine est libérée. Retrouvez-la sous « Vos snapshots » pour démarrer une VM dans cet état.',
-    snapshotError: 'Sauvegarde impossible.',
+    keepSession: 'Conserver les données de la session',
+    keepHint: 'La VM est mise en pause et réservée pour votre compte ; le prochain démarrage reprend ce même disque.',
+    savedNotice: 'Session sauvegardée. Cliquez sur « Démarrer une VM » pour la reprendre.',
     nextCharge: 'Prochain débit',
+    nextBlock: 'Bloc en cours',
     charging: 'Débit en cours',
+    renewing: 'Renouvellement',
+    environment: 'Environnement',
+    envDefault: 'Environnement par défaut',
+    envNone: 'Aucun (--no-env : rien du compte)',
+    setupStatus: 'Setup',
     copied: 'copié',
     copiedF: 'copiée',
     startError: 'Démarrage impossible.',
     stopError: 'Arrêt impossible.',
-    stopHint: 'Sans la case snapshot, arrêter la VM remet son disque à zéro : les fichiers non sauvegardés sont perdus.',
     accountError: 'Compte indisponible.',
   },
   en: {
     title: 'Your machine',
     intro: 'An {os} VM with root, billed $0.01 per 30-minute block. It runs until you stop it or the credit runs out.',
+    promoIntro: 'An {os} VM with root, free during the launch offer. It runs until you stop it.',
     os: 'Operating system',
-    spec: '$0.01/30 min · 8 vCPU · 3 GB · 40 GB SSD',
+    spec: '$0.01/30 min · 30 vCPU · 15 GB · 200 GB SSD',
+    promoSpec: '$0.00/30 min · 30 vCPU · 15 GB · 200 GB SSD',
     start: 'Start a VM',
     starting: 'Starting…',
     newVm: 'New VM',
@@ -60,19 +66,21 @@ const T = {
     terminal: 'Terminal',
     stop: 'Stop the VM',
     stopping: 'Stopping…',
-    snapshotOn: 'Keep session data (snapshot)',
-    snapshotName: 'Snapshot name (optional)',
-    snapshotHint: 'Without this box, stopping the VM resets its disk: unsaved files are lost. With it, the disk is saved under a name, the VM shuts down and returns to the pool; start the snapshot to get that state back.',
-    snapshotting: 'Saving…',
-    snapshotNotice: 'Snapshot saved: the machine was released. Find it under “Your snapshots” to start a VM in that state.',
-    snapshotError: 'Could not save the snapshot.',
+    keepSession: 'Keep session data',
+    keepHint: 'The VM is paused and reserved for your account; the next start resumes the same disk.',
+    savedNotice: 'Session saved. Click “Start a VM” to resume it.',
     nextCharge: 'Next charge',
+    nextBlock: 'Current block',
     charging: 'Charge in progress',
+    renewing: 'Renewing',
+    environment: 'Environment',
+    envDefault: 'Default environment',
+    envNone: 'None (--no-env: nothing from the account)',
+    setupStatus: 'Setup',
     copied: 'copied',
     copiedF: 'copied',
     startError: 'Could not start the VM.',
     stopError: 'Could not stop the VM.',
-    stopHint: 'Without the snapshot box, stopping the VM resets its disk: unsaved files are lost.',
     accountError: 'Account unavailable.',
   },
 };
@@ -107,7 +115,7 @@ function clock(seconds) {
   return m + ':' + (s < 10 ? '0' : '') + s;
 }
 
-export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
+export default function Machine({ lang = 'fr', initialOs = 'debian', promo = false }) {
   const t = T[lang] || T.fr;
   const router = useRouter();
   const [os, setOs] = useState(initialOs === 'alpine' ? 'alpine' : 'debian');
@@ -116,10 +124,10 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
-  const [snapshot, setSnapshot] = useState(false);
-  const [snapshotName, setSnapshotName] = useState('');
+  const [keepSession, setKeepSession] = useState(false);
+  const [envChoice, setEnvChoice] = useState('default');
+  const [envList, setEnvList] = useState([]);
   const [savedNotice, setSavedNotice] = useState(false);
-  const [hasSaved, setHasSaved] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const latest = useRef(null);
   latest.current = vm;
@@ -137,6 +145,16 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
     return data.password || '';
   }
 
+  /* Liste des environnements du compte pour le sélecteur de démarrage. */
+  useEffect(() => {
+    let stopped = false;
+    fetch('/api/environments', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (!stopped && data?.environments) setEnvList(data.environments); })
+      .catch(() => {});
+    return () => { stopped = true; };
+  }, []);
+
   /* Reprise après rechargement : la VM du compte prime sur le stockage local. */
   useEffect(() => {
     let stopped = false;
@@ -150,9 +168,8 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
         if (response.ok) {
           if (data.os) setOs(data.os === 'alpine' ? 'alpine' : 'debian');
           const machines = data.vms || [];
-          setHasSaved(machines.some((item) => item.status === 'saved'));
           if (saved) {
-            const match = machines.find((item) => item.name === saved.name && item.status !== 'saved');
+            const match = machines.find((item) => item.name === saved.name);
             if (match) {
               const next = { ...saved, ip: match.ip || saved.ip, expiresAt: stamp(match.billedUntil) || saved.expiresAt };
               store(next);
@@ -306,7 +323,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
     setError('');
     setOs(next);
     try {
-      const response = await fetch('/api/account', {
+      const response = await fetch(accountUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ os: next }),
@@ -327,12 +344,14 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
     setError('');
     setCopied('');
     setSavedNotice(false);
-    setHasSaved(false);
     try {
+      const payload = { os };
+      if (envChoice === '__none__') payload.noEnv = true;
+      else if (envChoice !== 'default') payload.environment = envChoice;
       const response = await fetch('/api/cli/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ os }),
+        body: JSON.stringify(payload),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || t.startError);
@@ -342,6 +361,9 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
         ip: data.ip || '',
         password: data.password || '',
         terminal: data.terminal || '',
+        environment: data.environment || '',
+        environmentVersion: data.environment_version || '',
+        setupStatus: data.setup_status || '',
         expiresAt: Date.now() + Number(data.next_charge_in || data.expires_in || 1800) * 1000,
       };
       store(value);
@@ -378,25 +400,17 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
     setBusy('stop');
     setError('');
     try {
-      const body = { name: current.name };
-      if (snapshot) body.label = snapshotName.trim();
-      const response = await fetch(snapshot ? '/api/cli/snapshot' : '/api/cli/stop', {
+      const response = await fetch('/api/cli/stop', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ name: current.name, keep: keepSession }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || (snapshot ? t.snapshotError : t.stopError));
+      if (!response.ok) throw new Error(data.error || t.stopError);
       setSavedNotice(Boolean(data.saved));
-      if (data.saved) {
-        setHasSaved(true);
-        setSnapshotName('');
-        window.dispatchEvent(new Event('devsky:snapshots-changed'));
-      }
       store(null);
       setVm(null);
       setCopied('');
-      setSnapshot(false);
       router.refresh();
     } catch (e) {
       setError(e.message);
@@ -424,15 +438,19 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
         <h2>{t.title}</h2>
         {vm && (
           <span className={left > 0 ? 'hint' : 'hint warn'}>
-            {left > 0 ? t.nextCharge + ' ' + clock(left) : t.charging}
+            {left > 0
+              ? (promo ? t.nextBlock : t.nextCharge) + ' ' + clock(left)
+              : promo
+                ? t.renewing
+                : t.charging}
           </span>
         )}
       </div>
 
       {!vm ? (
         <>
-          <p className="small">{t.intro.replace('{os}', osLabel)}</p>
-          {(savedNotice || hasSaved) && <p className="hint">{t.snapshotNotice}</p>}
+          <p className="small">{(promo ? t.promoIntro : t.intro).replace('{os}', osLabel)}</p>
+          {savedNotice && <p className="hint">{t.savedNotice}</p>}
           <div className="mrow">
             <span>{t.os}</span>
             <select
@@ -445,8 +463,18 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
               <option value="alpine">Alpine 3.25</option>
             </select>
           </div>
+          <div className="mrow">
+            <span>{t.environment}</span>
+            <select value={envChoice} onChange={(e) => setEnvChoice(e.target.value)} disabled={!!busy} aria-label={t.environment}>
+              <option value="default">{t.envDefault}</option>
+              {envList.map((e) => (
+                <option key={e.id} value={e.name}>{e.name} (v{e.version})</option>
+              ))}
+              <option value="__none__">{t.envNone}</option>
+            </select>
+          </div>
           <div className="mfend">
-            <span className={error ? 'hint warn' : 'hint'}>{error || t.spec}</span>
+            <span className={error ? 'hint warn' : 'hint'}>{error || (promo ? t.promoSpec : t.spec)}</span>
             <button className="pill" type="button" onClick={start} disabled={!!busy}>
               <span className="dot">GO</span>
               {busy === 'start' ? t.starting : t.start}
@@ -463,6 +491,12 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
             <span>{t.os}</span>
             <b>{vm.os === 'alpine' ? 'Alpine 3.25' : 'Debian 13'}</b>
           </div>
+          {vm.environment && (
+            <div className="mrow">
+              <span>{t.environment}</span>
+              <b className="mono">{vm.environment}{vm.environmentVersion ? ` v${vm.environmentVersion}` : ''}</b>
+            </div>
+          )}
           <div className="mrow">
             <span>{t.ip}</span>
             {vm.ip ? (
@@ -489,29 +523,19 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
           </div>
 
           <div className="mact">
-            <div className="snapopt">
-              <label className="small" title={t.snapshotHint}>
-                <input
-                  type="checkbox"
-                  checked={snapshot}
-                  onChange={(e) => setSnapshot(e.target.checked)}
-                  disabled={busy === 'stop'}
-                />
-                <span>{t.snapshotOn}</span>
-              </label>
-              {snapshot && (
-                <input
-                  className="snapinput"
-                  type="text"
-                  value={snapshotName}
-                  maxLength={60}
-                  placeholder={t.snapshotName}
-                  aria-label={t.snapshotName}
-                  onChange={(e) => setSnapshotName(e.target.value)}
-                  disabled={busy === 'stop'}
-                />
-              )}
-            </div>
+            <label
+              className="small"
+              title={t.keepHint}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, flexBasis: '100%' }}
+            >
+              <input
+                type="checkbox"
+                checked={keepSession}
+                onChange={(e) => setKeepSession(e.target.checked)}
+                disabled={busy === 'stop'}
+              />
+              <span>{t.keepSession}</span>
+            </label>
             <a className="pill" href={terminal} target="_blank" rel="noopener">
               <span className="dot">›_</span>
               {t.terminal}
@@ -526,11 +550,10 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
               {busy === 'start' ? t.starting : t.newVm}
             </button>
             <button className="ghost" type="button" onClick={stop} disabled={busy === 'stop'}>
-              {busy === 'stop' ? (snapshot ? t.snapshotting : t.stopping) : t.stop}
+              {busy === 'stop' ? t.stopping : t.stop}
             </button>
           </div>
 
-          <p className="small">{t.stopHint}</p>
           {error && <p className="hint warn">{error}</p>}
         </>
       )}
