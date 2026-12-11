@@ -22,7 +22,7 @@ export default [
           ['`credit not linked — run devsky login (browser)`', 'The site token is missing: sign in with the browser flow, then start again.'],
           ['`Solde insuffisant` / HTTP 402', 'Top up on `/compte`. A start costs 0.01 $, a restore one block.'],
           ['`Aucune VM … prête pour le moment` / HTTP 503', 'The matching pool is empty; wait a few seconds for a refill and retry.'],
-          ['`pool complet : 10/10 VMs actives` / HTTP 429', 'Ten VMs are active. Stop one you no longer use, or retry later.'],
+          ['`pool complet : 10/2 VMs actives` / HTTP 429', 'Ten VMs are active. Stop one you no longer use, or retry later.'],
           ['`vous avez déjà 1 VM(s) active(s) sur cet appareil`', 'One VM per device. Stop the current one or sign in from another device.'],
           ['`réessayez dans N s`', 'The claim cooldown is 60 seconds; wait and retry.'],
           ['`code expiré — relancez devsky login`', 'The device code expired after 10 minutes; create a new one.'],
@@ -100,7 +100,7 @@ export default [
       },
       {
         t: 'p',
-        text: 'One per device, up to ten active in the shared pool. Sign in from several devices or use the dashboard. See [Limits](/docs/limits).',
+        text: 'One per device, up to two active in the shared pool. Sign in from several devices or use the dashboard. See [Limits](/docs/limits).',
       },
       { t: 'h2', text: 'Live status' },
       {

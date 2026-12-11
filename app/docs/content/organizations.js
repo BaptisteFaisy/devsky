@@ -214,8 +214,8 @@ export default [
         t: 'table',
         head: ['Limit', 'Value or mechanism'],
         rows: [
-          ['VM size', 'Fixed: 8 vCPU, 3 GB of RAM, 200 GB of disk. No tier changes it.'],
-          ['Simultaneous VMs', 'Bound by free pool slots: ten Debian and ten Alpine, shared between all customers.'],
+          ['VM size', 'Fixed: 30 vCPU, 15 GB of RAM, 200 GB of disk. No tier changes it.'],
+          ['Simultaneous VMs', 'Bound by free pool slots: one Debian and one Alpine, shared between all customers.'],
           ['VM lifetime', 'Unbounded as long as the balance covers the blocks.'],
           ['Starting', "Impossible below $0.01 of balance; a start fails cleanly when the chosen system's pool is full."],
           ['Top-up', 'From $0.02 to $1,000 per operation, in USDC or SOL.'],

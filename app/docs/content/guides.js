@@ -265,7 +265,7 @@ DEVSKY_OPEN=0 devsky login`,
       },
       {
         t: 'p',
-        text: 'A single device can hold one active VM at a time; another device can start another one, up to the ten-machine pool. See [Limits](/docs/limits).',
+        text: 'A single device can hold one active VM at a time; another device can start another one, up to the two-machine pool. See [Limits](/docs/limits).',
       },
       { t: 'h2', text: 'Sign out' },
       {

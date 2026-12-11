@@ -185,13 +185,13 @@ const PAIRS = [
     1
   ],
   [
-    "<b>8 · 2,3 → 3,6 GHz</b>",
-    "<b>8 · 2.3 → 3.6 GHz</b>",
+    "<b>30 · 2,3 → 3,6 GHz</b>",
+    "<b>30 · 2.3 → 3.6 GHz</b>",
     1
   ],
   [
-    "<span>Mémoire</span><b>3 Go DDR4</b>",
-    "<span>Memory</span><b>3 GB DDR4</b>",
+    "<span>Mémoire</span><b>15 Go DDR4</b>",
+    "<span>Memory</span><b>15 GB DDR4</b>",
     1
   ],
   [
@@ -335,8 +335,8 @@ const PAIRS = [
     1
   ],
   [
-    "(r.p[4]?'8 vCPU · 3 Go':'4 vCPU · 8 Go')",
-    "(r.p[4]?'8 vCPU · 3 GB':'4 vCPU · 8 GB')",
+    "(r.p[4]?'30 vCPU · 15 Go':'4 vCPU · 8 Go')",
+    "(r.p[4]?'30 vCPU · 15 GB':'4 vCPU · 8 GB')",
     1
   ],
   [

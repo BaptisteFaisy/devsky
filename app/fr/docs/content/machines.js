@@ -5,7 +5,7 @@ export default [
     slug: 'machines/specs',
     group: 'Machines',
     title: 'Caractéristiques',
-    desc: '8 vCPU, 3 Go de RAM, 200 Go de disque SSD : la fiche technique de chaque VM Devsky.',
+    desc: '30 vCPU, 15 Go de RAM, 200 Go de disque SSD : la fiche technique de chaque VM Devsky.',
     keywords: 'specs caracteristiques cpu ram disque 8 vcpu 3 go 200 go',
     blocks: [
       {
@@ -16,8 +16,8 @@ export default [
         t: 'table',
         head: ['Ressource', 'Valeur'],
         rows: [
-          ['Processeurs', '8 vCPU'],
-          ['Mémoire', '3 Go de RAM'],
+          ['Processeurs', '30 vCPU'],
+          ['Mémoire', '15 Go de RAM'],
           ['Disque', '200 Go SSD'],
           ['Système', 'Debian 13 ou Alpine 3.25, au choix'],
           ['Accès', 'root, mot de passe par bail'],
@@ -31,7 +31,7 @@ export default [
         title: 'Un seul tarif',
         text: "Ces caractéristiques sont identiques pour toutes les VM et pour tous les comptes : 0,02 $ de l'heure, par blocs de 30 minutes.",
       },
-      { t: 'h2', text: 'Ce que 3 Go impliquent' },
+      { t: 'h2', text: 'Ce que 15 Go impliquent' },
       {
         t: 'p',
         text: "C'est assez pour un service web, une base de données légère, un environnement de développement ou un agent de code. Pour de la compilation lourde ou plusieurs conteneurs, surveillez la mémoire : `free -h` dans la VM.",
@@ -126,7 +126,7 @@ devsky settings alpine`,
         items: [
           {
             title: 'Le pool chaud',
-            text: "Dix Debian et dix Alpine sont démarrées et suspendues, prêtes à être réveillées. Elles ne sont facturées à personne.",
+            text: "Une Debian et une Alpine sont démarrées et suspendues, prêtes à être réveillées. Elles ne sont facturées à personne.",
           },
           {
             title: 'La réclamation',
@@ -236,8 +236,8 @@ apk add git curl build-base`,
         t: 'table',
         head: ['Limite', 'Valeur'],
         rows: [
-          ['Taille d’une VM', '8 vCPU, 3 Go de RAM, 200 Go de disque, non modifiable'],
-          ['VM simultanées', 'Selon les slots libres du pool : dix Debian, dix Alpine'],
+          ['Taille d’une VM', '30 vCPU, 15 Go de RAM, 200 Go de disque, non modifiable'],
+          ['VM simultanées', 'Selon les slots libres du pool : une Debian, une Alpine'],
           ['Durée d’une VM', "Illimitée tant que le crédit couvre les blocs"],
           ['Dépôt minimum', '0,02 $ (une heure)'],
           ['Dépôt maximum', '1 000 $ par opération'],

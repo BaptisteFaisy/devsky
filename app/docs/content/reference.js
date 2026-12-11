@@ -80,7 +80,7 @@ devsky stop warm-1           # stop a specific VM`,
       },
       {
         t: 'p',
-        text: 'On a device, one VM can be active at a time. To run several machines, sign in from several devices or use the dashboard; the pool caps at ten active VMs in total. The full rules are in [Limits](/docs/limits).',
+        text: 'On a device, one VM can be active at a time. To run several machines, sign in from several devices or use the dashboard; the pool caps at two active VMs in total. The full rules are in [Limits](/docs/limits).',
       },
       { t: 'h2', text: 'Choose the OS' },
       {
@@ -253,25 +253,25 @@ curl -sS -X POST "$DEVSKY_API/api/vm/stop" \\
     blocks: [
       {
         t: 'p',
-        text: 'The pool is shared and fixed at ten machines. These are the hard limits enforced by the API and the site; a limit error is a normal answer, not a bug.',
+        text: 'The pool is shared and fixed at two machines. These are the hard limits enforced by the API and the site; a limit error is a normal answer, not a bug.',
       },
       { t: 'h2', text: 'Pool and concurrency' },
       {
         t: 'table',
         head: ['Limit', 'Value'],
         rows: [
-          ['Machines in the pool', '10 in total'],
-          ['Debian machines', '5'],
-          ['Alpine machines', '5'],
-          ['Active VMs, all accounts', '10'],
+          ['Machines in the pool', '2 in total'],
+          ['Debian machines', '1'],
+          ['Alpine machines', '1'],
+          ['Active VMs, all accounts', '2'],
           ['Active VMs per device', '1'],
-          ['Active VMs per IP', '10'],
+          ['Active VMs per IP', '2'],
           ['Claim cooldown, per device', '60 seconds'],
         ],
       },
       {
         t: 'p',
-        text: 'One device may hold one VM at a time. To run several machines, use several devices or start them from the dashboard; the pool itself still caps at ten. If every matching machine is leased, `devsky start` returns a pool error and the API refills the pool as soon as a slot is free.',
+        text: 'One device may hold one VM at a time. To run several machines, use several devices or start them from the dashboard; the pool itself still caps at two. If every matching machine is leased, `devsky start` returns a pool error and the API refills the pool as soon as a slot is free.',
       },
       { t: 'h2', text: 'Billing limits' },
       {

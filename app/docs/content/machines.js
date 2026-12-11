@@ -9,7 +9,7 @@ export default [
     slug: 'machines',
     group: 'Machines',
     title: 'Sizes',
-    desc: 'One machine size — 8 vCPU, 3 GB of RAM, 200 GB of disk at $0.02/h — what every machine has, and the choice you actually make at start: the operating system.',
+    desc: 'One machine size — 30 vCPU, 15 GB of RAM, 200 GB of disk at $0.02/h — what every machine has, and the choice you actually make at start: the operating system.',
     keywords: 'machines sizes specs cpu ram memory disk vcpu size type',
     blocks: [
       {
@@ -20,7 +20,7 @@ export default [
         t: 'table',
         head: ['Size', 'Per hour', 'CPU', 'RAM', 'Disk'],
         rows: [
-          ['`SKY-8` (the only size)', '**$0.02** — billed $0.01 per 30-min block', '8 vCPU', '3 GB', '200 GB SSD'],
+          ['Devsky (the only size)', '**$0.02** — billed $0.01 per 30-min block', '30 vCPU', '15 GB', '200 GB SSD'],
         ],
       },
       {
@@ -34,7 +34,7 @@ devsky settings alpine       # …or make Alpine your default`,
       {
         t: 'ul',
         items: [
-          'There is no smaller or larger size, and no custom size. If a job outgrows 3 GB of RAM, run it on a **second machine** — each machine is billed separately — or split the work.',
+          'There is no smaller or larger size, and no custom size. If a job outgrows 15 GB of RAM, run it on a **second machine** — each machine is billed separately — or split the work.',
           'There is no `--type` equivalent: `devsky start` accepts `--os`, not a size. Read [Change size](/docs/machines/change-size).',
           'All machines are x86_64. No size has a GPU.',
           '“Disk” is the size of the formatted filesystem your files live on. Run `df -h /` in the machine to see the live figure — a fresh Debian machine measured here used about 1.1 GB of its 200 GB.',
@@ -45,8 +45,8 @@ devsky settings alpine       # …or make Alpine your default`,
       {
         t: 'note',
         kind: 'info',
-        title: '3 GB is the real ceiling',
-        text: '8 vCPU is generous; RAM is not. A fresh Debian machine shows about 2.9 GB to the system and roughly 375 MB already used. Watch `free -h` during heavy builds, and remember Alpine starts lighter than Debian if memory is tight.',
+        title: '15 GB is the real ceiling',
+        text: '30 vCPU is generous, and 15 GB of RAM leaves room for real builds. Watch `free -h` during heavy builds, and remember Alpine starts lighter than Debian if memory is tight.',
       },
       { t: 'h2', text: 'What every machine has' },
       {
@@ -70,8 +70,8 @@ devsky settings alpine       # …or make Alpine your default`,
         t: 'code',
         lang: 'bash',
         title: 'Inside the machine',
-        code: `nproc        # 8
-free -h      # about 3 GB of RAM
+        code: `nproc        # 30
+free -h      # about 15 GB of RAM
 df -h /      # 200 GB disk`,
       },
       { t: 'h2', text: 'Learn more' },
@@ -155,7 +155,7 @@ df -h /      # 200 GB disk`,
           ['`sudo`', 'Present, passwordless', 'You are in the sudo group; `sudo -n true` succeeds.'],
           ['Web terminal', 'Served by Devsky', 'A browser shell with no guest install required; see the CLI start output.'],
           ['Node.js / npm', 'Not installed', '`sudo apt install -y nodejs npm` (Debian) or `sudo apk add nodejs npm` (Alpine).'],
-          ['Docker', 'Not installed', 'Installable with root; then it runs on the machine’s own kernel. 3 GB of RAM is the practical limit.'],
+          ['Docker', 'Not installed', 'Installable with root; then it runs on the machine’s own kernel. 15 GB of RAM is the practical limit.'],
           ['Compilers (`gcc`, …)', 'Not installed', '`sudo apt install -y build-essential` on Debian, `build-base` on Alpine.'],
           ['Coding agents', 'Not installed', 'Install your agent of choice and sign in with your own account.'],
         ],
@@ -201,7 +201,7 @@ sudo apk add git curl build-base nodejs npm`,
     blocks: [
       {
         t: 'p',
-        text: 'A Devsky machine cannot change size — there is only one size (8 vCPU, 3 GB RAM, 200 GB disk), and neither `devsky start` nor a resume accepts a size option. What you **can** change between starts is the operating system, and you can carry your disk to a fresh machine with a snapshot.',
+        text: 'A Devsky machine cannot change size — there is only one size (30 vCPU, 15 GB RAM, 200 GB disk), and neither `devsky start` nor a resume accepts a size option. What you **can** change between starts is the operating system, and you can carry your disk to a fresh machine with a snapshot.',
       },
       {
         t: 'note',
@@ -271,7 +271,7 @@ devsky settings alpine           # …or make Alpine the default`,
     slug: 'machines/virtualization',
     group: 'Machines',
     title: 'Virtualization',
-    desc: 'Every Devsky machine is a full KVM virtual machine with its own kernel and /dev/kvm present, so nested QEMU/KVM guests and emulators can run inside it — within 3 GB of RAM.',
+    desc: 'Every Devsky machine is a full KVM virtual machine with its own kernel and /dev/kvm present, so nested QEMU/KVM guests and emulators can run inside it — within 15 GB of RAM.',
     keywords: 'virtualization kvm nested qemu firecracker android emulator dev kvm vmx',
     blocks: [
       {
@@ -292,20 +292,20 @@ grep -m1 flags /proc/cpuinfo | grep -o -E 'vmx|svm' | head -1`,
       { t: 'h2', text: 'Where your machine runs' },
       {
         t: 'p',
-        text: 'Each machine is a full virtual machine on the Devsky host, created with the host CPU passed through (`host-passthrough`): you see the host’s virtualization extensions and a kernel of your own. The 8 vCPUs are virtual CPUs sharing host compute, not eight dedicated physical cores.',
+        text: 'Each machine is a full virtual machine on the Devsky host, created with the host CPU passed through (`host-passthrough`): you see the host’s virtualization extensions and a kernel of your own. The 30 vCPUs are virtual CPUs sharing host compute, not eight dedicated physical cores.',
       },
       {
         t: 'ul',
         items: [
           'Containers are not nesting: Docker inside the machine runs on the guest kernel, which is exactly the isolation a VM gives you.',
           'If `/dev/kvm` is absent, QEMU still runs — in pure emulation, much slower. Treat a missing device as “no hardware acceleration here”.',
-          'RAM is the practical limit for nested guests: the machine has 3 GB in total, and the guest OS already has first claim on it.',
+          'RAM is the practical limit for nested guests: the machine has 15 GB in total, and the guest OS already has first claim on it.',
         ],
       },
       { t: 'h2', text: 'Run the Android emulator' },
       {
         t: 'p',
-        text: 'The usual headless Android emulator flow works from any machine with `/dev/kvm` — but be honest about the budget: the emulator wants roughly 3 GB of RAM by itself, which is the whole machine. Expect swapping or an OOM kill unless you give the AVD a small memory size, and treat this as an experiment, not a tested Devsky recipe.',
+        text: 'The usual headless Android emulator flow works from any machine with `/dev/kvm` — the emulator wants roughly 3 GB of RAM by itself, which now leaves plenty of headroom in a 15 GB machine. Give the AVD a sensible memory size and treat this as an experiment, not a tested Devsky recipe.',
       },
       {
         t: 'code',
@@ -362,7 +362,7 @@ $ANDROID_HOME/platform-tools/adb exec-out screencap -p > screen.png`,
         rows: [
           ['Started', 'A ready machine of your OS was resumed and leased to you. The first $0.01 block is billed.'],
           ['Refused — no machine ready', 'Nothing started and **nothing was billed**. The pool starts refilling in the background; retry in a few seconds or start the other OS.'],
-          ['Refused — pool at capacity', 'All ten pool machines are active. Same rule: nothing starts, nothing is billed. See [Limits](/docs/limits).'],
+          ['Refused — pool at capacity', 'Both pool machines are active. Same rule: nothing starts, nothing is billed. See [Limits](/docs/limits).'],
         ],
       },
       {
@@ -384,7 +384,7 @@ devsky start --os alpine    # …or fall back to the other OS right away`,
       },
       {
         t: 'p',
-        text: 'For scripts, treat a refusal as “try again in a few seconds”, with a small cap on attempts — the pool is ten machines, so a burst of starts can drain it faster than background refill replaces them.',
+        text: 'For scripts, treat a refusal as “try again in a few seconds”, with a small cap on attempts — the pool is two machines, so a burst of starts can drain it faster than background refill replaces them.',
       },
     ],
   },

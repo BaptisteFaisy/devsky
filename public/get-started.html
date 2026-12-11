@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Get started · Devsky</title>
-<meta name="description" content="Install the devsky CLI, start an 8 vCPU / 3 GB / 200 GB VM on Debian 13 or Alpine 3.25, connect to it, and stop it. $0.01 per 30 minutes, no duration cap.">
+<meta name="description" content="Install the devsky CLI, start an 30 vCPU / 15 GB / 200 GB VM on Debian 13 or Alpine 3.25, connect to it, and stop it. $0.01 per 30 minutes, no duration cap.">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="canonical" href="https://devsky-eta.vercel.app/get-started">
 <link rel="alternate" hreflang="fr" href="https://devsky-eta.vercel.app/fr/get-started">
 <link rel="alternate" hreflang="en" href="https://devsky-eta.vercel.app/get-started">
 <link rel="alternate" hreflang="x-default" href="https://devsky-eta.vercel.app/get-started">
 <meta property="og:title" content="Devsky · Get started">
-<meta property="og:description" content="A full VM in two minutes. Install the CLI, start a machine, connect, stop. 8 vCPU, 3 GB RAM, 200 GB SSD, $0.01 per 30 minutes.">
+<meta property="og:description" content="A full VM in two minutes. Install the CLI, start a machine, connect, stop. 30 vCPU, 15 GB RAM, 200 GB SSD, $0.01 per 30 minutes.">
 <meta property="og:image" content="/cloud.png">
 <meta property="og:locale" content="en_US">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -204,8 +204,8 @@ details.manual .code{margin-top:12px}
       <h1>A full VM in two minutes.</h1>
       <p class="lede">Install the devsky CLI, start a Debian 13 or Alpine 3.25 machine, and connect to it. No Tailscale and no VPN: the CLI reaches the public API, and SSH is tunneled for you.</p>
       <div class="chips" aria-label="Machine specs">
-        <span class="chip"><b>8</b> vCPU</span>
-        <span class="chip"><b>3 GB</b> RAM</span>
+        <span class="chip"><b>30</b> vCPU</span>
+        <span class="chip"><b>15 GB</b> RAM</span>
         <span class="chip"><b>200 GB</b> SSD</span>
         <span class="chip"><b>$0.01</b> / 30 min</span>
         <span class="chip">No duration cap</span>
@@ -294,13 +294,13 @@ Next         devsky start (another VM) · devsky terminal N · devsky stop</code
         <tbody>
           <tr><td>Type</td><td>Full virtual machine, KVM</td></tr>
           <tr><td>OS</td><td>Debian 13 or Alpine 3.25</td></tr>
-          <tr><td>CPU</td><td>8 vCPU</td></tr>
-          <tr><td>RAM</td><td>3 GB</td></tr>
+          <tr><td>CPU</td><td>30 vCPU</td></tr>
+          <tr><td>RAM</td><td>15 GB</td></tr>
           <tr><td>Disk</td><td>200 GB SSD</td></tr>
           <tr><td>Installed</td><td><span class="mono">git</span>, <span class="mono">sudo</span>, OpenSSH</td></tr>
           <tr><td>Billing</td><td>$0.01 per 30-minute block</td></tr>
           <tr><td>Duration</td><td>No cap — runs until you stop it</td></tr>
-          <tr class="tot"><td>Pool</td><td>10 VMs total, 5 Debian + 5 Alpine</td></tr>
+          <tr class="tot"><td>Pool</td><td>2 VMs total, 1 Debian + 1 Alpine</td></tr>
         </tbody>
       </table>
 
@@ -416,13 +416,13 @@ curl -sS -X POST "$DEVSKY_API/api/vm/stop" \
 
     <section class="step" id="limits">
       <div class="step-head"><span class="step-n">05</span><h2>Limits</h2></div>
-      <p class="intro">The pool is shared and fixed at ten machines. Both OSes draw from it, so an Alpine start can wait while Debian slots are free.</p>
+      <p class="intro">The pool is shared and fixed at two machines. Each OS has its own slot, so starting Alpine does not wait for a Debian machine.</p>
       <table class="tbl">
         <tbody>
-          <tr><td>Pool size</td><td>10 VMs in total</td></tr>
-          <tr><td>Per OS</td><td>5 Debian + 5 Alpine</td></tr>
+          <tr><td>Pool size</td><td>2 VMs in total</td></tr>
+          <tr><td>Per OS</td><td>1 Debian + 1 Alpine</td></tr>
           <tr><td>Active per device</td><td>1 VM</td></tr>
-          <tr><td>Active overall</td><td>10 VMs</td></tr>
+          <tr><td>Active overall</td><td>2 VMs</td></tr>
           <tr><td>Minimum billing</td><td>One 30-minute block per start</td></tr>
           <tr class="tot"><td>Maximum duration</td><td>None</td></tr>
         </tbody>

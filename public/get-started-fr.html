@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Démarrage · Devsky</title>
-<meta name="description" content="Installez la CLI devsky, démarrez une VM 8 vCPU / 3 Go / 200 Go sous Debian 13 ou Alpine 3.25, connectez-vous et arrêtez-la. 0,01 $ par tranche de 30 minutes, sans limite de durée.">
+<meta name="description" content="Installez la CLI devsky, démarrez une VM 30 vCPU / 15 Go / 200 Go sous Debian 13 ou Alpine 3.25, connectez-vous et arrêtez-la. 0,01 $ par tranche de 30 minutes, sans limite de durée.">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="canonical" href="https://devsky-eta.vercel.app/fr/get-started">
 <link rel="alternate" hreflang="en" href="https://devsky-eta.vercel.app/get-started">
 <link rel="alternate" hreflang="fr" href="https://devsky-eta.vercel.app/fr/get-started">
 <link rel="alternate" hreflang="x-default" href="https://devsky-eta.vercel.app/get-started">
 <meta property="og:title" content="Devsky · Démarrage">
-<meta property="og:description" content="Une VM complète en deux minutes. Installez la CLI, démarrez, connectez, arrêtez. 8 vCPU, 3 Go de RAM, 200 Go SSD, 0,01 $ par 30 minutes.">
+<meta property="og:description" content="Une VM complète en deux minutes. Installez la CLI, démarrez, connectez, arrêtez. 30 vCPU, 15 Go de RAM, 200 Go SSD, 0,01 $ par 30 minutes.">
 <meta property="og:image" content="/cloud.png">
 <meta property="og:locale" content="fr_FR">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -194,8 +194,8 @@ details.manual .code{margin-top:12px}
       <h1>Une VM complète en deux minutes.</h1>
       <p class="lede">Installez la CLI devsky, démarrez une machine Debian 13 ou Alpine 3.25 et connectez-vous. Ni Tailscale ni VPN : la CLI passe par l'API publique, et le SSH est tunnelé pour vous.</p>
       <div class="chips" aria-label="Caractéristiques des machines">
-        <span class="chip"><b>8</b> vCPU</span>
-        <span class="chip"><b>3 Go</b> de RAM</span>
+        <span class="chip"><b>30</b> vCPU</span>
+        <span class="chip"><b>15 Go</b> de RAM</span>
         <span class="chip"><b>200 Go</b> SSD</span>
         <span class="chip"><b>0,01 $</b> / 30 min</span>
         <span class="chip">Sans limite de durée</span>
@@ -284,13 +284,13 @@ Next         devsky start (another VM) · devsky terminal N · devsky stop</code
         <tbody>
           <tr><td>Type</td><td>Machine virtuelle complète, KVM</td></tr>
           <tr><td>Système</td><td>Debian 13 ou Alpine 3.25</td></tr>
-          <tr><td>CPU</td><td>8 vCPU</td></tr>
-          <tr><td>RAM</td><td>3 Go</td></tr>
+          <tr><td>CPU</td><td>30 vCPU</td></tr>
+          <tr><td>RAM</td><td>15 Go</td></tr>
           <tr><td>Disque</td><td>200 Go SSD</td></tr>
           <tr><td>Préinstallé</td><td><span class="mono">git</span>, <span class="mono">sudo</span>, OpenSSH</td></tr>
           <tr><td>Facturation</td><td>0,01 $ par tranche de 30 minutes</td></tr>
           <tr><td>Durée</td><td>Aucune limite — tourne jusqu'à l'arrêt</td></tr>
-          <tr class="tot"><td>Pool</td><td>10 VM au total, 5 Debian + 5 Alpine</td></tr>
+          <tr class="tot"><td>Pool</td><td>2 VM au total, 1 Debian + 1 Alpine</td></tr>
         </tbody>
       </table>
 
@@ -406,13 +406,13 @@ curl -sS -X POST "$DEVSKY_API/api/vm/stop" \
 
     <section class="step" id="limits">
       <div class="step-head"><span class="step-n">05</span><h2>Limites</h2></div>
-      <p class="intro">Le pool est partagé et fixé à dix machines. Les deux systèmes en font partie : un démarrage Alpine peut attendre alors que des slots Debian sont libres.</p>
+      <p class="intro">Le pool est partagé et fixé à deux machines. Chaque système a son propre slot : un démarrage Alpine n'attend pas une machine Debian.</p>
       <table class="tbl">
         <tbody>
-          <tr><td>Taille du pool</td><td>10 VM au total</td></tr>
-          <tr><td>Par système</td><td>5 Debian + 5 Alpine</td></tr>
+          <tr><td>Taille du pool</td><td>2 VM au total</td></tr>
+          <tr><td>Par système</td><td>1 Debian + 1 Alpine</td></tr>
           <tr><td>Actives par appareil</td><td>1 VM</td></tr>
-          <tr><td>Actives au total</td><td>10 VM</td></tr>
+          <tr><td>Actives au total</td><td>2 VM</td></tr>
           <tr><td>Facturation minimale</td><td>Une tranche de 30 minutes par démarrage</td></tr>
           <tr class="tot"><td>Durée maximale</td><td>Aucune</td></tr>
         </tbody>

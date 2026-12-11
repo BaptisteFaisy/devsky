@@ -7,7 +7,7 @@ import { NAV } from './content.js';
 export const metadata = {
   title: { default: 'Machines · Devsky Docs', template: '%s · Devsky Docs' },
   description:
-    'Devsky machines: one size (8 vCPU, 3 GB RAM, 200 GB disk), minimal Debian 13 / Alpine 3.25 images, /dev/kvm nested virtualization, and fail-fast starts. $0.01 per 30-minute block.',
+    'Devsky machines: one size (30 vCPU, 15 GB RAM, 200 GB disk), minimal Debian 13 / Alpine 3.25 images, /dev/kvm nested virtualization, and fail-fast starts. $0.01 per 30-minute block.',
 };
 
 /* English Machines docs under /en/docs (the /docs tree redirects to the

@@ -30,9 +30,9 @@ export default function DocsHome() {
         <h1>Devsky documentation</h1>
         <p className="d-lede">
           Everything you need to install the CLI, run a full Linux VM, keep your work in a snapshot
-          and script the API. Debian 13 or Alpine 3.25, 8 vCPU, 3 GB of RAM, 200 GB of SSD.
+          and script the API. Debian 13 or Alpine 3.25, 30 vCPU, 15 GB of RAM, 200 GB of SSD.
         </p>
-        <Chips items={['8 vCPU', '3 GB RAM', '200 GB SSD', '$0.01 / 30 min', '10 VMs total']} />
+        <Chips items={['30 vCPU', '15 GB RAM', '200 GB SSD', '$0.01 / 30 min', '2 VMs total']} />
         <div className="d-hero-actions">
           <a className="docs-btn dark" href="/get-started">
             Quickstart <span className="ar" aria-hidden="true">→</span>
@@ -88,11 +88,11 @@ export default function DocsHome() {
       <div className="d-table-wrap">
         <table className="d-table">
           <tbody>
-            <tr><td>Machine</td><td>8 vCPU · 3 GB RAM · 200 GB SSD</td></tr>
+            <tr><td>Machine</td><td>30 vCPU · 15 GB RAM · 200 GB SSD</td></tr>
             <tr><td>Systems</td><td>Debian 13 (default) or Alpine 3.25</td></tr>
             <tr><td>Price</td><td>0.02 $/h · 0.01 $ per 30-minute block</td></tr>
             <tr><td>Duration</td><td>No cap while credit lasts</td></tr>
-            <tr><td>Pool</td><td>10 VMs in total: 5 Debian + 5 Alpine</td></tr>
+            <tr><td>Pool</td><td>2 VMs in total: 1 Debian + 1 Alpine</td></tr>
             <tr><td>Access</td><td>Web terminal and SSH</td></tr>
             <tr><td>Installed</td><td><code>git</code>, <code>sudo</code>, OpenSSH</td></tr>
           </tbody>
