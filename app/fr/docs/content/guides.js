@@ -289,7 +289,7 @@ rc-update add monapp default`,
         t: 'table',
         head: ['Boat', 'Devsky'],
         rows: [
-          ['Sandbox de 2 à 16 vCPU', 'Une seule taille : 8 vCPU, 3 Go, 40 Go'],
+          ['Sandbox de 2 à 16 vCPU', 'Une seule taille : 8 vCPU, 3 Go, 200 Go'],
           ['Ubuntu', 'Debian 13 ou Alpine 3.25'],
           ['Facturation à la seconde', 'Blocs de 30 minutes à 0,01 $'],
           ['API REST et SDK', 'CLI et site, pas d’API publique'],

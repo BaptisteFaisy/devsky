@@ -146,7 +146,7 @@ The machine is down and back in the pool. Restore it with:
         rows: [
           ['Snapshots per account', '3'],
           ['When the limit is reached', 'The oldest snapshot is pruned automatically'],
-          ['Snapshot size', 'The allocated size of the disk, not its 40 GB maximum'],
+          ['Snapshot size', 'The allocated size of the disk, not its 200 GB maximum'],
           ['Snapshot storage', 'Included; no additional block is billed'],
           ['Accounts', 'A snapshot is only visible to the account that created it'],
         ],

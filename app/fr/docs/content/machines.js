@@ -5,8 +5,8 @@ export default [
     slug: 'machines/specs',
     group: 'Machines',
     title: 'Caractéristiques',
-    desc: '8 vCPU, 3 Go de RAM, 40 Go de disque SSD : la fiche technique de chaque VM Devsky.',
-    keywords: 'specs caracteristiques cpu ram disque 8 vcpu 3 go 40 go',
+    desc: '8 vCPU, 3 Go de RAM, 200 Go de disque SSD : la fiche technique de chaque VM Devsky.',
+    keywords: 'specs caracteristiques cpu ram disque 8 vcpu 3 go 200 go',
     blocks: [
       {
         t: 'p',
@@ -18,7 +18,7 @@ export default [
         rows: [
           ['Processeurs', '8 vCPU'],
           ['Mémoire', '3 Go de RAM'],
-          ['Disque', '40 Go SSD (image qcow2 de 41 Go)'],
+          ['Disque', '200 Go SSD'],
           ['Système', 'Debian 13 ou Alpine 3.25, au choix'],
           ['Accès', 'root, mot de passe par bail'],
           ['Réseau', 'IPv4 sur le pool, SSH et terminal web'],
@@ -47,7 +47,7 @@ df -h /`,
       { t: 'h2', text: 'Le disque' },
       {
         t: 'p',
-        text: "40 Go utilisables, formatés pour le système. Une snapshot copie l'état du disque à un instant donné ; les données écrites après la snapshot ne sont pas dedans.",
+        text: "200 Go utilisables, formatés pour le système. Une snapshot copie l'état du disque à un instant donné ; les données écrites après la snapshot ne sont pas dedans.",
       },
     ],
   },
@@ -134,7 +134,7 @@ devsky settings alpine`,
           },
           {
             title: 'La VM tourne',
-            text: "Vous avez root, SSH, le terminal web et 40 Go de disque. Toutes les 30 minutes, un nouveau bloc est débité si le solde le permet.",
+            text: "Vous avez root, SSH, le terminal web et 200 Go de disque. Toutes les 30 minutes, un nouveau bloc est débité si le solde le permet.",
           },
           {
             title: 'L’arrêt',
@@ -236,7 +236,7 @@ apk add git curl build-base`,
         t: 'table',
         head: ['Limite', 'Valeur'],
         rows: [
-          ['Taille d’une VM', '8 vCPU, 3 Go de RAM, 40 Go de disque, non modifiable'],
+          ['Taille d’une VM', '8 vCPU, 3 Go de RAM, 200 Go de disque, non modifiable'],
           ['VM simultanées', 'Selon les slots libres du pool : dix Debian, dix Alpine'],
           ['Durée d’une VM', "Illimitée tant que le crédit couvre les blocs"],
           ['Dépôt minimum', '0,02 $ (une heure)'],

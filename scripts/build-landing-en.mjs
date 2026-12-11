@@ -175,8 +175,8 @@ const PAIRS = [
     1
   ],
   [
-    "<span>Disque</span><b>40 Go SSD</b>",
-    "<span>Disk</span><b>40 GB SSD</b>",
+    "<span>Disque</span><b>200 Go SSD</b>",
+    "<span>Disk</span><b>200 GB SSD</b>",
     1
   ],
   [

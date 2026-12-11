@@ -13,7 +13,7 @@ export default [
     blocks: [
       {
         t: 'p',
-        text: "Une snapshot Devsky est une **copie complète du disque** de la VM (les 40 Go, système compris), gardée sur le serveur. Elle ne se crée pas toute seule : c'est vous qui la prenez avec `devsky snapshot`, quand vous voulez figer un état.",
+        text: "Une snapshot Devsky est une **copie complète du disque** de la VM (les 200 Go, système compris), gardée sur le serveur. Elle ne se crée pas toute seule : c'est vous qui la prenez avec `devsky snapshot`, quand vous voulez figer un état.",
       },
       {
         t: 'note',
@@ -189,7 +189,7 @@ devsky snapshot 1        # warm-1`,
           },
           {
             title: 'Copie intégrale du disque',
-            text: "Le disque de 40 Go est copié tel quel dans le stockage des snapshots du serveur, sous l'identifiant `snap-xxxxxxxx`.",
+            text: "Le disque de 200 Go est copié tel quel dans le stockage des snapshots du serveur, sous l'identifiant `snap-xxxxxxxx`.",
           },
           {
             title: 'Machine rendue au pool, à neuf',
@@ -417,12 +417,12 @@ echo "nginx est prêt"`,
     slug: 'snapshots/contenu',
     group: 'Snapshots',
     title: 'Ce qu’une snapshot contient',
-    desc: 'La copie intégrale du disque de 40 Go : système, fichiers, /tmp et caches compris — et ce qui ne suit pas : mémoire, IP et mot de passe du bail.',
+    desc: 'La copie intégrale du disque de 200 Go : système, fichiers, /tmp et caches compris — et ce qui ne suit pas : mémoire, IP et mot de passe du bail.',
     keywords: 'contenu snapshot disque fichiers tmp cache docker services dossier conserve',
     blocks: [
       {
         t: 'p',
-        text: "Une snapshot Devsky est une **copie du disque entier** de la VM, prise machine éteinte. Contrairement à une sauvegarde sélective, rien n'est filtré : tout ce qui est sur les 40 Go suit, tout ce qui n'y est pas est perdu.",
+        text: "Une snapshot Devsky est une **copie du disque entier** de la VM, prise machine éteinte. Contrairement à une sauvegarde sélective, rien n'est filtré : tout ce qui est sur les 200 Go suit, tout ce qui n'y est pas est perdu.",
       },
       { t: 'h2', text: 'Conservé et non conservé' },
       {
@@ -470,7 +470,7 @@ echo "nginx est prêt"`,
       { t: 'h2', text: 'Taille de la snapshot' },
       {
         t: 'p',
-        text: "Chaque snapshot occupe l'espace réellement alloué de son disque, affiché par `devsky snapshots` : un disque presque vide ne prend pas 40 Go sur le serveur. C'est aussi cette taille qui donne une idée du temps de restauration.",
+        text: "Chaque snapshot occupe l'espace réellement alloué de son disque, affiché par `devsky snapshots` : un disque presque vide ne prend pas 200 Go sur le serveur. C'est aussi cette taille qui donne une idée du temps de restauration.",
       },
     ],
   },

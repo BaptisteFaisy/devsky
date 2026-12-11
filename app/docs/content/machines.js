@@ -9,7 +9,7 @@ export default [
     slug: 'machines',
     group: 'Machines',
     title: 'Sizes',
-    desc: 'One machine size — 8 vCPU, 3 GB of RAM, 40 GB of disk at $0.02/h — what every machine has, and the choice you actually make at start: the operating system.',
+    desc: 'One machine size — 8 vCPU, 3 GB of RAM, 200 GB of disk at $0.02/h — what every machine has, and the choice you actually make at start: the operating system.',
     keywords: 'machines sizes specs cpu ram memory disk vcpu size type',
     blocks: [
       {
@@ -20,7 +20,7 @@ export default [
         t: 'table',
         head: ['Size', 'Per hour', 'CPU', 'RAM', 'Disk'],
         rows: [
-          ['`SKY-8` (the only size)', '**$0.02** — billed $0.01 per 30-min block', '8 vCPU', '3 GB', '40 GB SSD'],
+          ['`SKY-8` (the only size)', '**$0.02** — billed $0.01 per 30-min block', '8 vCPU', '3 GB', '200 GB SSD'],
         ],
       },
       {
@@ -37,7 +37,7 @@ devsky settings alpine       # …or make Alpine your default`,
           'There is no smaller or larger size, and no custom size. If a job outgrows 3 GB of RAM, run it on a **second machine** — each machine is billed separately — or split the work.',
           'There is no `--type` equivalent: `devsky start` accepts `--os`, not a size. Read [Change size](/docs/machines/change-size).',
           'All machines are x86_64. No size has a GPU.',
-          '“Disk” is the size of the formatted filesystem your files live on. Run `df -h /` in the machine to see the live figure — a fresh Debian machine measured here used about 1.1 GB of its 40 GB.',
+          '“Disk” is the size of the formatted filesystem your files live on. Run `df -h /` in the machine to see the live figure — a fresh Debian machine measured here used about 1.1 GB of its 200 GB.',
           'The operating system is fixed for the life of a running machine. To switch OS, stop (or snapshot) and start again — see [Change size](/docs/machines/change-size).',
           'For pool caps and quotas, see [Limits](/docs/limits).',
         ],
@@ -72,7 +72,7 @@ devsky settings alpine       # …or make Alpine your default`,
         title: 'Inside the machine',
         code: `nproc        # 8
 free -h      # about 3 GB of RAM
-df -h /      # 40 GB disk`,
+df -h /      # 200 GB disk`,
       },
       { t: 'h2', text: 'Learn more' },
       {
@@ -201,7 +201,7 @@ sudo apk add git curl build-base nodejs npm`,
     blocks: [
       {
         t: 'p',
-        text: 'A Devsky machine cannot change size — there is only one size (8 vCPU, 3 GB RAM, 40 GB disk), and neither `devsky start` nor a resume accepts a size option. What you **can** change between starts is the operating system, and you can carry your disk to a fresh machine with a snapshot.',
+        text: 'A Devsky machine cannot change size — there is only one size (8 vCPU, 3 GB RAM, 200 GB disk), and neither `devsky start` nor a resume accepts a size option. What you **can** change between starts is the operating system, and you can carry your disk to a fresh machine with a snapshot.',
       },
       {
         t: 'note',

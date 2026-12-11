@@ -214,7 +214,7 @@ export default [
         t: 'table',
         head: ['Limite', 'Valeur ou mécanisme'],
         rows: [
-          ['Taille d’une VM', 'Fixe : 8 vCPU, 3 Go de RAM, 40 Go de disque. Aucun palier ne la change.'],
+          ['Taille d’une VM', 'Fixe : 8 vCPU, 3 Go de RAM, 200 Go de disque. Aucun palier ne la change.'],
           ['VM simultanées', 'Selon les slots libres du pool : dix Debian et dix Alpine, partagés entre tous les clients.'],
           ['Durée d’une VM', 'Illimitée tant que le solde couvre les blocs.'],
           ['Démarrage', 'Impossible sous 0,01 $ de solde ; un start échoue proprement si le pool du système choisi est plein.'],

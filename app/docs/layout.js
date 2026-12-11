@@ -5,7 +5,7 @@ import { NAV } from './content/index.js';
 
 export const metadata = {
   title: { default: 'Docs · Devsky', template: '%s · Devsky Docs' },
-  description: 'Devsky documentation: install the CLI, run 8 vCPU / 3 GB / 40 GB VMs on Debian 13 or Alpine 3.25, and use the HTTP API. $0.01 per 30-minute block.',
+  description: 'Devsky documentation: install the CLI, run 8 vCPU / 3 GB / 200 GB VMs on Debian 13 or Alpine 3.25, and use the HTTP API. $0.01 per 30-minute block.',
 };
 
 export default function DocsLayout({ children }) {

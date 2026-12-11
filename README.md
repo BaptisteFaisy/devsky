@@ -1,6 +1,6 @@
 # Devsky
 
-Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-8, 8 vCPU, 3 Go de RAM et 40 Go de disque à Paris, 0,02 $/h).
+Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-8, 8 vCPU, 3 Go de RAM et 200 Go de disque à Paris, 0,02 $/h).
 
 ## Ce que contient le projet
 
