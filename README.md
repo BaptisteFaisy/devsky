@@ -31,7 +31,7 @@ Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DAT
 
 ## Comptes clients
 
-- `/inscription` : e-mail, mot de passe (8 caractères minimum), puis crédit et paiement Phantom.
+- `/inscription` : e-mail, mot de passe (8 caractères minimum), puis ouverture directe de l'espace client. Le crédit s'ajoute depuis `/compte` (USDC ou SOL).
 - `/connexion` : e-mail, mot de passe, puis espace client.
 - `/compte` : solde, heures restantes à 0,02 $/h, VMs en cours.
 - `devsky start` débite 0,01 $ pour le premier bloc de 30 min, puis un bloc toutes les 30 min tant que la VM tourne (aucune durée maximale) ; `devsky stop` arrête la VM sans rembourser le bloc en cours. Quand le crédit est épuisé, la VM est remise en pause. Les débits sont dans `charges`, les VMs actives dans `vms` avec `billed_until` (prochaine échéance).

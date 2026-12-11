@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+/* Paiement désactivé à l'inscription : le compte est créé, puis on ouvre
+   directement l'espace client. Repasser à true réactive l'étape de dépôt. */
+const PAY_IN_SIGNUP = false;
+
 const AMOUNTS = {
   fr: [
     [0.02, '1 h'],
@@ -159,7 +163,7 @@ export default function InscriptionForm({ next = '/compte', lang = 'fr' }) {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || t.signupFailed);
-      if (next.includes('/compte') && next.includes('code=')) {
+      if (!PAY_IN_SIGNUP || (next.includes('/compte') && next.includes('code='))) {
         router.push(next);
         return;
       }
@@ -257,7 +261,7 @@ export default function InscriptionForm({ next = '/compte', lang = 'fr' }) {
         )}
         {step < 5 && (
           <div className="fdots" aria-hidden="true">
-            {[1, 2, 3].map((i) => (
+            {(PAY_IN_SIGNUP ? [1, 2, 3] : [1, 2]).map((i) => (
               <i key={i} className={i <= Math.min(step, 3) ? 'on' : ''} />
             ))}
           </div>
