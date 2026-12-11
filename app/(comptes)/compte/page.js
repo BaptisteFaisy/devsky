@@ -5,6 +5,7 @@ import { accountSummary } from '../../../lib/credit.js';
 import Logout from './logout.js';
 import Deposit from './deposit.js';
 import Machine from './machine.js';
+import Environments from './environments.js';
 import VmsList from './vms-list.js';
 
 export const runtime = 'nodejs';
@@ -110,6 +111,8 @@ export async function CompteView({ lang = 'fr', searchParams }) {
 
       <Machine lang={lang} initialOs={summary.os} />
 
+      <Environments lang={lang} />
+
       <Deposit lang={lang} />
 
       <div className="panel">
@@ -124,6 +127,9 @@ export async function CompteView({ lang = 'fr', searchParams }) {
       <div className="account-foot">
         <Link className="ghost" href={prefix || '/'}>
           {t.backToSite}
+        </Link>
+        <Link className="ghost" href="/fr/docs">
+          {lang === 'fr' ? 'Documentation' : 'Docs'}
         </Link>
         <Logout lang={lang} />
       </div>

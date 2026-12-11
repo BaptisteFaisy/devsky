@@ -5,11 +5,24 @@ import {
   accountBalance,
   blockUsd,
   chargeVmStart,
+  markVmResumed,
   settleBilling,
   BLOCK_SECONDS,
 } from '../../../../lib/credit.js';
 import { bearerToken, verifyCliToken } from '../../../../lib/cli-auth.js';
 import { listVms, setVmPassword, startVm, stopVm, terminalUrl } from '../../../../lib/devsky.js';
+import {
+  MAX_SETUP_BYTES,
+  MAX_TOTAL_VAR_BYTES,
+  MAX_VARS_PER_VM,
+  applyEnvironmentToVm,
+  buildInjection,
+  defaultEnvironment,
+  loadEnvironmentState,
+  recordVmEnvironment,
+  resolveEnvironment,
+  validateVarKey,
+} from '../../../../lib/environments.js';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -66,7 +79,36 @@ export async function POST(req) {
     await settleBilling(user.id);
 
     const body = await req.json().catch(() => ({}));
-    const requested = ['debian', 'alpine'].includes(body.os)
+
+    /* Environnement de démarrage : validation AVANT tout débit/démarrage
+       (un nom inconnu ne coûte rien, comme chez Boat). */
+    const noEnv = Boolean(body.noEnv);
+    const perSandboxVars = {};
+    if (body.env && typeof body.env === 'object' && !Array.isArray(body.env)) {
+      const entries = Object.entries(body.env);
+      if (entries.length > MAX_VARS_PER_VM) {
+        return NextResponse.json({ error: `Maximum ${MAX_VARS_PER_VM} variables pour cette VM.` }, { status: 400 });
+      }
+      let total = 0;
+      for (const [k, v] of entries) {
+        let key;
+        try { key = validateVarKey(k); } catch (e) { return NextResponse.json({ error: e.message }, { status: 400 }); }
+        total += Buffer.byteLength(String(v ?? ''), 'utf8') + key.length;
+        perSandboxVars[key] = String(v ?? '');
+      }
+      if (total > MAX_TOTAL_VAR_BYTES) {
+        return NextResponse.json({ error: 'Variables de cette VM trop volumineuses (64 Ko maximum au total).' }, { status: 400 });
+      }
+    }
+    const perSandboxSetup = typeof body.setupScript === 'string' && body.setupScript ? body.setupScript.slice(0, MAX_SETUP_BYTES) : null;
+    let namedEnv = null;
+    if (body.environment !== undefined && body.environment !== null && body.environment !== '') {
+      namedEnv = await resolveEnvironment(user.id, body.environment);
+      if (!namedEnv) {
+        return NextResponse.json({ error: `Environnement inconnu : ${body.environment}. Aucune VM démarrée, aucun débit.` }, { status: 400 });
+      }
+    }
+    let requested = ['debian', 'alpine'].includes(body.os)
       ? body.os
       : user.os === 'alpine'
         ? 'alpine'
@@ -87,24 +129,46 @@ export async function POST(req) {
       );
     }
 
-    const candidates = (pool.vms || [])
-      .filter((vm) => vm.state === 'paused' && !vm.lease && vm.os === requested)
-      .slice(0, 2);
-    if (candidates.length === 0) {
-      return NextResponse.json(
-        { error: `Aucune VM ${osName} prête pour le moment. Réessaie dans un instant.` },
-        { status: 503 },
-      );
-    }
-
+    /* Reprend d'abord une session sauvegardée par ce compte (même disque). */
+    const { rows: savedRows } = await query(
+      `SELECT name, os, environment_id, environment_version, no_env FROM vms
+        WHERE user_id = $1 AND status = 'saved'
+        ORDER BY created_at DESC
+        LIMIT 5`,
+      [user.id],
+    );
+    let resumed = null;
     let started = null;
     let lastError = null;
-    for (const candidate of candidates) {
+    for (const row of savedRows) {
+      const savedOs = ['debian', 'alpine'].includes(row.os) ? row.os : requested;
       try {
-        started = await startVm(candidate.name, requested);
+        started = await startVm(row.name, savedOs, user.email);
+        resumed = row;
+        requested = savedOs;
         break;
       } catch (e) {
         lastError = e;
+      }
+    }
+
+    if (!started) {
+      const candidates = (pool.vms || [])
+        .filter((vm) => vm.state === 'paused' && !vm.lease && !vm.saved && vm.os === requested)
+        .slice(0, 2);
+      if (candidates.length === 0) {
+        return NextResponse.json(
+          { error: lastError?.message || `Aucune VM ${osName} prête pour le moment. Réessaie dans un instant.` },
+          { status: 503 },
+        );
+      }
+      for (const candidate of candidates) {
+        try {
+          started = await startVm(candidate.name, requested, user.email);
+          break;
+        } catch (e) {
+          lastError = e;
+        }
       }
     }
     if (!started) {
@@ -124,7 +188,10 @@ export async function POST(req) {
       os: requested,
     });
     if (!charged.ok) {
-      await stopVm(started.started).catch((e) => console.error('[cli:start:rollback]', e.message));
+      await stopVm(
+        started.started,
+        resumed ? { keep: true, account: user.email } : {},
+      ).catch((e) => console.error('[cli:start:rollback]', e.message));
       return NextResponse.json(
         {
           error: `Solde insuffisant : ${(charged.balanceUsd || 0).toFixed(2)} $, un démarrage coûte ${cost.toFixed(2)} $.`,
@@ -135,9 +202,70 @@ export async function POST(req) {
       );
     }
 
+    if (resumed) await markVmResumed(user.id, resumed.name);
     const password = user.viaCli ? '' : await setVmPassword(started.started);
 
-    console.log('[cli:start]', { user: user.email, vm: started.started, os: requested, cost, balance: charged.balanceUsd });
+    /* Application de l’environnement épinglé (ou choisi) à la VM démarrée.
+       Un échec d’application/setup ne supprime pas la VM : il est signalé. */
+    let envInfo = { environment: null, environmentVersion: null, noEnv, setupStatus: null, applied: false, warning: '' };
+    try {
+      let envRow = namedEnv;
+      let envVersion = null;
+      if (!envRow && resumed?.environment_id) {
+        /* Épinglé : on garde l’environnement même s’il a été supprimé depuis
+           (suppression douce — les VMs épinglées continuent). */
+        const { rows: pinned } = await query('SELECT id, name FROM environments WHERE id = $1', [resumed.environment_id]);
+        envRow = pinned[0] || null;
+        envVersion = resumed.environment_version || null;
+        if (resumed.no_env && !noEnv) envInfo.noEnv = true;
+      }
+      if (!envRow && !noEnv) envRow = await defaultEnvironment(user.id);
+      if (envRow) {
+        const state = await loadEnvironmentState(envRow.id, envVersion);
+        if (state) {
+          const injection = await buildInjection(user.id, state, { noEnv: envInfo.noEnv, perSandboxVars });
+          const result = await applyEnvironmentToVm(started.started, injection, {
+            runSetup: true,
+            perSandboxSetup: resumed ? null : perSandboxSetup,
+            withholdCredentials: envInfo.noEnv || injection.effective.safeForThirdParties,
+          });
+          const hasSetup = injection.repos.some((r) => r.setupScript) || (!resumed && perSandboxSetup);
+          const anyAsync = injection.repos.some((r) => r.setupScript && !r.setupBlocking) || (!resumed && perSandboxSetup);
+          const setupStatus = !result.ok || result.errors > 0 ? 'failed' : anyAsync ? 'running' : hasSetup ? 'done' : null;
+          await recordVmEnvironment(user.id, started.started, {
+            environmentId: envRow.id,
+            environmentName: envRow.name,
+            environmentVersion: state.version,
+            noEnv: envInfo.noEnv,
+            setupStatus,
+            setupError: setupStatus === 'failed' ? (result.error || `${result.errors || 0} erreur(s) d’application`) : null,
+            setupScript: resumed ? null : perSandboxSetup,
+          });
+          envInfo = {
+            environment: envRow.name,
+            environmentVersion: state.version,
+            noEnv: envInfo.noEnv,
+            setupStatus,
+            applied: result.ok,
+            warning: result.warning || (result.ok ? '' : `Application de l’environnement incomplète : ${result.error || 'voir les logs serveur'}`),
+          };
+        }
+      } else if (noEnv) {
+        await recordVmEnvironment(user.id, started.started, { noEnv: true });
+      }
+    } catch (e) {
+      console.error('[cli:start:env]', e.message);
+      envInfo.warning = `Environnement non appliqué : ${e.message}`;
+    }
+
+    console.log('[cli:start]', {
+      user: user.email,
+      vm: started.started,
+      os: requested,
+      resumed: Boolean(resumed),
+      cost,
+      balance: charged.balanceUsd,
+    });
     return NextResponse.json({
       ok: true,
       name: started.started,
@@ -150,7 +278,14 @@ export async function POST(req) {
       balance_usd: charged.balanceUsd,
       ssh: started.ssh,
       password,
+      resumed: Boolean(resumed),
       terminal: terminalUrl(started.started),
+      environment: envInfo.environment,
+      environment_version: envInfo.environmentVersion,
+      no_env: envInfo.noEnv,
+      setup_status: envInfo.setupStatus,
+      environment_applied: envInfo.applied,
+      ...(envInfo.warning ? { environment_warning: envInfo.warning } : {}),
     });
   } catch (e) {
     console.error('[cli:start]', e.message);

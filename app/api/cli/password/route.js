@@ -24,7 +24,7 @@ export async function POST(req) {
 
   const body = await req.json().catch(() => ({}));
   const name = String(body?.name || '');
-  if (!/^warm-[0-9]+$/.test(name)) {
+  if (!/^(?:alpine-)?warm-[0-9]+$/.test(name)) {
     return NextResponse.json({ error: 'Nom de VM invalide.' }, { status: 400 });
   }
 

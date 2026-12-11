@@ -34,13 +34,29 @@ Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DAT
 - `/inscription` : e-mail, mot de passe (8 caractères minimum), puis crédit et paiement Phantom.
 - `/connexion` : e-mail, mot de passe, puis espace client.
 - `/compte` : solde, heures restantes à 0,02 $/h, VMs en cours.
-- `devsky start` réserve un bloc de 30 min et débite 0,01 $ du solde ; `devsky stop` arrête la VM sans rembourser le bloc déjà payé. Les débits sont dans `charges`, les VMs actives dans `vms` avec leur expiration.
+- `devsky start` débite 0,01 $ pour le premier bloc de 30 min, puis un bloc toutes les 30 min tant que la VM tourne (aucune durée maximale) ; `devsky stop` arrête la VM sans rembourser le bloc en cours. Quand le crédit est épuisé, la VM est remise en pause. Les débits sont dans `charges`, les VMs actives dans `vms` avec `billed_until` (prochaine échéance).
+- Un compte peut lancer plusieurs VMs : chaque `devsky start` en ajoute une et la facture séparément. `devsky status` affiche le solde et les liste ; `devsky stop 2` (ou `devsky stop warm-2`) arrête une VM précise.
+- Sur `/compte`, l'option « Conserver les données de la session » met la VM en pause et la réserve au compte : le prochain démarrage reprend la même VM et son disque. Une session sauvegardée ne coûte rien tant qu'elle reste en pause, mais occupe un emplacement du pool.
 - Mots de passe hachés avec bcrypt (12 tours), jamais stockés ni journalisés en clair.
 - Session : jeton aléatoire dans un cookie `httpOnly`, `SameSite=Lax`, `Secure` en production ; seule son empreinte SHA-256 est en base, et elle expire au bout de 30 jours.
 - Retour sur le site : `GET /api/auth/me` lit ce cookie (réponse `private, no-store`) ; la page d'accueil affiche alors l'e-mail dans le bandeau et envoie vers `/compte`, `/connexion` et `/inscription` redirigent vers `/compte` quand la session est valide, et une session à moins de 15 jours de l'expiration est prolongée de 30 jours (renouvellement glissant). On reste donc connecté d'une visite à l'autre, sans ressaisir son mot de passe.
 - Connexion limitée à 8 essais par e-mail et 30 par IP sur 15 minutes.
 - Le solde est crédité **uniquement** quand `/api/checkout/status` confirme le paiement sur la blockchain, une seule fois par référence (clé primaire `topups.reference`).
 - Le schéma est créé automatiquement au premier appel (`lib/db.js`, repris dans `db/schema.sql`).
+
+## Environnements de démarrage
+
+Chaque compte a des environnements (« ce qu’une nouvelle VM reçoit »), l’équivalent des `environments` de Boat (docs.boat.dev/environments), adaptés à Devsky : pas d’organisations ni de proxy IA.
+
+- `base` est créé au premier accès (usage propre) ; d’autres environnements (`staging`, `prod`…) démarrent « safe for third parties » sauf demande contraire. Exactement un est par défaut.
+- Un environnement contient : dépôts GitHub clonés dans `$HOME` (branche de base, script de setup bloquant ou non), variables d’environnement et fichiers secrets (chemins relatifs à `$HOME`), profil de credentials IA, politique réseau sortante (`open`/`deny`/`allow` + domaines, appliquée dans la VM via iptables).
+- **Chaque sauvegarde crée une nouvelle version** (instantané complet) ; une VM garde la version de son démarrage jusqu’à `devsky env upgrade` (les secrets retirés sont alors supprimés de la VM).
+- Secrets chiffrés au repos (AES-256-GCM, clé `DEVSKY_ENV_SECRET` ou `ORDER_SECRET`) ; l’API ne renvoie jamais les valeurs, seulement les clés/chemins.
+- « Safe for third parties » ou `--no-env` : rien du compte ne passe dans la VM (variables propres à la VM via `--env`/`env` acceptées quand même). Les quatre sections (GitHub, Secrets, credentials Devsky, credentials agents) ont chacune leur bascule ; le champ `effective` montre ce qui passe vraiment.
+- Panel dans `/compte` (créer/renommer/supprimer/défaut/upgrade, variables, fichiers, dépôts, préréglages registres npm/pip/uv/Docker, profils IA, versions) ; sélecteur d’environnement et variables/script propres à la VM dans le panneau machine.
+- CLI : `devsky env list|info|new|set|rename|default|rm|upgrade|set-var|rm-var|set-file|rm-file|add-repo|rm-repo|registry`, `devsky profile list|new|rm|set-default|set-var|rm-var`, `devsky start --environment NAME|--no-env|--env K=V|--setup-file F`. `devsky status` affiche environnement, version, upgrade disponible et l’état du setup par VM.
+- API : `/api/environments…` et `/api/credential-profiles…` (session site ou jeton CLI), mêmes formes que Boat (`PUT /vars/{key}`, `PUT /secret-files`, `POST /repos`, `POST /{ref}/upgrade`).
+- Dépôts privés : variable `GITHUB_TOKEN` dans l’environnement (pas d’OAuth GitHub sur Devsky) ; `proxyAiCredentials` est stocké mais inactif (pas de proxy sur Devsky).
 
 ## Version anglaise
 

@@ -26,8 +26,17 @@ const T = {
     terminal: 'Terminal',
     stop: 'Arrêter la VM',
     stopping: 'Arrêt…',
+    keepSession: 'Conserver les données de la session',
+    keepHint: 'La VM est mise en pause et réservée pour votre compte ; le prochain démarrage reprend ce même disque.',
+    savedNotice: 'Session sauvegardée. Cliquez sur « Démarrer une VM » pour la reprendre.',
     nextCharge: 'Prochain débit',
     charging: 'Débit en cours',
+    environment: 'Environnement',
+    envDefault: 'Environnement par défaut',
+    envNone: 'Aucun (--no-env : rien du compte)',
+    perVmVars: 'Variables pour cette VM seulement (CLÉ=valeur, une par ligne)',
+    setupOnce: 'Script de setup pour cette VM (une seule fois)',
+    setupStatus: 'Setup',
     copied: 'copié',
     copiedF: 'copiée',
     startError: 'Démarrage impossible.',
@@ -53,8 +62,17 @@ const T = {
     terminal: 'Terminal',
     stop: 'Stop the VM',
     stopping: 'Stopping…',
+    keepSession: 'Keep session data',
+    keepHint: 'The VM is paused and reserved for your account; the next start resumes the same disk.',
+    savedNotice: 'Session saved. Click “Start a VM” to resume it.',
     nextCharge: 'Next charge',
     charging: 'Charge in progress',
+    environment: 'Environment',
+    envDefault: 'Default environment',
+    envNone: 'None (--no-env: nothing from the account)',
+    perVmVars: 'Variables for this VM only (KEY=value, one per line)',
+    setupOnce: 'Setup script for this VM (runs once)',
+    setupStatus: 'Setup',
     copied: 'copied',
     copiedF: 'copied',
     startError: 'Could not start the VM.',
@@ -102,6 +120,12 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
+  const [keepSession, setKeepSession] = useState(false);
+  const [envChoice, setEnvChoice] = useState('default');
+  const [envList, setEnvList] = useState([]);
+  const [perVmVars, setPerVmVars] = useState('');
+  const [setupScript, setSetupScript] = useState('');
+  const [savedNotice, setSavedNotice] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const latest = useRef(null);
   latest.current = vm;
@@ -118,6 +142,16 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
     if (!response.ok) throw new Error(data.error || t.passwordError);
     return data.password || '';
   }
+
+  /* Liste des environnements du compte pour le sélecteur de démarrage. */
+  useEffect(() => {
+    let stopped = false;
+    fetch('/api/environments', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (!stopped && data?.environments) setEnvList(data.environments); })
+      .catch(() => {});
+    return () => { stopped = true; };
+  }, []);
 
   /* Reprise après rechargement : la VM du compte prime sur le stockage local. */
   useEffect(() => {
@@ -142,13 +176,14 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
               store(null);
               setVm(null);
             }
-          } else if (machines[0]) {
+          } else if (machines.find((item) => item.status !== 'saved')) {
+            const activeMachine = machines.find((item) => item.status !== 'saved');
             const restored = {
-              name: machines[0].name,
-              os: machines[0].os || 'debian',
-              ip: machines[0].ip || '',
+              name: activeMachine.name,
+              os: activeMachine.os || 'debian',
+              ip: activeMachine.ip || '',
               password: '',
-              expiresAt: stamp(machines[0].billedUntil),
+              expiresAt: stamp(activeMachine.billedUntil),
               terminal: '',
             };
             setVm(restored);
@@ -286,7 +321,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
     setError('');
     setOs(next);
     try {
-      const response = await fetch('/api/account', {
+      const response = await fetch(accountUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ os: next }),
@@ -306,11 +341,22 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
     setBusy('start');
     setError('');
     setCopied('');
+    setSavedNotice(false);
     try {
+      const envMap = {};
+      for (const line of perVmVars.split('\n')) {
+        const m = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(line.trim());
+        if (m) envMap[m[1]] = m[2];
+      }
+      const payload = { os };
+      if (envChoice === '__none__') payload.noEnv = true;
+      else if (envChoice !== 'default') payload.environment = envChoice;
+      if (Object.keys(envMap).length) payload.env = envMap;
+      if (setupScript.trim()) payload.setupScript = setupScript;
       const response = await fetch('/api/cli/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ os }),
+        body: JSON.stringify(payload),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || t.startError);
@@ -320,6 +366,9 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
         ip: data.ip || '',
         password: data.password || '',
         terminal: data.terminal || '',
+        environment: data.environment || '',
+        environmentVersion: data.environment_version || '',
+        setupStatus: data.setup_status || '',
         expiresAt: Date.now() + Number(data.next_charge_in || data.expires_in || 1800) * 1000,
       };
       store(value);
@@ -359,10 +408,11 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
       const response = await fetch('/api/cli/stop', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: current.name }),
+        body: JSON.stringify({ name: current.name, keep: keepSession }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || t.stopError);
+      setSavedNotice(Boolean(data.saved));
       store(null);
       setVm(null);
       setCopied('');
@@ -385,7 +435,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
   }
 
   const terminal = vm ? vm.terminal || TTY_FALLBACK + encodeURIComponent(vm.name) : '';
-  const osLabel = os === 'alpine' ? 'Alpine 3.25' : 'Debian 12';
+  const osLabel = os === 'alpine' ? 'Alpine 3.25' : 'Debian 13';
 
   return (
     <section className="machine" aria-label={t.title}>
@@ -401,6 +451,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
       {!vm ? (
         <>
           <p className="small">{t.intro.replace('{os}', osLabel)}</p>
+          {savedNotice && <p className="hint">{t.savedNotice}</p>}
           <div className="mrow">
             <span>{t.os}</span>
             <select
@@ -409,10 +460,27 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
               disabled={!!busy}
               aria-label={t.os}
             >
-              <option value="debian">Debian 12</option>
+              <option value="debian">Debian 13</option>
               <option value="alpine">Alpine 3.25</option>
             </select>
           </div>
+          <div className="mrow">
+            <span>{t.environment}</span>
+            <select value={envChoice} onChange={(e) => setEnvChoice(e.target.value)} disabled={!!busy} aria-label={t.environment}>
+              <option value="default">{t.envDefault}</option>
+              {envList.map((e) => (
+                <option key={e.id} value={e.name}>{e.name} (v{e.version})</option>
+              ))}
+              <option value="__none__">{t.envNone}</option>
+            </select>
+          </div>
+          <details>
+            <summary className="small">{t.perVmVars} · {t.setupOnce}</summary>
+            <textarea className="field" style={{ width: '100%', marginTop: 8, fontFamily: 'ui-monospace, monospace', fontSize: 13 }}
+              rows={3} value={perVmVars} onChange={(e) => setPerVmVars(e.target.value)} placeholder={'DATABASE_URL=postgres://…'} />
+            <textarea className="field" style={{ width: '100%', marginTop: 8, fontFamily: 'ui-monospace, monospace', fontSize: 13 }}
+              rows={4} value={setupScript} onChange={(e) => setSetupScript(e.target.value)} placeholder={'#!/bin/sh\nnpm install'} />
+          </details>
           <div className="mfend">
             <span className={error ? 'hint warn' : 'hint'}>{error || t.spec}</span>
             <button className="pill" type="button" onClick={start} disabled={!!busy}>
@@ -429,8 +497,14 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
           </div>
           <div className="mrow">
             <span>{t.os}</span>
-            <b>{vm.os === 'alpine' ? 'Alpine 3.25' : 'Debian 12'}</b>
+            <b>{vm.os === 'alpine' ? 'Alpine 3.25' : 'Debian 13'}</b>
           </div>
+          {vm.environment && (
+            <div className="mrow">
+              <span>{t.environment}</span>
+              <b className="mono">{vm.environment}{vm.environmentVersion ? ` v${vm.environmentVersion}` : ''}</b>
+            </div>
+          )}
           <div className="mrow">
             <span>{t.ip}</span>
             {vm.ip ? (
@@ -457,6 +531,19 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
           </div>
 
           <div className="mact">
+            <label
+              className="small"
+              title={t.keepHint}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, flexBasis: '100%' }}
+            >
+              <input
+                type="checkbox"
+                checked={keepSession}
+                onChange={(e) => setKeepSession(e.target.checked)}
+                disabled={busy === 'stop'}
+              />
+              <span>{t.keepSession}</span>
+            </label>
             <a className="pill" href={terminal} target="_blank" rel="noopener">
               <span className="dot">›_</span>
               {t.terminal}

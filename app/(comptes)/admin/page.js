@@ -230,7 +230,7 @@ export default async function Admin() {
                   </span>
                   <span style={{ fontVariantNumeric: 'tabular-nums' }}>{vm.ip || '—'}</span>
                   <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                    {vm.lease ? fmtLease(vm.lease.expires_in) : '—'}
+                    {vm.lease ? fmtLease(vm.lease.expires_in || vm.lease.next_charge_in) : '—'}
                   </span>
                 </div>
               );
