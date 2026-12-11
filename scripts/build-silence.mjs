@@ -5,6 +5,11 @@
 import fs from 'node:fs';
 
 const [src, out] = process.argv.slice(2);
+if (!fs.existsSync(src)) {
+  console.error('Maquette source introuvable : ' + src);
+  console.error('public/landing.html est maintenue directement ; npm run landing ne peut pas la régénérer.');
+  process.exit(1);
+}
 let h = fs.readFileSync(src, 'utf8');
 
 function cut(a, b, keepB = true, replacement = '') {

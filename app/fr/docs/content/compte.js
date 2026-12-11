@@ -26,7 +26,7 @@ export default [
           "Adresse e-mail valide, unique sur la plateforme.",
           "Mot de passe d'au moins 8 caractères.",
           "Aucune carte bancaire n'est demandée à l'inscription.",
-          "Le compte démarre avec 0 $. Pendant l'offre de lancement (comptes créés avant le 19 décembre 2026), les démarrages et les blocs ne sont pas débités ; après l'offre, créditez le compte pour démarrer.",
+          "Le compte démarre avec 0 $ : créditez-le pour démarrer une VM.",
         ],
       },
       {
@@ -98,7 +98,7 @@ export default [
     blocks: [
       {
         t: 'p',
-        text: "Hors offre de lancement, le compte fonctionne au crédit prépayé. Vous déposez le montant que vous voulez, en USDC ou en SOL, et le solde sert à payer les blocs de 30 minutes. Un compte de l'offre n'a pas besoin de crédit.",
+        text: "Le compte fonctionne au crédit prépayé. Vous déposez le montant que vous voulez, en USDC ou en SOL, et le solde sert à payer les blocs de 30 minutes.",
       },
       { t: 'h2', text: 'Déposer depuis le site' },
       {
@@ -126,7 +126,7 @@ export default [
         t: 'note',
         kind: 'info',
         title: 'Le solde ne périme pas',
-        text: "Le crédit reste sur le compte tant qu'il n'est pas consommé par des blocs de VM. Il n'est ni transférable ni remboursable. Pendant l'offre de lancement, aucun bloc n'est débité : le solde reste intact.",
+        text: "Le crédit reste sur le compte tant qu'il n'est pas consommé par des blocs de VM. Il n'est ni transférable ni remboursable.",
       },
       { t: 'h2', text: 'Payer en SOL' },
       {
@@ -162,7 +162,7 @@ export default [
     blocks: [
       {
         t: 'p',
-        text: "Hors offre de lancement, Devsky ne facture pas à la seconde : la plus petite unité est un bloc de 30 minutes à 0,01 $, soit 0,02 $ de l'heure. Le bloc est prépayé, puis renouvelé tant que la VM tourne. Les comptes créés avant le 19 décembre 2026 ne sont pas débités.",
+        text: "Devsky ne facture pas à la seconde : la plus petite unité est un bloc de 30 minutes à 0,01 $, soit 0,02 $ de l'heure. Le bloc est prépayé, puis renouvelé tant que la VM tourne.",
       },
       { t: 'h2', text: 'Le déroulement' },
       {
@@ -171,7 +171,7 @@ export default [
           { title: 'Au démarrage', text: 'Un bloc de 0,01 $ est débité et l’échéance est fixée à 30 minutes.' },
           { title: 'À chaque échéance', text: 'Un nouveau bloc est débité si le solde le permet.' },
           { title: 'À l’arrêt', text: 'Le bail se termine ; le bloc en cours reste dû, aucun suivant n’est débité.' },
-          { title: 'Sans crédit (compte facturé)', text: 'La VM est arrêtée à la fin du bloc couvert.' },
+          { title: 'Sans crédit', text: 'La VM est arrêtée à la fin du bloc couvert.' },
         ],
       },
       {
@@ -183,14 +183,7 @@ export default [
           ['Arrêt après 10 minutes', '0,01 $ (bloc entamé, non remboursé)'],
           ['Arrêt après 31 minutes', '0,02 $'],
           ['Restaurer une snapshot', '0,01 $ pour le premier bloc'],
-          ['Compte de l’offre de lancement', '0 $ — démarrages et blocs offerts'],
         ],
-      },
-      {
-        t: 'note',
-        kind: 'info',
-        title: 'Offre de lancement',
-        text: "Un compte créé avant le 19 décembre 2026 ne paie aucun bloc : le tableau ci-dessus décrit le tarif des comptes créés après cette date.",
       },
       {
         t: 'note',
@@ -246,7 +239,7 @@ heures restantes ≈ solde / 0,02`,
       { t: 'h2', text: 'Arrêt automatique' },
       {
         t: 'p',
-        text: "Hors offre de lancement, quand le solde ne couvre plus un bloc, la VM est marquée arrêtée et rendue au pool. Le site l'indique dans la liste des machines ; `devsky status` montre un solde insuffisant. Un compte de l'offre n'est jamais arrêté pour crédit.",
+        text: "Quand le solde ne couvre plus un bloc, la VM est marquée arrêtée et rendue au pool. Le site l'indique dans la liste des machines ; `devsky status` montre un solde insuffisant.",
       },
       {
         t: 'note',
@@ -264,7 +257,7 @@ heures restantes ≈ solde / 0,02`,
         t: 'ul',
         items: [
           "Aucune VM en cours : c'est normal.",
-          "Une VM sauvegardée en snapshot : elle ne consomme pas de bloc tant qu'elle n'est pas restaurée.",
+          "Une VM sauvegardée (session conservée) : elle ne consomme pas de bloc tant qu'elle est en pause.",
           "Un débit vient d'avoir lieu : le solde baisse de 0,01 $ par VM et par demi-heure.",
         ],
       },

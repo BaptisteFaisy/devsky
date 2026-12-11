@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+/* Paiement désactivé à l'inscription : le compte est créé, puis on ouvre
+   directement l'espace client. Repasser à true réactive l'étape de dépôt. */
+const PAY_IN_SIGNUP = false;
+
 const AMOUNTS = {
   fr: [
     [0.02, '1 h'],
@@ -57,7 +61,7 @@ const T = {
     usdcSmall: 'Phantom · dès 0,02 $',
     solSmall: 'Phantom · au cours du jour',
     cardSoon: 'Carte bancaire : bientôt disponible.',
-    promo: 'Offre : compte créé avant le 18 décembre à minuit, utilisation non facturée.',
+    promo: 'Offre de lancement : utilisation non facturée pour les comptes créés avant le 19 décembre à minuit.',
     depositVerb: 'Déposer',
     ofVps: 'de VPS',
     depositLabel: 'Déposer',
@@ -100,7 +104,7 @@ const T = {
     usdcSmall: 'Phantom · from $0.02',
     solSmall: 'Phantom · current rate',
     cardSoon: 'Bank card: coming soon.',
-    promo: 'Offer: account created before December 18 at midnight, usage is not billed.',
+    promo: 'Launch offer: usage is not billed for accounts created before December 19 at midnight.',
     depositVerb: 'Add',
     ofVps: 'of VPS',
     depositLabel: 'Add',
@@ -161,7 +165,7 @@ export default function InscriptionForm({ next = '/compte', lang = 'fr' }) {
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || t.signupFailed);
-      if (next.includes('/compte') && next.includes('code=')) {
+      if (!PAY_IN_SIGNUP || (next.includes('/compte') && next.includes('code='))) {
         router.push(next);
         return;
       }
@@ -259,12 +263,14 @@ export default function InscriptionForm({ next = '/compte', lang = 'fr' }) {
         )}
         {step < 5 && (
           <div className="fdots" aria-hidden="true">
-            {[1, 2, 3].map((i) => (
+            {(PAY_IN_SIGNUP ? [1, 2, 3] : [1, 2]).map((i) => (
               <i key={i} className={i <= Math.min(step, 3) ? 'on' : ''} />
             ))}
           </div>
         )}
       </div>
+
+      <p className="promo-note">{t.promo}</p>
 
       {step === 1 && (
         <>
@@ -368,7 +374,6 @@ export default function InscriptionForm({ next = '/compte', lang = 'fr' }) {
             ))}
           </div>
           <p className="small">{t.cardSoon}</p>
-          <p className="small">{t.promo}</p>
           <div className="fend">
             <span className={error ? 'hint warn' : 'hint'}>
               {error || (

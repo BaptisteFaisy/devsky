@@ -1,12 +1,12 @@
 # Devsky
 
-Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-8, 8 vCPU, 3 Go de RAM et 40 Go de disque à Paris, 0,02 $/h).
+Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (30 vCPU, 15 Go de RAM et 200 Go de disque à Paris, 0,02 $/h).
 
 ## Ce que contient le projet
 
 - `public/landing.html` : la page du site, design « Silence » (haut de page, offre, comparatif, technique, contact).
-  Elle est générée à partir de la maquette validée avec `npm run landing`. Ne pas la modifier à la main.
-- `public/landing-en.html` : la même page en anglais, servie sur `/en`. Régénérée avec `node scripts/build-landing-en.mjs`.
+  La maquette source (`../devsky-epure.html`) n'est plus présente sur la machine ni dans le dépôt : `npm run landing` échoue avec un message explicite et ne touche pas au fichier. La page est donc maintenue directement.
+- `public/landing-en.html` : la même page en anglais, servie sur `/en`. Régénérée avec `node scripts/build-landing-en.mjs` à partir de `landing.html`.
   Toute retouche de `landing.html` doit être répercutée dans la génération anglaise (le script échoue si un texte source a changé).
 - `public/cloud.webp`, `public/cloud.png`, `public/favicon.png` : le nuage de verre, pré-rendu en 3D.
 - `app/api/contact` : le formulaire « Nous contacter » ; les messages partent par e-mail à l'équipe (Resend) et restent dans les journaux Vercel.

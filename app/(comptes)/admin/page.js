@@ -94,7 +94,7 @@ export default async function Admin() {
     return <Notice title="Base indisponible">La session ne peut pas être vérifiée pour le moment. Réessayez dans un instant.</Notice>;
   }
 
-  if (!user) redirect('/connexion');
+  if (!user) redirect('/connexion?next=' + encodeURIComponent('/admin'));
   if (!isAdmin(user)) {
     return (
       <Notice title="Accès réservé">
@@ -241,7 +241,7 @@ export default async function Admin() {
                   <span style={{ fontVariantNumeric: 'tabular-nums' }}>{vm.ip || '—'}</span>
                   <span style={{ fontVariantNumeric: 'tabular-nums' }}>{fmtDisk(vm)}</span>
                   <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                    {vm.lease ? fmtLease(vm.lease.expires_in) : '—'}
+                    {vm.lease ? fmtLease(vm.lease.expires_in || vm.lease.next_charge_in) : '—'}
                   </span>
                 </div>
               );

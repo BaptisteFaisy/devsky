@@ -3,7 +3,7 @@ import { currentUser } from '../../../lib/auth.js';
 import { OSES, accountSummary } from '../../../lib/credit.js';
 import { query } from '../../../lib/db.js';
 import { bearerToken, verifyCliToken } from '../../../lib/cli-auth.js';
-import { withPoolInfo } from '../../../lib/devsky.js';
+import { listVms } from '../../../lib/devsky.js';
 import { langOf, m } from '../../../lib/messages.js';
 
 export const runtime = 'nodejs';
@@ -20,10 +20,12 @@ export async function GET(req) {
     if (!user) return NextResponse.json({ error: m(lang, 'accountLoginRequired') }, { status: 401, headers: NO_STORE });
     const summary = await accountSummary(user.id);
 
-    /* IP et occupation disque lues sur le pool, pour l'espace client. */
+    /* Adresse IP de la VM en cours, pour l'afficher dans l'espace client. */
     if (summary.vms.length) {
       try {
-        summary.vms = await withPoolInfo(summary.vms);
+        const pool = await listVms();
+        const byName = new Map((pool.vms || []).map((vm) => [vm.name, vm]));
+        summary.vms = summary.vms.map((vm) => ({ ...vm, ip: byName.get(vm.name)?.ip || null }));
       } catch (e) {
         console.error('[compte:pool]', e.message);
       }

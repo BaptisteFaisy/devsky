@@ -152,7 +152,7 @@
     <img class="cloud" src="/cloud.webp" alt="" onerror="this.remove()">
     <p class="eyebrow">Baux actifs en ce moment</p>
     <h1 class="big"><span id="s-active">—</span><small>/ <span id="s-max">—</span></small></h1>
-    <p class="sub">VMs Debian à la demande, sur le R630. Démarrer réserve une machine pour 30 minutes.</p>
+    <p class="sub">VMs Debian à la demande, sur le R630. Démarrer réserve une machine pour la démo ; le produit facture 0,01 $ toutes les 30 minutes.</p>
     <button class="pill go lg" type="button" id="start-next" disabled>
       <span class="ic"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span>Démarrer une VM prête
     </button>
@@ -185,7 +185,7 @@
       </table>
     </div>
     <p class="hint">
-      Démarrer réserve la VM pour 30 min (bail actif) ; arrêter la remet en pause dans le pool.
+      Démarrer réserve la VM pour la démo (libération auto après 30 min) ; arrêter la remet en pause dans le pool.
       Le pool se recharge seul dès qu'il descend sous 3 VMs prêtes.
     </p>
   </section>
@@ -309,7 +309,7 @@
       var tdLease = el("td");
       var lease = el("span", "lease" + (vm.lease ? " active" : ""));
       if (vm.lease) {
-        var left = vm.lease.expires_in;
+        var left = vm.lease.expires_in || vm.lease.next_charge_in;
         lease.appendChild(document.createTextNode(left > 0 ? formatLeft(left) + " restantes" : "expiré"));
         var bar = el("span", "bar");
         var fill = el("i");
@@ -383,7 +383,7 @@
         "Content-Type": "application/json",
         "Authorization": "Bearer " + KEY
       },
-      body: JSON.stringify({ name: name })
+      body: JSON.stringify({ name: name, auto_release: 1800 })
     })
       .then(function (response) {
         return response.json().catch(function () { return {}; }).then(function (data) {
@@ -392,7 +392,7 @@
         });
       })
       .then(function () {
-        toast(name + (action === "start" ? " démarrée · bail de 30 min" : " arrêtée, remise en pause"));
+        toast(name + (action === "start" ? " démarrée · libération auto dans 30 min" : " arrêtée, remise en pause"));
       })
       .catch(function (error) {
         toast(name + " : " + error.message, "err");

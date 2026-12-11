@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agents dans la VM · Devsky</title>
+<meta name="description" content="Lancez Claude Code, Codex, OpenCode ou Pi dans une VM Devsky : installez le harness, connectez votre clé ou votre abonnement, pilotez-le au terminal, gardez sa mémoire avec un snapshot. 0,01 $ par 30 minutes.">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="canonical" href="https://devsky-eta.vercel.app/fr/run-agents">
+<link rel="alternate" hreflang="en" href="https://devsky-eta.vercel.app/run-agents">
+<link rel="alternate" hreflang="fr" href="https://devsky-eta.vercel.app/fr/run-agents">
+<link rel="alternate" hreflang="x-default" href="https://devsky-eta.vercel.app/run-agents">
+<meta property="og:title" content="Devsky · Des agents dans votre VM">
+<meta property="og:description" content="Votre VM, votre agent : installez un harness de code dans une machine Devsky, apportez votre clé ou votre abonnement, et laissez-le travailler sur votre dépôt en SSH ou au terminal web.">
+<meta property="og:image" content="/cloud.png">
+<meta property="og:locale" content="fr_FR">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{--ink:#0B1220;--muted:#5B6577;--dim:#98A1B2;--line:rgba(11,18,32,.08);--acc:#2F6BFF;--bg:#fff;--soft:#F5F7FB;--dark:#0B1220;--f:"Inter Tight",system-ui,-apple-system,sans-serif;--word:"Fredoka",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,monospace;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.035em;line-height:1.1;text-wrap:balance}
+p{margin:0}
+code,kbd,pre{font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:8px}
+.skip{position:absolute;left:12px;top:-48px;z-index:400;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-size:14px}
+.skip:focus{top:12px}
+.top{position:sticky;top:0;z-index:200;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:24px;height:64px;padding:0 24px}
+.brand{display:inline-flex;align-items:center;gap:8px;font-family:var(--word);font-weight:600;font-size:20px;text-decoration:none;letter-spacing:-.01em}
+.brand img{width:28px;height:28px}
+.brand em{font-family:var(--mono);font-style:normal;font-size:10.5px;font-weight:400;color:var(--muted);background:var(--soft);padding:3px 7px;border-radius:999px;letter-spacing:.02em;margin-left:2px}
+.top-nav{display:flex;gap:22px;margin-left:auto}
+.top-nav a{font-size:13.5px;color:var(--muted);text-decoration:none}
+.top-nav a:hover{color:var(--ink)}
+.top-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+.top-nav + .top-actions{margin-left:0}
+.lang{font-size:13px;color:var(--muted);text-decoration:none;padding:6px 4px}
+.lang:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;text-decoration:none;font-size:13.5px;font-weight:500;white-space:nowrap}
+.btn.ghost{color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.ghost:hover{background:var(--soft);color:var(--ink)}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.dark:hover{background:#1B2436}
+.btn .ar{font-family:var(--mono);font-size:12px;transform:translateY(-.5px)}
+.shell{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:216px minmax(0,1fr);gap:64px;padding:40px 24px 120px}
+.side{position:relative}
+.side-in{position:sticky;top:92px}
+.side-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+.side-nav{display:grid;gap:2px;border-left:1px solid var(--line);padding-left:14px}
+.side-nav a{font-size:13.5px;color:var(--muted);text-decoration:none;padding:4px 0;line-height:1.4}
+.side-nav a:hover{color:var(--ink)}
+.side-nav a b{font-family:var(--mono);font-weight:400;font-size:10.5px;color:var(--dim);margin-right:7px}
+.side-nav a.on{color:var(--ink)}
+.side-nav a.on b{color:var(--acc)}
+.side-sep{height:18px}
+.side-card{margin-top:24px;padding:14px;border-radius:14px;background:var(--soft);font-size:12.5px;color:var(--muted);line-height:1.5}
+.side-card a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.side-card a:hover{border-color:var(--ink)}
+main{max-width:780px;min-width:0}
+.hero{padding:8px 0 44px;position:relative;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:-80px -120px auto -40px;height:280px;background:radial-gradient(60% 100% at 30% 0%,rgba(47,107,255,.09),transparent 70%);pointer-events:none;z-index:-1}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:14px}
+.hero h1{font-size:clamp(40px,6vw,62px);letter-spacing:-.05em;line-height:1.02;max-width:15ch}
+.lede{margin-top:20px;font-size:18px;line-height:1.55;color:var(--muted);max-width:62ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.chip{font-size:12.5px;color:var(--muted);background:var(--soft);border-radius:999px;padding:6px 11px;white-space:nowrap}
+.chip b{color:var(--ink);font-weight:500}
+.step{padding-top:34px;margin-top:52px;border-top:1px solid var(--line)}
+.step-head{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.step-n{font-family:var(--mono);font-size:11px;color:var(--acc);letter-spacing:.1em;padding-top:5px}
+.step h2{font-size:clamp(26px,3.4vw,32px)}
+.step .intro{color:var(--muted);font-size:15.5px;line-height:1.6;margin:10px 0 20px;max-width:68ch}
+.step h3{font-size:17px;margin:26px 0 8px;letter-spacing:-.02em}
+.step .note{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.55}
+.step .note a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.step .note a:hover{border-color:var(--ink)}
+.code{margin:14px 0 0;border-radius:14px;overflow:hidden;background:var(--dark);box-shadow:0 14px 40px -24px rgba(11,18,32,.5)}
+.code-top{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-bottom:1px solid rgba(255,255,255,.08);min-height:40px}
+.code-top .file{font-family:var(--mono);font-size:11px;color:#98A6BD;letter-spacing:.02em;margin-right:auto}
+.copy{all:unset;cursor:pointer;font-size:11px;color:#98A6BD;padding:5px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.12);line-height:1;white-space:nowrap}
+.copy:hover{color:#fff;border-color:rgba(255,255,255,.28)}
+.copy.ok{color:#7EE2B8;border-color:rgba(126,226,184,.4)}
+pre{margin:0;padding:16px;overflow-x:auto;font-size:12.5px;line-height:1.75;color:#E7EEF9;tab-size:2}
+pre .c{color:#7C8BA3}
+pre .p{color:#7EE2B8}
+pre .k{color:#9DBBFF}
+code.inline{font-size:.88em;background:var(--soft);color:var(--ink);padding:2px 6px;border-radius:6px;white-space:nowrap}
+.call{border-radius:14px;padding:14px 16px 14px 44px;background:#F0F5FF;position:relative;font-size:14px;line-height:1.55;color:#34435C;margin-top:16px}
+.call::before{content:"i";position:absolute;left:15px;top:14px;width:19px;height:19px;border-radius:50%;background:var(--acc);color:#fff;font-family:var(--mono);font-size:11px;display:grid;place-items:center}
+.call b{color:var(--ink);font-weight:500}
+.call.warn{background:#FFF7E8;color:#5A4A2A}
+.call.warn::before{content:"!";background:#C98A16}
+.call a{color:var(--ink)}
+.tbl{width:100%;border-collapse:collapse;margin-top:18px;font-size:14.5px}
+.tbl th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:400;text-align:left;padding:0 0 10px}
+.tbl td{padding:11px 0;border-top:1px solid var(--line);vertical-align:top;color:var(--muted)}
+.tbl td:first-child{color:var(--ink);white-space:nowrap;padding-right:24px;font-weight:500}
+.tbl td .mono{font-family:var(--mono);font-size:12.5px}
+.tbl tr.tot td{border-bottom:1px solid var(--line)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.card{display:block;text-decoration:none;border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;transition:transform .2s,box-shadow .2s,border-color .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 16px 30px -24px rgba(11,18,32,.4);border-color:rgba(11,18,32,.16)}
+.card .k{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.card h3{font-size:15.5px;margin:8px 0 4px;letter-spacing:-.02em}
+.card p{font-size:13px;color:var(--muted);line-height:1.5}
+.card .go{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:11px;color:var(--acc)}
+.foot{margin-top:72px;padding-top:28px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.foot nav{display:flex;gap:18px;flex-wrap:wrap}
+.foot a{text-decoration:none}
+.foot a:hover{color:var(--ink)}
+@media (max-width:980px){.shell{grid-template-columns:1fr;gap:0;padding-top:28px}.side{display:none}main{max-width:none}}
+@media (max-width:760px){.top-nav{display:none}.top-actions{margin-left:auto}.btn.ghost{display:none}.top-in{height:58px;padding:0 18px;gap:12px}.shell{padding:24px 18px 80px}.hero::before{inset:-40px -40px auto -40px}.cards{grid-template-columns:1fr}pre{font-size:11.5px;padding:14px}.tbl td:first-child{white-space:normal;padding-right:14px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/fr"><img src="/cloud.webp" alt="" width="28" height="28">devsky<em>docs</em></a>
+    <nav class="top-nav" aria-label="Documentation">
+      <a href="#harnesses">Harnesses</a>
+      <a href="#keys">Clés</a>
+      <a href="#conversations">Conversations</a>
+      <a href="#steer">Piloter</a>
+      <a href="#computer">Écran</a>
+      <a href="#customize">Personnaliser</a>
+    </nav>
+    <div class="top-actions">
+      <a class="lang" href="/run-agents" hreflang="en" aria-label="English version">EN</a>
+      <a class="btn ghost" href="/fr/connexion">Connexion</a>
+      <a class="btn dark" href="/fr/get-started">Démarrer <span class="ar" aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="side">
+    <div class="side-in">
+      <p class="side-label">Sur cette page</p>
+      <nav class="side-nav" aria-label="Sur cette page">
+        <a href="#agents"><b>01</b>Agents intégrés</a>
+        <a href="#harnesses"><b>02</b>Harnesses &amp; modèles</a>
+        <a href="#keys"><b>03</b>Clés &amp; abonnements</a>
+        <a href="#credentials"><b>04</b>Identifiants IA</a>
+        <a href="#conversations"><b>05</b>Conversations</a>
+        <a href="#steer"><b>06</b>Piloter un tour en cours</a>
+        <a href="#computer"><b>07</b>Computer use</a>
+        <a href="#customize"><b>08</b>Personnaliser le harness</a>
+        <a href="#walkthrough"><b>→</b>Parcours complet</a>
+      </nav>
+      <div class="side-sep"></div>
+      <div class="side-card">
+        Nouveau ici ?<br>
+        <a href="/fr/get-started">Démarrer</a> installe la CLI et lance votre première VM en deux minutes.
+      </div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <section class="hero">
+      <p class="eyebrow">Des agents dans la VM</p>
+      <h1>Des agents dans votre VM Devsky.</h1>
+      <p class="lede">Devsky fournit la machine, vous apportez l’agent : une VM Debian 13 ou Alpine 3.25 complète, en SSH ou au terminal web. Installez-y un harness de code, connectez votre propre clé ou abonnement, et laissez-le travailler sur votre dépôt — la configuration « agents intégrés », à la manière honnête de Devsky.</p>
+      <div class="chips" aria-label="Caractéristiques de la machine">
+        <span class="chip"><b>30</b> vCPU</span>
+        <span class="chip"><b>15 Go</b> de RAM</span>
+        <span class="chip"><b>200 Go</b> SSD</span>
+        <span class="chip"><b>0,01&nbsp;$</b> / 30 min</span>
+        <span class="chip">Terminal + SSH</span>
+        <span class="chip">Vos clés, votre agent</span>
+      </div>
+    </section>
+
+    <section class="step" id="agents">
+      <div class="step-head"><span class="step-n">01</span><h2>Agents intégrés</h2></div>
+      <p class="intro">Boat fait tourner ses agents pour vous avec <code class="inline">boat prompt</code>. Devsky, non : il n’y a pas de serveur d’agents dans la VM, ni d’API de prompts, de conversations ou d’événements sur le site. À la place, vous recevez la machine nue dont part Boat — une vraie VM Linux avec accès root — et chaque étape ci-dessous est quelque chose que vous lancez vous-même dedans. Rien n’est caché, parce qu’il n’y a rien à cacher.</p>
+
+      <div class="call warn"><b>Ce n’est pas Boat — lisez ceci d’abord.</b> Pas de <code class="inline">devsky prompt</code>, pas d’identifiant de conversation, pas de flux d’événements, pas d’endpoint de pilotage, pas de proxy de clés et pas de bureau. Cette page adapte chaque section de la documentation <a href="https://docs.boat.dev/integrated-agents">« Run agents inside » de Boat</a> à ce qui existe réellement chez Devsky. Quand Devsky n’a pas d’équivalent, la page le dit.</div>
+
+      <table class="tbl">
+        <thead><tr><th scope="col">Le résultat voulu</th><th scope="col">Comment ça marche chez Devsky</th></tr></thead>
+        <tbody>
+          <tr><td>Installer le harness</td><td>Voir <span class="mono">devsky-tools</span> dans la VM ; <span class="mono">npm install -g …</span> ce qui manque (section 02)</td></tr>
+          <tr><td>Lui donner vos clés</td><td>Votre clé ou abonnement, dans la VM uniquement (sections 03–04)</td></tr>
+          <tr><td>Lui lancer une tâche</td><td><span class="mono">devsky terminal 1</span>, clonez votre dépôt, lancez le harness dedans</td></tr>
+          <tr><td>Voir ce qu’il fait</td><td>Votre terminal, en direct — le harness affiche son travail au fur et à mesure</td></tr>
+          <tr><td>Garder sa mémoire</td><td>Ses fichiers de session sur le disque de la VM ; <span class="mono">devsky snapshot</span> les conserve</td></tr>
+          <tr><td>Travailler en parallèle</td><td>Une VM par agent, ou plusieurs sessions dans une VM (section 05)</td></tr>
+          <tr><td>Changer de cap en cours de tâche</td><td>Tapez dans le terminal, ou <span class="mono">Ctrl-C</span> (section 06)</td></tr>
+          <tr><td>Choisir harness ou modèle</td><td>Les options et la config propres à chaque harness (section 02)</td></tr>
+          <tr><td>Règles maison, MCP, skills</td><td>Des fichiers de configuration ordinaires dans la VM et votre dépôt (section 08)</td></tr>
+          <tr class="tot"><td>Utiliser un écran</td><td>Pas de bureau chez Devsky — sans tête uniquement (section 07)</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Vous pouvez aussi tout piloter à la main : une commande ponctuelle avec <code class="inline">devsky connect '…'</code>, ou le terminal web avec <code class="inline">devsky connect</code> quand Tailscale n’est pas joignable. Voir <a href="/fr/get-started#use">Utiliser la VM</a>.</p>
+    </section>
+
+    <section class="step" id="harnesses">
+      <div class="step-head"><span class="step-n">02</span><h2>Harnesses &amp; modèles</h2></div>
+      <p class="intro">Un harness est la CLI à laquelle vous parlez — Claude Code, Codex, OpenCode, Pi. Chez Devsky, vous l’installez dans la VM comme n’importe quel programme. Certaines images Debian contiennent déjà les quatre ci-dessous ; la commande <code class="inline">devsky-tools</code> dans la VM liste ce que cette machine a, avec les versions. Ce qui manque s’installe en une commande.</p>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">dans la VM — qu’est-ce qui est déjà là ?</span>
+          <button class="copy" type="button" aria-label="Copier les commandes de contrôle">Copier</button>
+        </div>
+<pre><code><span class="p">$</span> devsky-tools
+<span class="p">$</span> command -v claude codex opencode pi; node --version</code></pre>
+      </div>
+
+      <table class="tbl">
+        <thead><tr><th scope="col">Harness</th><th scope="col">Installation sur Debian</th></tr></thead>
+        <tbody>
+          <tr><td>Claude Code</td><td><span class="mono">curl -fsSL https://claude.ai/install.sh | bash</span> (ou <span class="mono">npm i -g @anthropic-ai/claude-code</span>)</td></tr>
+          <tr><td>Codex</td><td><span class="mono">npm i -g @openai/codex</span></td></tr>
+          <tr><td>OpenCode</td><td><span class="mono">npm i -g opencode-ai</span></td></tr>
+          <tr><td>Pi</td><td><span class="mono">npm i -g @mariozechner/pi-coding-agent</span></td></tr>
+          <tr class="tot"><td>Tout autre harness</td><td>Pas préinstallé : installez sa CLI dans la VM vous-même — la machine est à vous</td></tr>
+        </tbody>
+      </table>
+      <p class="note">La voie npm demande Node.js d’abord : <code class="inline">sudo apt update &amp;&amp; sudo apt install -y nodejs npm</code>. Debian est le chemin facile pour les agents ; les images Alpine sont volontairement minimales, il faudra y installer Node.js et le reste vous-même.</p>
+
+      <h3>Modèles</h3>
+      <p class="note">Devsky ne sert aucun catalogue de modèles et ne facture aucun jeton — c’est votre fournisseur qui le fait. Chaque harness choisit son modèle dans sa propre config ou ses options (<code class="inline">claude --help</code>, <code class="inline">codex --help</code>, …). Pour changer de modèle en cours de tâche, relancez le harness avec l’autre modèle dans le même répertoire : le travail sur le disque reste, la mémoire de discussion est celle que le harness sait reprendre (section 05). Les modes « rapides », quand un fournisseur en propose, sont facturés par ce fournisseur dans le harness — Devsky ne les active ni ne les facture.</p>
+    </section>
+
+    <section class="step" id="keys">
+      <div class="step-head"><span class="step-n">03</span><h2>Clés &amp; abonnements</h2></div>
+      <p class="intro">Connectez une clé ou un abonnement avant la première exécution — dans la VM. Votre compte Devsky ne paie que le temps de VM (<code class="inline">0,01&nbsp;$</code> par bloc de 30 minutes) ; l’usage IA est facturé par Anthropic, OpenAI ou le fournisseur de votre harness, sur vos propres identifiants. Devsky ne demande, ne stocke et ne proxifie jamais une clé IA.</p>
+
+      <table class="tbl">
+        <thead><tr><th scope="col">Vous avez</th><th scope="col">Mettez-le dans le harness comme ceci</th></tr></thead>
+        <tbody>
+          <tr><td>Une clé API</td><td>Exportez-la dans le shell de la VM : <span class="mono">ANTHROPIC_API_KEY</span> pour Claude Code, <span class="mono">OPENAI_API_KEY</span> pour Codex ; Pi et OpenCode acceptent la plupart des clés fournisseurs</td></tr>
+          <tr><td>Un abonnement</td><td>Lancez la connexion propre au harness dans le terminal de la VM (flux par code, ou jeton exporté en <span class="mono">CLAUDE_CODE_OAUTH_TOKEN</span> pour Claude Code)</td></tr>
+          <tr><td>Plusieurs fournisseurs</td><td>N’importe quel sous-ensemble de clés fonctionne — chaque harness utilise la sienne et ignore le reste</td></tr>
+          <tr class="tot"><td>Un dépôt privé</td><td>Clonez avec un jeton, puis retirez-le de l’URL distante : <span class="mono">git remote set-url origin …</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">dans la VM</span>
+          <button class="copy" type="button" aria-label="Copier les commandes de clé">Copier</button>
+        </div>
+<pre><code><span class="c"># clé valable pour ce shell uniquement — jamais affichée, jamais commitée</span>
+<span class="p">$</span> export ANTHROPIC_API_KEY=sk-ant-…
+<span class="p">$</span> test -n "${ANTHROPIC_API_KEY:+x}" &amp;&amp; echo set</code></pre>
+      </div>
+
+      <div class="call warn"><b>Le shell de la VM peut lire vos clés.</b> Quiconque tient le terminal — ou votre mot de passe de bail — a root dans la VM. Gardez les clés hors des dépôts (une clé commitée est une clé fuitée), et révoquez ou renouvelez une clé quand la VM qui la détenait a disparu pour de bon. Un snapshot conserve ce qui était sur le disque, clés comprises.</div>
+    </section>
+
+    <section class="step" id="credentials">
+      <div class="step-head"><span class="step-n">04</span><h2>Identifiants IA</h2></div>
+      <p class="intro">Boat enveloppe les identifiants dans des profils, change de compte quand l’un tombe à court de crédits et peut cacher les vraies clés derrière un proxy. Devsky n’a aucune de cette machinerie aujourd’hui : les identifiants sont simplement des fichiers et des variables d’environnement dans votre VM, exactement comme sur n’importe quel serveur à vous. Voici l’équivalent manuel de chaque fonction Boat :</p>
+
+      <table class="tbl">
+        <thead><tr><th scope="col">Fonction Boat</th><th scope="col">Équivalent Devsky</th></tr></thead>
+        <tbody>
+          <tr><td>Profils d’identifiants</td><td>Une VM = un jeu d’identifiants. Plusieurs profils shell, ou plusieurs VMs, si vous jonglez avec les comptes</td></tr>
+          <tr><td>Changer de compte à court de crédits</td><td>Exportez l’autre clé, ou reconnectez le harness. Quelques secondes, à la main, dans votre terminal</td></tr>
+          <tr><td>Clés factices via proxy</td><td>Indisponible — une clé dans la VM est la vraie clé. Ne partagez pas une VM dont vous ne maîtrisez pas le shell</td></tr>
+          <tr><td>Les clés de vos utilisateurs, par sandbox</td><td>Une VM par utilisateur, clés écrites dans cette VM uniquement — scriptez-le avec <span class="mono">devsky connect</span> / SSH</td></tr>
+          <tr><td>Usage IA &amp; plafonds</td><td>Le tableau de bord de votre fournisseur. Devsky n’affiche que la facturation VM : solde, blocs, prochain débit</td></tr>
+          <tr class="tot"><td>Secrets d’API personnalisées</td><td>Exportez-les dans la VM comme n’importe quelle clé ; gardez-les hors du dépôt</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Où vivent les identifiants relève du harness : ses fichiers d’authentification dans le home de la VM (par exemple <code class="inline">~/.claude</code> ou <code class="inline">~/.codex</code>) et les variables que vous exportez. Ils survivent tant que le disque survit — un snapshot, ou une VM en pause réservée avec « conserver les données de la session » sur votre <a href="/fr/compte">tableau de bord</a>. Un simple <code class="inline">devsky stop</code> rend la machine au pool.</p>
+    </section>
+
+    <section class="step" id="conversations">
+      <div class="step-head"><span class="step-n">05</span><h2>Conversations</h2></div>
+      <p class="intro">Il n’y a ni objet conversation ni identifiant de session à gérer chez Devsky : le harness garde sa mémoire sous forme de fichiers dans la VM, et le rouvrir dans le même répertoire est tout le mécanisme. Chaque harness propose sa propre façon de reprendre — options continue/reprise ou sélecteur de session ; voyez <code class="inline">&lt;harness&gt; --help</code>.</p>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">dans la VM — un dépôt, un fil de travail</span>
+          <button class="copy" type="button" aria-label="Copier les commandes de conversation">Copier</button>
+        </div>
+<pre><code><span class="p">$</span> cd ~/votre-repo  <span class="c"># le répertoire où le harness s’est arrêté</span>
+<span class="p">$</span> claude "ajoute les tests manquants"   <span class="c"># ou votre harness, avec son option de reprise</span></code></pre>
+      </div>
+
+      <h3>Travail en parallèle</h3>
+      <p class="note">Deux options propres. <b>Des VMs séparées</b> — un <code class="inline">devsky start</code> par tâche, le même dépôt cloné sur des branches différentes, chaque machine facturée par ses blocs et aveugle aux autres. Ou <b>plusieurs sessions dans une VM</b> avec <code class="inline">tmux</code> (section 06), mais tout partage les mêmes 3&nbsp;Go de RAM : un agent lourd à la fois, et surveillez <code class="inline">htop</code>. Le pas à pas de la voie multi-VM est dans le <a href="/fr/docs/guides/agents-paralleles">guide des agents en parallèle</a>.</p>
+
+      <h3>Survivre à un arrêt</h3>
+      <p class="note">La mémoire vit sur le disque : gardez le disque. <code class="inline">devsky snapshot</code> avant l’arrêt sauvegarde la machine entière — dépôt, harness installé, sessions, identifiants — et <code class="inline">devsky restore</code> la ramène dans une VM neuve. Les <i>processus</i> en cours, eux, ne survivent pas : un serveur de dev ou un tunnel lancé par l’agent disparaît à la restauration, comme après n’importe quel redémarrage. Committez et poussez le code ; snapshottez l’environnement. Les deux ensemble permettent de reprendre partout.</p>
+    </section>
+
+    <section class="step" id="steer">
+      <div class="step-head"><span class="step-n">06</span><h2>Piloter un tour en cours</h2></div>
+      <p class="intro">Pendant qu’un agent travaille dans votre terminal, vous y êtes déjà attaché — piloter, c’est simplement taper. Envoyez une instruction nouvelle et les harnesses qui acceptent les messages en file l’intègrent au travail ; <code class="inline">Ctrl-C</code> interrompt le tour, et les fichiers déjà modifiés restent modifiés. Il n’y a pas d’API de pilotage à appeler de l’extérieur : sans personne attaché, il n’y a personne à piloter.</p>
+
+      <h3>Le laisser tourner, s’y rattacher plus tard</h3>
+      <p class="note">Lancez l’agent dans <code class="inline">tmux</code> et il continue après votre détachement — rattachez-vous quand vous voulez pour lire la sortie ou changer de cap :</p>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">dans la VM</span>
+          <button class="copy" type="button" aria-label="Copier les commandes tmux">Copier</button>
+        </div>
+<pre><code><span class="p">$</span> tmux new -s agent
+<span class="p">$</span> cd votre-repo &amp;&amp; claude "refactorise le module facturation, lance la suite de tests"
+<span class="c"># détacher : Ctrl-b puis d — se rattacher quand on veut :</span>
+<span class="p">$</span> tmux attach -t agent</code></pre>
+      </div>
+      <p class="note">Pour une exécution sans surveillance, utilisez le mode non interactif du harness depuis <code class="inline">devsky connect '…'</code> — son <code class="inline">--help</code> donne l’option exacte. La sortie revient comme celle de la commande ; il n’y a aucun flux d’événements auquel s’abonner après coup.</p>
+    </section>
+
+    <section class="step" id="computer">
+      <div class="step-head"><span class="step-n">07</span><h2>Computer use</h2></div>
+      <p class="intro">Les sandboxes Boat offrent un bureau Linux que l’agent peut voir et piloter. Une VM Devsky n’a aucun écran : c’est un serveur sans tête — terminal et SSH uniquement, pas d’affichage, rien à regarder. Il n’y a donc ni outils d’ordinateur, ni serveur MCP de captures, ni rien de préinstallé pour construire cela.</p>
+
+      <div class="call warn"><b>Limite honnête.</b> Si votre tâche exige un vrai bureau, Devsky est la mauvaise machine aujourd’hui. Si elle exige un navigateur, installez vous-même un outillage navigateur sans tête (par exemple Playwright avec Chromium en mode headless) et laissez l’agent le piloter par code — c’est de l’automatisation, pas du computer use, et l’installation vous appartient, snapshot compris.</div>
+      <p class="note">Tout le reste de cette page fonctionne sans tête : éditer des fichiers, lancer les tests, appeler des API et piloter un navigateur headless n’ont jamais eu besoin d’un écran.</p>
+    </section>
+
+    <section class="step" id="customize">
+      <div class="step-head"><span class="step-n">08</span><h2>Personnaliser le harness</h2></div>
+      <p class="intro">Le harness lit des fichiers de configuration ordinaires dans la VM et votre dépôt — cette partie est identique à Boat, parce que ce sont les harnesses eux-mêmes. Ajoutez règles maison, serveurs MCP, skills et vos propres outils comme des fichiers ; un snapshot capture le tout pour la machine suivante.</p>
+
+      <table class="tbl">
+        <thead><tr><th scope="col">Harness</th><th scope="col">Fichiers de règles lus</th></tr></thead>
+        <tbody>
+          <tr><td>Claude Code</td><td><span class="mono">~/CLAUDE.md</span>, <span class="mono">~/.claude/CLAUDE.md</span>, <span class="mono">CLAUDE.md</span> du dépôt</td></tr>
+          <tr><td>Codex</td><td><span class="mono">~/AGENTS.md</span>, <span class="mono">~/.codex/AGENTS.md</span>, <span class="mono">AGENTS.md</span> du dépôt</td></tr>
+          <tr><td>Pi</td><td><span class="mono">~/AGENTS.md</span>, <span class="mono">~/.pi/agent/AGENTS.md</span></td></tr>
+          <tr class="tot"><td>OpenCode</td><td><span class="mono">~/AGENTS.md</span>, <span class="mono">~/.config/opencode/AGENTS.md</span></td></tr>
+        </tbody>
+      </table>
+      <p class="note">Un <code class="inline">~/AGENTS.md</code> plus un <code class="inline">~/CLAUDE.md</code> couvrent les quatre harnesses ci-dessus. Chaque harness garde sa liste exacte — vérifiez sa documentation avant de supposer qu’un fichier est lu.</p>
+
+      <h3>Serveurs MCP, skills, outils</h3>
+      <p class="note">Enregistrez les serveurs MCP à la façon du harness (<code class="inline">claude mcp add …</code>, <code class="inline">codex mcp add …</code>, ou la config JSON/TOML que chaque harness lit) — l’enregistrement vit dans la VM et survit dans un snapshot. Un skill est un dossier avec un <code class="inline">SKILL.md</code> dans le répertoire de skills du harness (par exemple <code class="inline">~/.claude/skills/&lt;nom&gt;/SKILL.md</code>). Toute commande du <code class="inline">PATH</code> est un outil : déposez des scripts dans <code class="inline">~/.local/bin</code>, ou installez-les en <code class="inline">npm i -g</code> / <code class="inline">apt install</code>. Une limite : la VM ne peut pas joindre votre poste. Un serveur MCP ou un modèle local sur votre <code class="inline">localhost</code> y reste — lancez le serveur dans la VM, ou tunnelisez-y vous-même.</p>
+      <p class="note">Apportez votre propre harness, ou votre propre boucle d’agent entièrement : installez-la, lancez-la en SSH, snapshottez le résultat. La configuration est par VM, pas par conversation — chaque session d’une machine lit le même home.</p>
+    </section>
+
+    <section class="step" id="walkthrough">
+      <div class="step-head"><span class="step-n">→</span><h2>Parcours complet</h2></div>
+      <p class="intro">Toute la page en une fois : démarrer une VM, y mettre un harness et votre clé, lui donner une tâche, tout conserver.</p>
+
+      <div class="code">
+        <div class="code-top">
+          <span class="file">votre poste, puis dans la VM</span>
+          <button class="copy" type="button" aria-label="Copier les commandes du parcours">Copier</button>
+        </div>
+<pre><code><span class="c"># votre poste — une fois par machine, puis pour cette VM</span>
+<span class="p">$</span> devsky login
+<span class="p">$</span> devsky start                 <span class="c"># Debian 13, premier bloc de 30 min débité</span>
+<span class="p">$</span> devsky terminal 1            <span class="c"># shell dans la VM</span>
+
+<span class="c"># dans la VM</span>
+<span class="p">$</span> devsky-tools                 <span class="c"># qu’est-ce qui est préinstallé sur cette machine ?</span>
+<span class="p">$</span> git clone https://github.com/vous/votre-repo.git &amp;&amp; cd votre-repo
+<span class="p">$</span> export ANTHROPIC_API_KEY=sk-ant-…   <span class="c"># ou la connexion de votre harness</span>
+<span class="p">$</span> claude "ajoute les tests du module facturation, puis commit sur une branche tests/facturation"
+<span class="p">$</span> git diff                     <span class="c"># relisez ce qu’il a changé avant de lui faire confiance</span>
+
+<span class="c"># votre poste — garder le travail et l’environnement</span>
+<span class="p">$</span> devsky snapshot              <span class="c"># disque sauvegardé, VM arrêtée, emplacement libéré</span></code></pre>
+      </div>
+
+      <div class="cards">
+        <a class="card" href="/fr/get-started">
+          <span class="k">Démarrage</span>
+          <h3>Installer la CLI, démarrer une VM</h3>
+          <p>Deux minutes jusqu’à une machine qui tourne : installer, démarrer, connecter, arrêter.</p>
+          <span class="go">Ouvrir /fr/get-started →</span>
+        </a>
+        <a class="card" href="/fr/docs/guides/agents">
+          <span class="k">Guide</span>
+          <h3>Un agent sur votre dépôt, pas à pas</h3>
+          <p>Cloner, installer Claude Code ou Codex, et garder le travail.</p>
+          <span class="go">Lire le guide →</span>
+        </a>
+        <a class="card" href="/fr/compte">
+          <span class="k">Tableau de bord</span>
+          <h3>Solde, VMs, choix du système</h3>
+          <p>Recharger, voir vos machines, conserver le disque d’une session entre deux démarrages.</p>
+          <span class="go">Ouvrir /fr/compte →</span>
+        </a>
+        <a class="card" href="https://docs.boat.dev/integrated-agents">
+          <span class="k">Source</span>
+          <h3>La documentation « Run agents inside » de Boat</h3>
+          <p>La version avec serveur d’agents que cette page adapte — mêmes résultats, autres couches.</p>
+          <span class="go">docs.boat.dev →</span>
+        </a>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>© 2026 Devsky · VPS pour agents IA</span>
+      <nav aria-label="Pied de page">
+        <a href="/fr">Accueil</a>
+        <a href="/fr/get-started">Démarrer</a>
+        <a href="/run-agents" hreflang="en">English</a>
+        <a href="/fr/connexion">Connexion</a>
+        <a href="/fr/compte">Compte</a>
+      </nav>
+    </footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('.copy');
+    if (!button) return;
+    var block = button.closest('.code');
+    var code = block && block.querySelector('pre code');
+    if (!code) return;
+    var text = code.innerText;
+    var done = function () {
+      var previous = button.textContent;
+      button.textContent = 'Copié';
+      button.classList.add('ok');
+      clearTimeout(button._t);
+      button._t = setTimeout(function () {
+        button.textContent = previous;
+        button.classList.remove('ok');
+      }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {});
+    } else {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand('copy'); done(); } catch (error) {}
+      document.body.removeChild(area);
+    }
+  });
+  var links = Array.prototype.slice.call(document.querySelectorAll('.side-nav a[href^="#"]'));
+  var targets = links.map(function (link) {
+    return document.querySelector(link.getAttribute('href'));
+  }).filter(Boolean);
+  if ('IntersectionObserver' in window && targets.length) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (link) {
+          link.classList.toggle('on', link.getAttribute('href') === '#' + entry.target.id);
+        });
+      });
+    }, { rootMargin: '-20% 0px -65% 0px', threshold: 0 });
+    targets.forEach(function (target) { observer.observe(target); });
+  }
+})();
+</script>
+</body>
+</html>
