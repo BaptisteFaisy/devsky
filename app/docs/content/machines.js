@@ -122,7 +122,7 @@ df -h /      # 40 GB disk`,
     blocks: [
       {
         t: 'p',
-        text: 'Every machine starts from one of two minimal images — Debian 13 or Alpine 3.25 — with only what is needed to connect and work: a base system, `git`, an SSH server and passwordless `sudo`. There are **no pre-installed languages runtimes, Docker, or coding agents**; you install what your project needs, as root, the normal way.',
+        text: 'Every machine starts from one of two minimal images — Debian 13 or Alpine 3.25 — with only what is needed to connect and work: a base system, `git`, an SSH server and passwordless `sudo`. There are **no pre-installed language runtimes, Docker, or coding agents**; you install what your project needs, as root, the normal way.',
       },
       {
         t: 'note',
