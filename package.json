@@ -5,7 +5,7 @@
   "scripts": {
     "landing": "node scripts/build-silence.mjs ../devsky-epure.html public/landing.html",
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/assert-production-source.mjs && next build",
     "start": "next start",
     "dev:db": "node scripts/dev-db.mjs",
     "landing:ancienne": "node scripts/build-landing.mjs ../devsky-propositions.html public/landing.html"

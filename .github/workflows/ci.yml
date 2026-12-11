@@ -2,16 +2,14 @@ name: CI
 
 # Required gate for devsky-eta.vercel.app: every pull request targeting main
 # must produce a clean Next.js production build before it can ship. Updates go
-# through GitHub (agent branch -> PR -> Build -> Mergify), never through a
-# direct push to main or a direct deploy of a dirty working tree to Vercel.
+# through GitHub (branch -> PR -> Build -> Mergify), never through a direct
+# push or a direct deploy of a dirty working tree to Vercel.
 #
-# The build runs on the self-hosted runner (baptiste-MS-7D18, labels
-# self-hosted/devsky) for pushes and same-repository pull requests. PRs from
-# forks stay on GitHub-hosted runners: this repository is public, so untrusted
-# fork code must never execute on the self-hosted machine.
-#
-# The `Main provenance` job checks after merge that the main commit is
-# associated with a pull request. A direct push to main fails this check.
+# The build runs on GitHub-hosted runners, not on the self-hosted machine:
+#   - the required check is available even when baptiste-MS-7D18 is offline;
+#   - pull-request code never runs on the machine that holds the repository
+#     credentials.
+# The self-hosted runner is intentionally not used by this workflow.
 
 on:
   push:
@@ -31,8 +29,8 @@ concurrency:
 jobs:
   build:
     name: Build
-    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'ubuntu-latest' || fromJSON('["self-hosted","devsky"]') }}
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4

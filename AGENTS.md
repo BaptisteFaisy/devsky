@@ -32,7 +32,7 @@ Après le merge :
 cd ~/devsky-repo
 git fetch origin
 git merge --ff-only origin/main
-npx vercel --prod   # Vercel n'est plus connecté à Git : déploiement manuel depuis main
+# Vercel déploie automatiquement main après le merge ; ne pas lancer vercel --prod depuis un worktree.
 git worktree remove ~/devsky-agents/<agent>-<tache>
 git branch -d agent/<agent>-<tache>
 git push origin --delete agent/<agent>-<tache>
@@ -46,5 +46,5 @@ Si `gh` n'est pas authentifié, arrête-toi et demande l'authentification. Ne po
 - Les branches `agent/*` sont temporaires : elles vivent le temps d'une tâche et sont supprimées après le merge.
 - Toute modification de `main` passe par une PR, le check `Build` du runner, le label `merge-queue` et Mergify. Pas de push direct, pas de merge manuel, pas de force-push.
 - Pas de branches `feat/*`, `fix/*` ou `release/*` longue durée.
-- Vercel n'est plus connecté à Git : la production se déploie uniquement depuis `main` avec `npx vercel --prod`.
+- Vercel est connecté à Git : chaque merge dans `main` déclenche le déploiement production. Ne jamais déployer depuis un worktree d'agent ni depuis une autre branche.
 - `main` doit toujours builder avec `npm run build`.

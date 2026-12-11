@@ -53,7 +53,7 @@ Chaque compte a des environnements (« ce qu’une nouvelle VM reçoit »), l’
 - **Chaque sauvegarde crée une nouvelle version** (instantané complet) ; une VM garde la version de son démarrage jusqu’à `devsky env upgrade` (les secrets retirés sont alors supprimés de la VM).
 - Secrets chiffrés au repos (AES-256-GCM, clé `DEVSKY_ENV_SECRET` ou `ORDER_SECRET`) ; l’API ne renvoie jamais les valeurs, seulement les clés/chemins.
 - « Safe for third parties » ou `--no-env` : rien du compte ne passe dans la VM (variables propres à la VM via `--env`/`env` acceptées quand même). Les quatre sections (GitHub, Secrets, credentials Devsky, credentials agents) ont chacune leur bascule ; le champ `effective` montre ce qui passe vraiment.
-- Panel dans `/compte` (créer/renommer/supprimer/défaut/upgrade, variables, fichiers, dépôts, préréglages registres npm/pip/uv/Docker, profils IA, versions) ; sélecteur d’environnement et variables/script propres à la VM dans le panneau machine.
+- API/CLI (le panneau `/compte` a été retiré) : créer/renommer/supprimer/défaut/upgrade, variables, fichiers, dépôts, préréglages registres npm/pip/uv/Docker, profils IA, versions ; sélecteur d’environnement et variables/script propres à la VM dans le panneau machine.
 - CLI : `devsky env list|info|new|set|rename|default|rm|upgrade|set-var|rm-var|set-file|rm-file|add-repo|rm-repo|registry`, `devsky profile list|new|rm|set-default|set-var|rm-var`, `devsky start --environment NAME|--no-env|--env K=V|--setup-file F`. `devsky status` affiche environnement, version, upgrade disponible et l’état du setup par VM.
 - API : `/api/environments…` et `/api/credential-profiles…` (session site ou jeton CLI), mêmes formes que Boat (`PUT /vars/{key}`, `PUT /secret-files`, `POST /repos`, `POST /{ref}/upgrade`).
 - Dépôts privés : variable `GITHUB_TOKEN` dans l’environnement (pas d’OAuth GitHub sur Devsky) ; `proxyAiCredentials` est stocké mais inactif (pas de proxy sur Devsky).
@@ -66,11 +66,11 @@ Chaque compte a des environnements (« ce qu’une nouvelle VM reçoit »), l’
 
 ## CI, PR et Mergify
 
-- `.github/workflows/ci.yml` : le job `Build` (Node 20, `npm ci`, `npm run build`) tourne sur le runner auto-hébergé `baptiste-MS-7D18` (labels `self-hosted`, `devsky`) pour les pushes et les PR du dépôt. Les PR venues de forks restent sur `ubuntu-latest` pour ne pas exécuter de code non fiable sur la machine.
+- `.github/workflows/ci.yml` : le job `Build` (Node 20, `npm ci`, `npm run build`) tourne sur `ubuntu-latest` pour les pushes et les PR. Il ne dépend pas du runner auto-hébergé : le check requis reste disponible même si `baptiste-MS-7D18` est hors ligne, et le code d'une PR ne s'exécute pas sur la machine qui détient les identifiants du dépôt.
 - Le job `Main provenance` vérifie après merge que le commit de `main` est bien associé à une PR : un push direct sur `main` échoue.
 - Une PR part en file de merge quand elle porte le label `merge-queue` et que `Build` est vert (`.mergify.yml`). Le check `Mergify Merge Protections` est requis par la protection de `main` : il échoue tant que la PR n'a pas le label et un `Build` vert, donc un merge manuel (bouton GitHub, `gh pr merge`, API) ne peut pas court-circuiter la file.
 - `main` est protégée, y compris pour les administrateurs : PR obligatoire, checks `Build` et `Mergify Merge Protections`, pas de force-push ni de suppression. Les fichiers qui définissent le gate (`.github/`, `.mergify.yml`, `package.json`, `package-lock.json`, `next.config.mjs`, `vercel.json`, `scripts/assert-production-source.mjs`) sont dans `.github/CODEOWNERS` : leur modification demande l'approbation du propriétaire.
-- Vercel n'est plus connecté à Git : après le merge dans `main`, le déploiement production se fait manuellement depuis `~/devsky-repo` avec `npx vercel --prod`. Ne jamais déployer depuis un worktree d'agent ni depuis une autre branche.
+- Vercel est connecté à Git : chaque merge dans `main` déclenche le déploiement production. Ne jamais déployer depuis un worktree d'agent ni depuis une autre branche ; le déploiement part toujours de `main` après le merge.
 
 ## Lancer en local
 
