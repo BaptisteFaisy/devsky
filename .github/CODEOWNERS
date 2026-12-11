@@ -1,6 +1,6 @@
-# Gate files: a pull request touching one of these needs an approval from the
-# repository owner. GitHub branch protection requires code owner reviews, so an
-# agent cannot change the gate and merge it on its own.
+# Gate files: the trusted `Gate files unchanged` workflow blocks pull requests
+# that edit these paths. This file documents the owner of each path so GitHub
+# can request a review from them.
 /.github/ @BaptisteFaisy
 /.mergify.yml @BaptisteFaisy
 /package.json @BaptisteFaisy
