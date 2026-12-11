@@ -9,9 +9,10 @@ import {
   markVmResumed,
   settleBilling,
   BLOCK_SECONDS,
+  MACHINE_KINDS,
 } from '../../../../lib/credit.js';
 import { bearerToken, verifyCliToken } from '../../../../lib/cli-auth.js';
-import { listVms, setVmPassword, startVm, stopVm, terminalUrl } from '../../../../lib/devsky.js';
+import { listVms, setVmPassword, startSandbox, startVm, stopVm, terminalUrl } from '../../../../lib/devsky.js';
 import {
   MAX_SETUP_BYTES,
   MAX_TOTAL_VAR_BYTES,
@@ -82,12 +83,15 @@ export async function POST(req) {
     await settleBilling(user.id);
 
     const body = await req.json().catch(() => ({}));
+    const kind = body.type === 'ci' ? 'ci' : 'vm';
+    const profile = MACHINE_KINDS[kind];
 
     /* Environnement de démarrage : validation AVANT tout débit/démarrage
-       (un nom inconnu ne coûte rien, comme chez Boat). */
-    const noEnv = Boolean(body.noEnv);
+       (un nom inconnu ne coûte rien, comme chez Boat). Le sandbox CI est
+       volontairement nu : il ignore les environnements du compte. */
+    const noEnv = kind === 'ci' ? false : Boolean(body.noEnv);
     const perSandboxVars = {};
-    if (body.env && typeof body.env === 'object' && !Array.isArray(body.env)) {
+    if (kind !== 'ci' && body.env && typeof body.env === 'object' && !Array.isArray(body.env)) {
       const entries = Object.entries(body.env);
       if (entries.length > MAX_VARS_PER_VM) {
         return NextResponse.json({ error: `Maximum ${MAX_VARS_PER_VM} variables pour cette VM.` }, { status: 400 });
@@ -105,7 +109,7 @@ export async function POST(req) {
     }
     const perSandboxSetup = typeof body.setupScript === 'string' && body.setupScript ? body.setupScript.slice(0, MAX_SETUP_BYTES) : null;
     let namedEnv = null;
-    if (body.environment !== undefined && body.environment !== null && body.environment !== '') {
+    if (kind !== 'ci' && body.environment !== undefined && body.environment !== null && body.environment !== '') {
       namedEnv = await resolveEnvironment(user.id, body.environment);
       if (!namedEnv) {
         return NextResponse.json({ error: `Environnement inconnu : ${body.environment}. Aucune VM démarrée, aucun débit.` }, { status: 400 });
@@ -116,9 +120,18 @@ export async function POST(req) {
       : user.os === 'alpine'
         ? 'alpine'
         : 'debian';
+    /* Le sandbox CI utilise toujours l'image Debian du microVM. */
+    if (kind === 'ci') requested = 'debian';
     const osName = requested === 'alpine' ? 'Alpine' : 'Debian';
 
     const pool = await listVms();
+    /* Le sandbox CI réserve sa mémoire : il ne part que si le pool est vide. */
+    if (kind === 'ci' && Number(pool.active || 0) > 0) {
+      return NextResponse.json(
+        { error: "Le sandbox CI n'est disponible que lorsqu'aucune VM ne tourne. Arrêtez votre VM d'abord." },
+        { status: 409 },
+      );
+    }
     const cost = blockUsd();
     /* Compte créé avant la fin de l'offre : pas de vérification de solde ni de débit. */
     const free = await isFreeAccount(user.id);
@@ -134,33 +147,45 @@ export async function POST(req) {
       );
     }
 
-    /* Reprend d'abord une session sauvegardée par ce compte (même disque). */
-    const { rows: savedRows } = await query(
-      `SELECT name, os, environment_id, environment_version, no_env FROM vms
-        WHERE user_id = $1 AND status = 'saved'
-        ORDER BY created_at DESC
-        LIMIT 5`,
-      [user.id],
-    );
     let resumed = null;
     let started = null;
     let lastError = null;
-    for (const row of savedRows) {
-      const savedOs = ['debian', 'alpine'].includes(row.os) ? row.os : requested;
+    /* Une session sauvegardée ne concerne que les VM, jamais le sandbox CI. */
+    if (kind !== 'ci') {
+      const { rows: savedRows } = await query(
+        `SELECT name, os, environment_id, environment_version, no_env FROM vms
+          WHERE user_id = $1 AND status = 'saved'
+          ORDER BY created_at DESC
+          LIMIT 5`,
+        [user.id],
+      );
+      for (const row of savedRows) {
+        const savedOs = ['debian', 'alpine'].includes(row.os) ? row.os : requested;
+        try {
+          started = await startVm(row.name, savedOs, user.email);
+          resumed = row;
+          requested = savedOs;
+          break;
+        } catch (e) {
+          lastError = e;
+        }
+      }
+    }
+
+    /* Le sandbox CI est un démarrage dédié, sans pool de VMs. */
+    if (!started && kind === 'ci') {
       try {
-        started = await startVm(row.name, savedOs, user.email);
-        resumed = row;
-        requested = savedOs;
-        break;
+        started = await startSandbox(user.email);
       } catch (e) {
         lastError = e;
       }
     }
 
-    if (!started) {
+    if (!started && kind !== 'ci') {
       /* Pool en cold start : les slots sont éteints, pas en pause. Le R630
          les démarre à la demande ; on préfère quand même une VM en pause. */
       const candidates = (pool.vms || [])
+        .filter((vm) => !String(vm.name || '').startsWith('sandbox-'))
         .filter(
           (vm) =>
             (vm.state === 'paused' || vm.state === 'shutoff') &&
@@ -201,6 +226,7 @@ export async function POST(req) {
       usd: cost,
       billedUntil: new Date(Date.now() + BLOCK_SECONDS * 1000),
       os: requested,
+      kind,
     });
     if (!charged.ok) {
       await stopVm(
@@ -218,12 +244,13 @@ export async function POST(req) {
     }
 
     if (resumed) await markVmResumed(user.id, resumed.name);
-    const password = user.viaCli ? '' : await setVmPassword(started.started);
+    /* Le sandbox CI est joint par SSH/terminal : pas de mot de passe à injecter. */
+    const password = user.viaCli || kind === 'ci' ? '' : await setVmPassword(started.started);
 
     /* Application de l’environnement épinglé (ou choisi) à la VM démarrée.
        Un échec d’application/setup ne supprime pas la VM : il est signalé. */
     let envInfo = { environment: null, environmentVersion: null, noEnv, setupStatus: null, applied: false, warning: '' };
-    try {
+    if (kind !== 'ci') try {
       let envRow = namedEnv;
       let envVersion = null;
       if (!envRow && resumed?.environment_id) {
@@ -276,6 +303,7 @@ export async function POST(req) {
     console.log('[cli:start]', {
       user: user.email,
       vm: started.started,
+      kind,
       os: requested,
       resumed: Boolean(resumed),
       cost,
@@ -285,6 +313,10 @@ export async function POST(req) {
     return NextResponse.json({
       ok: true,
       name: started.started,
+      kind,
+      vcpus: profile.vcpus,
+      ram_mb: profile.ramMb,
+      disk_gb: profile.diskGb,
       os: requested,
       ip: started.ip,
       next_charge_in: Number(started.next_charge_in || BLOCK_SECONDS),
