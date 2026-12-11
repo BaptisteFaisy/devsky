@@ -1,22 +1,30 @@
 #!/usr/bin/env python3
-"""Gestion d'un microVM Firecracker pour le backend Devsky.
+"""Gestion des deux microVM Firecracker du backend Devsky.
 
-Une seule machine (alpine-warm-1), 30 vCPU / 15 Go / 200 Go, sur le tap
-172.16.1.0/24. Les scripts `up.sh`/`down.sh` font le travail ; ce programme
-ajoute l'isolation nft, l'état JSON et une commande `exec` pour l'API.
+Deux slots (30 vCPU / 15 Go / 200 Go), sur les tap 172.16.1.0/24 et
+172.16.2.0/24. Chaque slot peut démarrer en Debian ou en Alpine ; le nom
+public dépend de l'OS choisi :
 
-    ./devsky-microvm start
+    slot 1 : warm-8 (Debian) / alpine-warm-8 (Alpine)
+    slot 2 : warm-9 (Debian) / alpine-warm-9 (Alpine)
+
+Le pool ne dépasse jamais deux machines en marche. Les scripts `up.sh` et
+`down.sh` font le travail ; ce programme choisit le slot, sérialise les
+opérations, applique l'isolation nft et tient `run/state.json`.
+
+    ./devsky-microvm start --os debian [--slot 1]
     ./devsky-microvm status
-    ./devsky-microvm exec 'uname -a'
-    ./devsky-microvm stop
+    ./devsky-microvm exec --slot 1 'uname -a'
+    ./devsky-microvm stop --slot 1
+    ./devsky-microvm stop --all
 """
 
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
-import shlex
 import subprocess
 import sys
 import time
@@ -25,26 +33,30 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 BUILD = BASE / "build"
 RUN = BASE / "run"
-IMAGE = BUILD / "rootfs.ext4"
 FC = BUILD / "firecracker" / "firecracker"
 KERNEL = BUILD / "vmlinux"
 STATE = RUN / "state.json"
-PIDFILE = RUN / "fc-1.pid"
-DISK = RUN / "rootfs-1.ext4"
+LOCK_FILE = RUN / ".manager.lock"
 
-NAME = "alpine-warm-1"
-ID = 1
-IP = "172.16.1.2"
-TAP = "fc-tap1"
+SLOTS = (1, 2)
+NAMES = {
+    1: {"debian": "warm-8", "alpine": "alpine-warm-8"},
+    2: {"debian": "warm-9", "alpine": "alpine-warm-9"},
+}
+IPS = {1: "172.16.1.2", 2: "172.16.2.2"}
+TAPS = {1: "fc-tap1", 2: "fc-tap2"}
+IMAGES = {
+    "alpine": BUILD / "rootfs.ext4",
+    "debian": BUILD / "debian-rootfs.ext4",
+}
+OSES = ("debian", "alpine")
 
 VCPUS = int(os.environ.get("MICROVM_VCPUS", "30"))
 MEM_MIB = int(os.environ.get("MICROVM_MEM_MIB", "15360"))
 DISK_GB = int(os.environ.get("MICROVM_DISK_GB", "200"))
+MAX_VMS = int(os.environ.get("MICROVM_MAX_VMS", "2"))
 SSH_KEY = Path(
-    os.environ.get(
-        "MICROVM_SSH_KEY",
-        str(Path.home() / ".ssh" / "id_ed25519"),
-    )
+    os.environ.get("MICROVM_SSH_KEY", str(Path.home() / ".ssh" / "id_ed25519"))
 )
 if not SSH_KEY.is_absolute():
     SSH_KEY = BASE / SSH_KEY
@@ -55,10 +67,25 @@ def die(message: str) -> "NoReturn":
     raise SystemExit(1)
 
 
+def lock() -> int:
+    RUN.mkdir(parents=True, exist_ok=True)
+    fd = os.open(LOCK_FILE, os.O_CREAT | os.O_RDWR, 0o644)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    return fd
+
+
+def unlock(fd: int) -> None:
+    try:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
 def read_state() -> dict:
     try:
         with open(STATE, encoding="utf-8") as handle:
-            return json.load(handle)
+            data = json.load(handle)
+        return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
 
@@ -71,9 +98,9 @@ def write_state(data: dict) -> None:
     os.replace(tmp, STATE)
 
 
-def running_pid() -> int | None:
+def running_pid(slot: int) -> int | None:
     try:
-        pid = int(PIDFILE.read_text(encoding="utf-8").strip())
+        pid = int((RUN / ("fc-%d.pid" % slot)).read_text(encoding="utf-8").strip())
     except (OSError, ValueError):
         return None
     if pid <= 0:
@@ -85,26 +112,43 @@ def running_pid() -> int | None:
     return pid
 
 
-def refresh_state() -> dict:
-    pid = running_pid()
+def slots_payload() -> dict:
     state = read_state()
-    if pid:
-        state.update({"running": True, "pid": pid, "ip": IP, "name": NAME})
-        return state
-    if state:
-        state.update({"running": False, "pid": 0})
-    return state
+    slots = state.get("slots") if isinstance(state.get("slots"), dict) else {}
+    out = {}
+    for slot in SLOTS:
+        entry = slots.get(str(slot))
+        if not isinstance(entry, dict):
+            continue
+        pid = running_pid(slot)
+        entry = dict(entry)
+        entry["pid"] = pid or 0
+        entry["running"] = bool(pid)
+        if pid:
+            entry.setdefault("ip", IPS[slot])
+        out[str(slot)] = entry
+    return out
 
 
-def require_files() -> None:
-    missing = [str(path) for path in (FC, KERNEL, IMAGE, SSH_KEY) if not path.exists()]
+def running_slots() -> dict[int, dict]:
+    return {int(slot): entry for slot, entry in slots_payload().items() if entry.get("running")}
+
+
+def free_slots() -> list[int]:
+    running = running_slots()
+    return [slot for slot in SLOTS if slot not in running]
+
+
+def require_files(os_name: str) -> None:
+    image = IMAGES[os_name]
+    missing = [str(path) for path in (FC, KERNEL, image, SSH_KEY) if not path.exists()]
     if missing:
         die(
             "fichiers manquants : %s\n"
-            "construis l'image : ROOT_SIZE=%dG DEVSKY_SSH_PUB=%s ./build.sh"
-            % (", ".join(missing), DISK_GB, str(SSH_KEY) + ".pub")
+            "construis l'image : ./build.sh (Alpine) ou ./build-debian.sh (Debian)"
+            % ", ".join(missing)
         )
-    size = IMAGE.stat().st_size
+    size = image.stat().st_size
     if size < DISK_GB * (1024**3) * 0.99:
         die(
             "image trop petite : %.0f Go < %d Go ; reconstruis avec ROOT_SIZE=%dG"
@@ -113,22 +157,24 @@ def require_files() -> None:
 
 
 def apply_nft() -> None:
-    """Isole le tap : l'hôte peut joindre l'invité (SSH), l'inverse non.
+    """Isole les tap : l'hôte peut joindre l'invité (SSH), l'inverse non.
 
-    Table dédiée, hook priorité -10, uniquement fc-tap1. Les connexions
-    établies (réponses SSH de l'invité) passent ; toute nouvelle connexion
-    invité -> hôte et tout forward sont coupés.
+    Le forward n'est volontairement pas filtré ici : up.sh installe le NAT
+    sortant pour les agents. Seule l'entrée invitée -> hôte est coupée.
     """
-    script = """\
-add table inet devsky_microvm
-add chain inet devsky_microvm input { type filter hook input priority -10; policy accept; }
-add rule inet devsky_microvm input iifname "fc-tap1" ct state established,related accept
-add rule inet devsky_microvm input iifname "fc-tap1" drop
-add chain inet devsky_microvm forward { type filter hook forward priority -10; policy accept; }
-add rule inet devsky_microvm forward iifname "fc-tap1" drop
-add rule inet devsky_microvm forward oifname "fc-tap1" drop
-"""
-    # Remplace la table atomiquement pour éviter les doublons de règles.
+    input_rules = []
+    for slot in SLOTS:
+        tap = TAPS[slot]
+        input_rules.append('add rule inet devsky_microvm input iifname "%s" ct state established,related accept' % tap)
+        input_rules.append('add rule inet devsky_microvm input iifname "%s" drop' % tap)
+    script = "\n".join(
+        [
+            "add table inet devsky_microvm",
+            "add chain inet devsky_microvm input { type filter hook input priority -10; policy accept; }",
+            *input_rules,
+            "",
+        ]
+    )
     subprocess.run(
         ["sudo", "-n", "nft", "delete", "table", "inet", "devsky_microvm"],
         capture_output=True,
@@ -146,58 +192,78 @@ add rule inet devsky_microvm forward oifname "fc-tap1" drop
 
 
 def cmd_start(args: argparse.Namespace) -> int:
-    if running_pid():
-        die("%s déjà en marche (pid %s)" % (NAME, running_pid()))
-    require_files()
-    apply_nft()
+    os_name = args.os
+    if os_name not in OSES:
+        die("OS invalide : %s" % os_name)
 
-    env = os.environ.copy()
-    env.update(
-        {
-            "VCPUS": str(VCPUS),
-            "MEM_MIB": str(MEM_MIB),
-            "MAX_VMS": "1",
-            "MICROVM_SSH_KEY": str(SSH_KEY),
+    fd = lock()
+    try:
+        running = running_slots()
+        slot = args.slot or (free_slots()[0] if free_slots() else None)
+        if slot is None:
+            die("limite de %d microVM en marche atteinte" % MAX_VMS)
+        if slot not in SLOTS:
+            die("slot invalide : %s (1|2)" % slot)
+        if slot in running:
+            die("slot %d déjà en marche (%s)" % (slot, running[slot].get("name", "?")))
+        if len(running) >= MAX_VMS:
+            die("limite de %d microVM en marche atteinte" % MAX_VMS)
+        require_files(os_name)
+        apply_nft()
+
+        env = os.environ.copy()
+        env.update(
+            {
+                "VCPUS": str(VCPUS),
+                "MEM_MIB": str(MEM_MIB),
+                "MAX_VMS": str(MAX_VMS),
+                "MICROVM_OS": os_name,
+                "MICROVM_SSH_KEY": str(SSH_KEY),
+            }
+        )
+        started = time.time()
+        proc = subprocess.run(
+            [str(BASE / "up.sh"), str(slot)],
+            cwd=str(BASE),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=180,
+            start_new_session=True,
+        )
+        if proc.returncode != 0:
+            die((proc.stderr or proc.stdout or "up.sh a échoué").strip()[-800:])
+        pid = running_pid(slot)
+        if not pid:
+            die("up.sh a rendu la main sans pid Firecracker")
+
+        state = read_state()
+        slots = state.get("slots") if isinstance(state.get("slots"), dict) else {}
+        slots[str(slot)] = {
+            "name": NAMES[slot][os_name],
+            "os": os_name,
+            "slot": slot,
+            "ip": IPS[slot],
+            "pid": pid,
+            "running": True,
+            "vcpus": VCPUS,
+            "mem_mib": MEM_MIB,
+            "disk_gb": DISK_GB,
+            "tap": TAPS[slot],
+            "ssh_key": str(SSH_KEY),
+            "started_at": int(started),
+            "boot_seconds": round(time.time() - started, 2),
         }
-    )
-    started = time.time()
+        write_state({"slots": slots})
+        print(json.dumps(slots[str(slot)], ensure_ascii=False))
+        return 0
+    finally:
+        unlock(fd)
+
+
+def stop_slot(slot: int) -> dict:
     proc = subprocess.run(
-        [str(BASE / "up.sh"), str(ID)],
-        cwd=str(BASE),
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=180,
-        start_new_session=True,
-    )
-    if proc.returncode != 0:
-        die((proc.stderr or proc.stdout or "up.sh a échoué").strip()[-800:])
-    pid = running_pid()
-    if not pid:
-        die("up.sh a rendu la main sans pid Firecracker")
-
-    data = {
-        "name": NAME,
-        "os": "alpine",
-        "ip": IP,
-        "pid": pid,
-        "running": True,
-        "vcpus": VCPUS,
-        "mem_mib": MEM_MIB,
-        "disk_gb": DISK_GB,
-        "tap": TAP,
-        "ssh_key": str(SSH_KEY),
-        "started_at": int(started),
-        "boot_seconds": round(time.time() - started, 2),
-    }
-    write_state(data)
-    print(json.dumps(data, ensure_ascii=False))
-    return 0
-
-
-def cmd_stop(args: argparse.Namespace) -> int:
-    proc = subprocess.run(
-        [str(BASE / "down.sh"), str(ID)],
+        [str(BASE / "down.sh"), str(slot)],
         cwd=str(BASE),
         capture_output=True,
         text=True,
@@ -205,53 +271,83 @@ def cmd_stop(args: argparse.Namespace) -> int:
     )
     if proc.returncode != 0:
         die((proc.stderr or proc.stdout or "down.sh a échoué").strip()[-800:])
+    state = read_state()
+    slots = state.get("slots") if isinstance(state.get("slots"), dict) else {}
+    entry = slots.pop(str(slot), {})
+    write_state({"slots": slots})
+    return {
+        "slot": slot,
+        "name": entry.get("name", NAMES[slot]["debian"]),
+        "os": entry.get("os", ""),
+        "running": False,
+        "ip": IPS[slot],
+    }
+
+
+def cmd_stop(args: argparse.Namespace) -> int:
+    fd = lock()
     try:
-        STATE.unlink()
-    except OSError:
-        pass
-    print(json.dumps({"name": NAME, "running": False, "ip": IP}))
-    return 0
+        if args.all:
+            stopped = [stop_slot(slot) for slot in SLOTS]
+            print(json.dumps({"stopped": stopped}, ensure_ascii=False))
+            return 0
+        slot = args.slot
+        if slot is None and args.name:
+            for candidate, names in NAMES.items():
+                if args.name in names.values():
+                    slot = candidate
+                    break
+        if slot is None:
+            die("précise --slot 1|2, --name warm-8/alpine-warm-8, ou --all")
+        if slot not in SLOTS:
+            die("slot invalide : %s (1|2)" % slot)
+        print(json.dumps(stop_slot(slot), ensure_ascii=False))
+        return 0
+    finally:
+        unlock(fd)
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    state = refresh_state()
-    if not state:
-        state = {
-            "name": NAME,
-            "os": "alpine",
-            "ip": IP,
-            "running": False,
-            "pid": 0,
-            "vcpus": VCPUS,
-            "mem_mib": MEM_MIB,
-            "disk_gb": DISK_GB,
-            "tap": TAP,
-        }
-    print(json.dumps(state, ensure_ascii=False))
+    slots = slots_payload()
+    print(
+        json.dumps(
+            {
+                "slots": slots,
+                "free_slots": free_slots(),
+                "running": len(running_slots()),
+                "max": MAX_VMS,
+                "vcpus": VCPUS,
+                "mem_mib": MEM_MIB,
+                "disk_gb": DISK_GB,
+            },
+            ensure_ascii=False,
+        )
+    )
     return 0
 
 
 def cmd_exec(args: argparse.Namespace) -> int:
-    if not running_pid():
-        die("%s n'est pas en marche" % NAME)
+    slots = running_slots()
+    slot = args.slot
+    if slot is None and args.name:
+        for candidate, names in NAMES.items():
+            if args.name in names.values():
+                slot = candidate
+                break
+    if slot not in slots:
+        die("slot %s n'est pas en marche" % slot)
     if not args.command:
         die("commande vide")
     command = " ".join(args.command)
     ssh = [
         "ssh",
-        "-o",
-        "BatchMode=yes",
-        "-o",
-        "StrictHostKeyChecking=no",
-        "-o",
-        "UserKnownHostsFile=/dev/null",
-        "-o",
-        "LogLevel=ERROR",
-        "-o",
-        "ConnectTimeout=5",
-        "-i",
-        str(SSH_KEY),
-        "devsky@%s" % IP,
+        "-o", "BatchMode=yes",
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "UserKnownHostsFile=/dev/null",
+        "-o", "LogLevel=ERROR",
+        "-o", "ConnectTimeout=5",
+        "-i", str(SSH_KEY),
+        "devsky@%s" % slots[slot].get("ip", IPS[slot]),
         command,
     ]
     proc = subprocess.run(ssh, capture_output=True, text=True, timeout=70)
@@ -261,13 +357,25 @@ def cmd_exec(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="microVM Devsky (30 vCPU / 15 Go)")
+    parser = argparse.ArgumentParser(description="microVM Devsky (2 slots, 30 vCPU / 15 Go)")
     sub = parser.add_subparsers(dest="action", required=True)
-    sub.add_parser("start")
-    sub.add_parser("stop")
+
+    start = sub.add_parser("start")
+    start.add_argument("--os", default="alpine", choices=OSES)
+    start.add_argument("--slot", type=int, choices=SLOTS)
+
+    stop = sub.add_parser("stop")
+    stop.add_argument("--slot", type=int, choices=SLOTS)
+    stop.add_argument("--name")
+    stop.add_argument("--all", action="store_true")
+
     sub.add_parser("status")
+
     exec_parser = sub.add_parser("exec")
+    exec_parser.add_argument("--slot", type=int, choices=SLOTS)
+    exec_parser.add_argument("--name")
     exec_parser.add_argument("command", nargs=argparse.REMAINDER)
+
     args = parser.parse_args()
 
     if args.action == "start":
