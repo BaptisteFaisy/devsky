@@ -21,7 +21,9 @@ stop_one() {
 case "${1:-all}" in
   all)
     for id in $(seq 0 250); do
-      [ -f "$RUN/fc-$id.pid" ] && stop_one "$id"
+      if [ -f "$RUN/fc-$id.pid" ]; then
+        stop_one "$id"
+      fi
     done
     ;;
   ''|*[!0-9]*)
