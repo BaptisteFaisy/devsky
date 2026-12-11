@@ -3,30 +3,29 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-const isActive = (pathname, page) => {
-  const href = page.slug ? `/fr/docs/${page.slug}` : '/fr/docs';
-  return pathname === href;
-};
+const hrefOf = (page) => (page.slug ? `/fr/docs/${page.slug}` : '/fr/docs');
 
-function Groups({ nav, pathname, onNavigate }) {
-  return nav.map((section) => (
-    <div className="docs-group" key={section.group}>
-      <p>{section.group}</p>
-      {section.items.map((page) => {
-        const href = page.slug ? `/fr/docs/${page.slug}` : '/fr/docs';
-        return (
-          <Link
-            key={href}
-            href={href}
-            className={`docs-navlink${isActive(pathname, page) ? ' on' : ''}`}
-            onClick={onNavigate}
-          >
-            {page.title}
-          </Link>
-        );
-      })}
-    </div>
-  ));
+function Groups({ nav, pathname }) {
+  return nav.map((section) => {
+    const active = section.items.some((page) => pathname === hrefOf(page));
+    return (
+      <details className="docs-group" key={section.group} open={active || undefined}>
+        <summary>{section.group}</summary>
+        {section.items.map((page) => {
+          const href = hrefOf(page);
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={`docs-navlink${pathname === href ? ' on' : ''}`}
+            >
+              {page.title}
+            </Link>
+          );
+        })}
+      </details>
+    );
+  });
 }
 
 export function SideNav({ nav }) {
@@ -43,7 +42,7 @@ export function MobileNav({ nav }) {
   return (
     <details className="docs-mobile-nav" key={pathname}>
       <summary>Sommaire de la documentation</summary>
-      <Groups nav={nav} pathname={pathname} onNavigate={() => {}} />
+      <Groups nav={nav} pathname={pathname} />
     </details>
   );
 }

@@ -49,7 +49,7 @@ command -v devsky`,
         t: 'table',
         head: ['Message ou symptôme', 'Cause probable', 'Solution'],
         rows: [
-          ['Crédit insuffisant', 'Solde inférieur à 0,01 $ (hors offre de lancement)', 'Déposer du crédit sur /fr/compte.'],
+          ['Crédit insuffisant', 'Solde inférieur à 0,01 $', 'Déposer du crédit sur /fr/compte.'],
           ['Aucune VM disponible', 'Pool saturé pour ce système', 'Réessayer, ou choisir l’autre système.'],
           ['Compte indisponible', 'API du pool injoignable', 'Réessayer dans un instant.'],
           ['Code de terminal invalide', 'Code expiré ou mal recopié', 'Relancer `devsky login`.'],
@@ -95,17 +95,12 @@ command -v devsky`,
       { t: 'h2', text: 'Combien coûte une VM ?' },
       {
         t: 'p',
-        text: "0,02 $ de l'heure, soit 0,01 $ par bloc de 30 minutes. Une journée continue coûte 0,48 $, un mois 14,40 $. Les comptes créés avant le 19 décembre 2026 ne sont pas débités (offre de lancement).",
-      },
-      { t: 'h2', text: 'Et l’offre de lancement ?' },
-      {
-        t: 'p',
-        text: "Les comptes créés avant le 19 décembre 2026 à 0 h (heure de Paris) ne paient rien : démarrages et blocs sont gratuits, sans dépôt. Le tarif de 0,02 $/h s'applique aux comptes créés après cette date.",
+        text: "0,02 $ de l'heure, soit 0,01 $ par bloc de 30 minutes. Une journée continue coûte 0,48 $, un mois 14,40 $.",
       },
       { t: 'h2', text: 'Y a-t-il un abonnement ?' },
       {
         t: 'p',
-        text: "Non. Hors offre de lancement, vous créditez le compte et le solde sert à payer les blocs. Aucune VM qui tourne, aucun débit.",
+        text: "Non. Vous créditez le compte et le solde sert à payer les blocs. Aucune VM qui tourne, aucun débit.",
       },
       { t: 'h2', text: 'Combien de temps peut vivre une VM ?' },
       {
@@ -115,7 +110,7 @@ command -v devsky`,
       { t: 'h2', text: 'Puis-je garder mes fichiers après un arrêt ?' },
       {
         t: 'p',
-        text: "Oui, avec une snapshot : `devsky snapshot` sauvegarde le disque avant d'éteindre la VM. Un simple `devsky stop` rend la machine ; le disque n'est pas garanti effacé avant sa réutilisation.",
+        text: "Oui, avec une snapshot : `devsky snapshot` sauvegarde le disque avant d'éteindre la VM. Un simple `devsky stop` rend la machine et le disque est supprimé.",
       },
       { t: 'h2', text: 'Ai-je root ?' },
       {

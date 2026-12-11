@@ -1,12 +1,12 @@
 # Devsky
 
-Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (SKY-8, 8 vCPU, 3 Go de RAM et 40 Go de disque à Paris, 0,02 $/h).
+Site de Devsky : le VPS le moins cher pour faire tourner des agents IA (30 vCPU, 15 Go de RAM et 200 Go de disque à Paris, 0,02 $/h).
 
 ## Ce que contient le projet
 
 - `public/landing.html` : la page du site, design « Silence » (haut de page, offre, comparatif, technique, contact).
-  Elle est générée à partir de la maquette validée avec `npm run landing`. Ne pas la modifier à la main.
-- `public/landing-en.html` : la même page en anglais, servie sur `/en`. Régénérée avec `node scripts/build-landing-en.mjs`.
+  La maquette source (`../devsky-epure.html`) n'est plus présente sur la machine ni dans le dépôt : `npm run landing` échoue avec un message explicite et ne touche pas au fichier. La page est donc maintenue directement.
+- `public/landing-en.html` : la même page en anglais, servie sur `/en`. Régénérée avec `node scripts/build-landing-en.mjs` à partir de `landing.html`.
   Toute retouche de `landing.html` doit être répercutée dans la génération anglaise (le script échoue si un texte source a changé).
 - `public/cloud.webp`, `public/cloud.png`, `public/favicon.png` : le nuage de verre, pré-rendu en 3D.
 - `app/api/contact` : le formulaire « Nous contacter » ; les messages partent par e-mail à l'équipe (Resend) et restent dans les journaux Vercel.
@@ -65,8 +65,11 @@ Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DAT
 
 ## CI et Mergify
 
-- `.github/workflows/ci.yml` : le job `Build` (Node 20, `npm ci`, `npm run build`) tourne sur le runner auto-hébergé `baptiste-MS-7D18` (labels `self-hosted`, `devsky`) pour les pushes et les PR du dépôt. Les PR venues de forks restent sur `ubuntu-latest` pour ne pas exécuter de code non fiable sur la machine.
-- Une PR part automatiquement en file de merge dès qu'elle porte le label `merge-queue` et que le check `Build` est vert (`.mergify.yml`).
+- `.github/workflows/ci.yml` : le job `Build` (Node 20, `npm ci`, `npm run build`) tourne sur `ubuntu-latest` pour les pushes et les PR. Il ne dépend plus du runner auto-hébergé : le check requis reste disponible même si `baptiste-MS-7D18` est hors ligne, et le code d'une PR ne s'exécute pas sur la machine qui détient les identifiants du dépôt. Le job `Main provenance` vérifie après merge que le commit de `main` est bien associé à une PR.
+- Une PR part en file de merge quand elle porte le label `merge-queue` et que `Build` est vert (`.mergify.yml`). Le check `Mergify Merge Protections` est requis par la protection de `main` : il échoue tant que la PR n'a pas le label et un `Build` vert, donc un merge manuel (bouton GitHub, `gh pr merge`, API) ne peut pas court-circuiter la file.
+- `main` est protégée, y compris pour les administrateurs : PR obligatoire, checks `Build` et `Mergify Merge Protections`, pas de force-push ni de suppression. La règle Mergify `Gate files unchanged` fait échouer `Mergify Merge Protections` si la PR touche un fichier du gate (`.github/`, `.mergify.yml`, `package.json`, `package-lock.json`, `next.config.mjs`, `vercel.json`, `scripts/assert-production-source.mjs`). `.github/CODEOWNERS` documente les propriétaires de ces fichiers.
+- La règle `Gate files unchanged` est lue depuis `main` : une PR ne peut pas la retirer pour elle-même. Pour modifier un fichier du gate, le propriétaire doit retirer temporairement la règle (ou le check requis `Mergify Merge Protections`), merger la PR, puis la remettre. Aucun agent ne doit le faire.
+- Ne jamais `git push` sur `main`, ne jamais `gh pr merge` ni `--admin`, et ne jamais lancer `vercel --prod` depuis un worktree : Vercel ne déploie que les commits de `main` après le merge.
 
 ## Lancer en local
 

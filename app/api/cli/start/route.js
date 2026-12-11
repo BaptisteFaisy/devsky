@@ -6,14 +6,28 @@ import {
   blockUsd,
   chargeVmStart,
   isFreeAccount,
+  markVmResumed,
   settleBilling,
   BLOCK_SECONDS,
+  MACHINE_KINDS,
 } from '../../../../lib/credit.js';
 import { bearerToken, verifyCliToken } from '../../../../lib/cli-auth.js';
-import { listVms, setVmPassword, startVm, stopVm, terminalUrl } from '../../../../lib/devsky.js';
+import { listVms, setVmPassword, startSandbox, startVm, stopVm, terminalUrl } from '../../../../lib/devsky.js';
+import {
+  MAX_SETUP_BYTES,
+  MAX_TOTAL_VAR_BYTES,
+  MAX_VARS_PER_VM,
+  applyEnvironmentToVm,
+  buildInjection,
+  defaultEnvironment,
+  loadEnvironmentState,
+  recordVmEnvironment,
+  resolveEnvironment,
+  validateVarKey,
+} from '../../../../lib/environments.js';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-/* Démarre une VM neuve du pool chaud. */
+/* Un démarrage à froid du pool prend 20–40 s (90 s max côté R630). */
 export const maxDuration = 60;
 
 /**
@@ -69,14 +83,55 @@ export async function POST(req) {
     await settleBilling(user.id);
 
     const body = await req.json().catch(() => ({}));
+    const kind = body.type === 'ci' ? 'ci' : 'vm';
+    const profile = MACHINE_KINDS[kind];
+
+    /* Environnement de démarrage : validation AVANT tout débit/démarrage
+       (un nom inconnu ne coûte rien, comme chez Boat). Le sandbox CI est
+       volontairement nu : il ignore les environnements du compte. */
+    const noEnv = kind === 'ci' ? false : Boolean(body.noEnv);
+    const perSandboxVars = {};
+    if (kind !== 'ci' && body.env && typeof body.env === 'object' && !Array.isArray(body.env)) {
+      const entries = Object.entries(body.env);
+      if (entries.length > MAX_VARS_PER_VM) {
+        return NextResponse.json({ error: `Maximum ${MAX_VARS_PER_VM} variables pour cette VM.` }, { status: 400 });
+      }
+      let total = 0;
+      for (const [k, v] of entries) {
+        let key;
+        try { key = validateVarKey(k); } catch (e) { return NextResponse.json({ error: e.message }, { status: 400 }); }
+        total += Buffer.byteLength(String(v ?? ''), 'utf8') + key.length;
+        perSandboxVars[key] = String(v ?? '');
+      }
+      if (total > MAX_TOTAL_VAR_BYTES) {
+        return NextResponse.json({ error: 'Variables de cette VM trop volumineuses (64 Ko maximum au total).' }, { status: 400 });
+      }
+    }
+    const perSandboxSetup = typeof body.setupScript === 'string' && body.setupScript ? body.setupScript.slice(0, MAX_SETUP_BYTES) : null;
+    let namedEnv = null;
+    if (kind !== 'ci' && body.environment !== undefined && body.environment !== null && body.environment !== '') {
+      namedEnv = await resolveEnvironment(user.id, body.environment);
+      if (!namedEnv) {
+        return NextResponse.json({ error: `Environnement inconnu : ${body.environment}. Aucune VM démarrée, aucun débit.` }, { status: 400 });
+      }
+    }
     let requested = ['debian', 'alpine'].includes(body.os)
       ? body.os
       : user.os === 'alpine'
         ? 'alpine'
         : 'debian';
+    /* Le sandbox CI utilise toujours l'image Debian du microVM. */
+    if (kind === 'ci') requested = 'debian';
     const osName = requested === 'alpine' ? 'Alpine' : 'Debian';
 
     const pool = await listVms();
+    /* Le sandbox CI réserve sa mémoire : il ne part que si le pool est vide. */
+    if (kind === 'ci' && Number(pool.active || 0) > 0) {
+      return NextResponse.json(
+        { error: "Le sandbox CI n'est disponible que lorsqu'aucune VM ne tourne. Arrêtez votre VM d'abord." },
+        { status: 409 },
+      );
+    }
     const cost = blockUsd();
     /* Compte créé avant la fin de l'offre : pas de vérification de solde ni de débit. */
     const free = await isFreeAccount(user.id);
@@ -92,23 +147,68 @@ export async function POST(req) {
       );
     }
 
+    let resumed = null;
     let started = null;
     let lastError = null;
-    const candidates = (pool.vms || [])
-      .filter((vm) => vm.state === 'paused' && !vm.lease && !vm.saved && vm.os === requested)
-      .slice(0, 2);
-    if (candidates.length === 0) {
-      return NextResponse.json(
-        { error: lastError?.message || `Aucune VM ${osName} prête pour le moment. Réessaie dans un instant.` },
-        { status: 503 },
+    /* Une session sauvegardée ne concerne que les VM, jamais le sandbox CI. */
+    if (kind !== 'ci') {
+      const { rows: savedRows } = await query(
+        `SELECT name, os, environment_id, environment_version, no_env FROM vms
+          WHERE user_id = $1 AND status = 'saved'
+          ORDER BY created_at DESC
+          LIMIT 5`,
+        [user.id],
       );
+      for (const row of savedRows) {
+        const savedOs = ['debian', 'alpine'].includes(row.os) ? row.os : requested;
+        try {
+          started = await startVm(row.name, savedOs, user.email);
+          resumed = row;
+          requested = savedOs;
+          break;
+        } catch (e) {
+          lastError = e;
+        }
+      }
     }
-    for (const candidate of candidates) {
+
+    /* Le sandbox CI est un démarrage dédié, sans pool de VMs. */
+    if (!started && kind === 'ci') {
       try {
-        started = await startVm(candidate.name, requested, String(user.id));
-        break;
+        started = await startSandbox(user.email);
       } catch (e) {
         lastError = e;
+      }
+    }
+
+    if (!started && kind !== 'ci') {
+      /* Pool en cold start : les slots sont éteints, pas en pause. Le R630
+         les démarre à la demande ; on préfère quand même une VM en pause. */
+      const candidates = (pool.vms || [])
+        .filter((vm) => !String(vm.name || '').startsWith('sandbox-'))
+        .filter(
+          (vm) =>
+            (vm.state === 'paused' || vm.state === 'shutoff') &&
+            !vm.lease &&
+            !vm.saved &&
+            !vm.resetting &&
+            vm.os === requested,
+        )
+        .sort((a, b) => Number(b.state === 'paused') - Number(a.state === 'paused'))
+        .slice(0, 2);
+      if (candidates.length === 0) {
+        return NextResponse.json(
+          { error: lastError?.message || `Aucune VM ${osName} prête pour le moment. Réessaie dans un instant.` },
+          { status: 503 },
+        );
+      }
+      for (const candidate of candidates) {
+        try {
+          started = await startVm(candidate.name, requested, user.email);
+          break;
+        } catch (e) {
+          lastError = e;
+        }
       }
     }
     if (!started) {
@@ -126,9 +226,13 @@ export async function POST(req) {
       usd: cost,
       billedUntil: new Date(Date.now() + BLOCK_SECONDS * 1000),
       os: requested,
+      kind,
     });
     if (!charged.ok) {
-      await stopVm(started.started).catch((e) => console.error('[cli:start:rollback]', e.message));
+      await stopVm(
+        started.started,
+        resumed ? { keep: true, account: user.email } : {},
+      ).catch((e) => console.error('[cli:start:rollback]', e.message));
       return NextResponse.json(
         {
           error: `Solde insuffisant : ${(charged.balanceUsd || 0).toFixed(2)} $, un démarrage coûte ${cost.toFixed(2)} $.`,
@@ -139,20 +243,80 @@ export async function POST(req) {
       );
     }
 
-    const password = user.viaCli ? '' : await setVmPassword(started.started);
+    if (resumed) await markVmResumed(user.id, resumed.name);
+    /* Le sandbox CI est joint par SSH/terminal : pas de mot de passe à injecter. */
+    const password = user.viaCli || kind === 'ci' ? '' : await setVmPassword(started.started);
+
+    /* Application de l’environnement épinglé (ou choisi) à la VM démarrée.
+       Un échec d’application/setup ne supprime pas la VM : il est signalé. */
+    let envInfo = { environment: null, environmentVersion: null, noEnv, setupStatus: null, applied: false, warning: '' };
+    if (kind !== 'ci') try {
+      let envRow = namedEnv;
+      let envVersion = null;
+      if (!envRow && resumed?.environment_id) {
+        /* Épinglé : on garde l’environnement même s’il a été supprimé depuis
+           (suppression douce — les VMs épinglées continuent). */
+        const { rows: pinned } = await query('SELECT id, name FROM environments WHERE id = $1', [resumed.environment_id]);
+        envRow = pinned[0] || null;
+        envVersion = resumed.environment_version || null;
+        if (resumed.no_env && !noEnv) envInfo.noEnv = true;
+      }
+      if (!envRow && !noEnv) envRow = await defaultEnvironment(user.id);
+      if (envRow) {
+        const state = await loadEnvironmentState(envRow.id, envVersion);
+        if (state) {
+          const injection = await buildInjection(user.id, state, { noEnv: envInfo.noEnv, perSandboxVars });
+          const result = await applyEnvironmentToVm(started.started, injection, {
+            runSetup: true,
+            perSandboxSetup: resumed ? null : perSandboxSetup,
+            withholdCredentials: envInfo.noEnv || injection.effective.safeForThirdParties,
+          });
+          const hasSetup = injection.repos.some((r) => r.setupScript) || (!resumed && perSandboxSetup);
+          const anyAsync = injection.repos.some((r) => r.setupScript && !r.setupBlocking) || (!resumed && perSandboxSetup);
+          const setupStatus = !result.ok || result.errors > 0 ? 'failed' : anyAsync ? 'running' : hasSetup ? 'done' : null;
+          await recordVmEnvironment(user.id, started.started, {
+            environmentId: envRow.id,
+            environmentName: envRow.name,
+            environmentVersion: state.version,
+            noEnv: envInfo.noEnv,
+            setupStatus,
+            setupError: setupStatus === 'failed' ? (result.error || `${result.errors || 0} erreur(s) d’application`) : null,
+            setupScript: resumed ? null : perSandboxSetup,
+          });
+          envInfo = {
+            environment: envRow.name,
+            environmentVersion: state.version,
+            noEnv: envInfo.noEnv,
+            setupStatus,
+            applied: result.ok,
+            warning: result.warning || (result.ok ? '' : `Application de l’environnement incomplète : ${result.error || 'voir les logs serveur'}`),
+          };
+        }
+      } else if (noEnv) {
+        await recordVmEnvironment(user.id, started.started, { noEnv: true });
+      }
+    } catch (e) {
+      console.error('[cli:start:env]', e.message);
+      envInfo.warning = `Environnement non appliqué : ${e.message}`;
+    }
 
     console.log('[cli:start]', {
       user: user.email,
       vm: started.started,
+      kind,
       os: requested,
+      resumed: Boolean(resumed),
       cost,
       free: charged.free,
       balance: charged.balanceUsd,
-      restored: Boolean(resumed),
     });
     return NextResponse.json({
       ok: true,
       name: started.started,
+      kind,
+      vcpus: profile.vcpus,
+      ram_mb: profile.ramMb,
+      disk_gb: profile.diskGb,
       os: requested,
       ip: started.ip,
       next_charge_in: Number(started.next_charge_in || BLOCK_SECONDS),
@@ -163,7 +327,14 @@ export async function POST(req) {
       balance_usd: charged.balanceUsd,
       ssh: started.ssh,
       password,
+      resumed: Boolean(resumed),
       terminal: terminalUrl(started.started),
+      environment: envInfo.environment,
+      environment_version: envInfo.environmentVersion,
+      no_env: envInfo.noEnv,
+      setup_status: envInfo.setupStatus,
+      environment_applied: envInfo.applied,
+      ...(envInfo.warning ? { environment_warning: envInfo.warning } : {}),
     });
   } catch (e) {
     console.error('[cli:start]', e.message);

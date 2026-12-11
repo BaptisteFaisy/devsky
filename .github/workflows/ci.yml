@@ -1,15 +1,16 @@
 name: CI
 
-# No-regression gate for devsky-eta.vercel.app: every push to main and
-# every pull request targeting main must produce a clean Next.js
-# production build before it can ship. Updates go through GitHub
-# (branch -> PR -> CI -> merge), never through a direct deploy of a
-# dirty working tree to Vercel.
+# Required gate for devsky-eta.vercel.app: every pull request targeting main
+# must produce a clean Next.js production build before it can ship. Updates go
+# through GitHub (branch -> PR -> Build -> Mergify), never through a direct
+# push or a direct deploy of a dirty working tree to Vercel.
 #
-# The build runs on the self-hosted runner (baptiste-MS-7D18, labels
-# self-hosted/devsky) for pushes and same-repository pull requests. PRs
-# from forks stay on GitHub-hosted runners: this repository is public, so
-# untrusted fork code must never execute on the self-hosted machine.
+# The build runs on GitHub-hosted runners, not on the self-hosted machine:
+#   - the required check is available even when baptiste-MS-7D18 is offline;
+#   - pull-request code never runs on the machine that holds the repository
+#     credentials.
+# The self-hosted runner is intentionally not used by this workflow.
+
 on:
   push:
     branches: [main]
@@ -19,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -27,8 +29,8 @@ concurrency:
 jobs:
   build:
     name: Build
-    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'ubuntu-latest' || fromJSON('["self-hosted","devsky"]') }}
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,3 +46,21 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+  provenance:
+    name: Main provenance
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that the commit came from a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq 'length')
+          if [ "$count" -eq 0 ]; then
+            echo "::error::Push direct sur main : le commit ${{ github.sha }} n'est associé à aucune pull request."
+            echo "::error::main doit uniquement recevoir des merges de PR validées par Mergify."
+            exit 1
+          fi
+          echo "Commit associé à $count pull request(s) : provenance OK."

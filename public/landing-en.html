@@ -102,7 +102,7 @@ h1,h2,h3{margin:0;font-weight:500;text-wrap:balance}p{margin:0}button,input,text
 .cmp td small{display:block;color:var(--dim);font-size:12px;font-weight:400}
 .tblw{overflow-x:auto}
 .fn{font-size:12px;color:var(--dim);margin-top:18px;line-height:1.6;max-width:70ch}
-.tech{display:grid;grid-template-columns:1fr;gap:28px}
+.tech{display:grid;grid-template-columns:1fr;gap:28px;margin-top:22px}.tech[hidden]{display:none}
 .tech h3{font-size:17px;font-weight:500;letter-spacing:-.02em}
 .tech p{color:var(--muted);font-size:14.5px;margin-top:8px;line-height:1.55}
 .tech code{display:block;margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--soft);padding:9px 11px;border-radius:10px;overflow-x:auto;white-space:nowrap}
@@ -269,15 +269,27 @@ var GH='<svg viewBox="0 0 24 24"><path d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 
 var DC='<svg viewBox="0 0 24 24"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.4 2.8a13.7 13.7 0 0 0-.63 1.3 18.4 18.4 0 0 0-5.53 0 13.6 13.6 0 0 0-.64-1.3 19.7 19.7 0 0 0-4.93 1.57C.55 9.08-.3 13.67.12 18.2a19.9 19.9 0 0 0 6.04 3.05c.49-.66.92-1.37 1.3-2.1a12.9 12.9 0 0 1-2.04-.98l.5-.39a14.2 14.2 0 0 0 12.16 0l.5.39c-.65.39-1.33.71-2.05.98.38.74.81 1.44 1.3 2.1a19.8 19.8 0 0 0 6.05-3.05c.5-5.25-.85-9.8-3.56-13.83zM8.02 15.4c-1.18 0-2.16-1.09-2.16-2.42s.95-2.43 2.16-2.43c1.2 0 2.18 1.1 2.16 2.43 0 1.33-.95 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.09-2.15-2.42s.95-2.43 2.15-2.43c1.21 0 2.18 1.1 2.16 2.43 0 1.33-.95 2.42-2.16 2.42z"/></svg>';
 var REST=
  '<section class="s" data-sec="prix"><div class="s-l">01<b>The plan</b></div><div><h2>One machine. One price.</h2><div class="big">$0.02<small>/ hour</small></div>'+
- '<ul class="facts"><li><span>vCPU</span><b>8 · 2.3 → 3.6 GHz</b></li><li><span>Memory</span><b>3 GB DDR4</b></li><li><span>Disk</span><b>40 GB SSD</b></li><li><span>Network</span><b>Paris · 9 ms</b></li><li><span>Preinstalled</span><b>git, Codex, Claude Code, OpenCode, Pi</b></li><li><span>Interface</span><b>None · terminal and SSH</b></li></ul>'+
- '<div class="row" style="margin-top:34px"><button class="pill go lg" data-start type="button"><span class="ic">GO</span>Start with $0.02</button><span class="from">From <b>$0.02</b>, for one hour.</span></div></div></section>'+
+ '<ul class="facts"><li><span>vCPU</span><b>30 · 2.3 → 3.6 GHz</b></li><li><span>Memory</span><b>15 GB DDR4</b></li><li><span>Disk</span><b>200 GB SSD</b></li><li><span>Network</span><b>Paris · 9 ms</b></li><li><span>Preinstalled</span><b>git, Codex, Claude Code, OpenCode, Pi</b></li><li><span>Interface</span><b>None · terminal and SSH</b></li></ul>'+
+ '<div class="row" style="margin-top:34px"><button class="pill go lg" data-start type="button"><span class="ic">GO</span>Start with $0.02</button><span class="from">From <b>$0.02</b>, for one hour.</span></div>'+
+ '<div style="margin-top:54px;padding-top:38px;border-top:1px solid var(--line)">'+
+ '<div class="s-l" style="margin-bottom:8px">CI runner</div>'+
+ '<h3 style="font-size:clamp(22px,2.4vw,30px);letter-spacing:-.03em;margin-bottom:18px">A 4-vCPU CI runner, at $0.01 an hour.</h3>'+
+ '<div class="big" style="font-size:clamp(48px,6vw,76px)">$0.01<small>/ hour</small></div>'+
+ '<ul class="facts"><li><span>vCPU</span><b>4 physical cores</b></li><li><span>Job CI</span><b>218.9 s · runnersbench v6</b></li><li><span>Cost per job</span><b>$0.00061</b></li><li><span>$/job rank</span><b>1st at this price</b></li></ul>'+
+ '<div class="row" style="margin-top:26px"><a class="pill" href="#contact" data-to="contact" style="text-decoration:none"><span class="ic">GO</span>Contact us</a><span class="from">Measured on the R630, four physical cores.</span></div>'+
+ '</div></div></section>'+
  '<section class="s" data-sec="comparatif"><div class="s-l">02<b>Comparison</b></div><div><h2>More agents for less.</h2>'+
  '<div class="row"><div class="seg" role="group" aria-label="Agent" data-ag><button type="button" data-a="cc" aria-pressed="true">Claude Code · 300 MB</button><button type="button" data-a="zc" aria-pressed="false">ZeroClaw · 5 MB</button></div>'+
  '<div class="seg" role="group" aria-label="vCPU per agent" data-cpu><button type="button" data-c=".5" aria-pressed="true">0.5 vCPU</button></div></div>'+
  '<div class="tblw"><table class="cmp"><thead><tr><th>Provider</th><th>Price / hour</th><th>Agents / machine</th><th>Per agent / month</th></tr></thead><tbody data-rows></tbody></table></div>'+
  '</div></section>'+
- '<section class="s" data-sec="technique"><div class="s-l">03<b>Tech</b></div><div><h2>One VM per agent. Nothing else to manage.</h2><div class="tech">'+
- '<div><h3>Essential commands</h3><code>curl -fsSL https://r630-debian.tail3a8bdf.ts.net:8443/devsky/install | sh</code><code>devsky login</code><code>devsky start</code><code>devsky terminal 1</code><code>devsky stop</code></div></div></div></section>'+
+ '<section class="s" data-sec="technique"><div class="s-l">03<b>Tech</b></div><div><h2>One VM per agent. Nothing else to manage.</h2>'+
+ '<div class="seg" role="group" aria-label="System" data-os><button type="button" data-o="unix" aria-pressed="true">Linux · macOS</button><button type="button" data-o="win" aria-pressed="false">Windows</button></div>'+
+ '<div class="tech" data-pane="unix">'+
+ '<div><h3>Essential commands</h3><code>curl -fsSL https://r630-debian.tail3a8bdf.ts.net:8443/devsky/install | sh</code><code>devsky login</code><code>devsky start</code><code>devsky terminal 1</code><code>devsky stop</code></div></div>'+
+ '<div class="tech" data-pane="win" hidden>'+
+ '<div><h3>Windows (WSL 2)</h3><p>The CLI is a POSIX script: on Windows it runs inside WSL 2. Run the first command to install Ubuntu, open its terminal, then run the rest.</p><code>wsl --install</code><code>curl -fsSL https://r630-debian.tail3a8bdf.ts.net:8443/devsky/install | sh</code><code>devsky login</code><code>devsky start</code><code>devsky terminal 1</code><code>devsky stop</code></div></div>'+
+ '</div></section>'+
  '<section class="s" data-sec="contact"><div class="s-l">04<b>Contact</b></div><div><h2>A question? Write to us.</h2><form class="cform" data-contact novalidate>'+
  '<input type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"><input class="field" type="email" autocomplete="email" placeholder="Your email" aria-label="Your email"><textarea class="field" placeholder="Your message" aria-label="Your message"></textarea>'+
  '<div><button class="pill go" type="submit"><span class="ic">GO</span>Send</button></div><span class="ok" hidden></span></form></div></section>'+
@@ -298,12 +310,13 @@ function paintVM(){document.querySelectorAll('.vm-n').forEach(function(e){e.text
 (function next(){setTimeout(function(){vms=Math.max(80,vms+rnd(-18,22));paintVM();next()},rnd(4,20)*60000)})();paintVM();
 
 /* comparison */
-var P=[["Devsky",.02,8,3072,1],["boat",.036,4,8192],["exe.dev",.21,4,8192],["Novita",.233,4,8192],["Freestyle",.264,4,8192]],MEM={cc:300,zc:5},st={ag:'cc',cpu:.5};
+var P=[["Devsky",.02,30,15360,1],["boat",.036,4,8192],["exe.dev",.21,4,8192],["Novita",.233,4,8192],["Freestyle",.264,4,8192]],MEM={cc:300,zc:5},st={ag:'cc',cpu:.5};
 function num(v,d){return new Intl.NumberFormat('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v)}
 function usd(v){return '$'+num(v,v<1?3:2)}
 function table(){var R=P.map(function(p){var per=Math.min(Math.floor(p[3]/MEM[st.ag]),Math.floor(p[2]/st.cpu+1e-9));return {p:p,per:per,c:per?p[1]*730/per:Infinity}}).sort(function(a,b){return a.c-b.c});
-  var html=R.map(function(r){return '<tr'+(r.p[4]?' class="me"':'')+'><td>'+r.p[0]+'<small>'+(r.p[4]?'8 vCPU · 3 GB':'4 vCPU · 8 GB')+'</small></td><td>$'+num(r.p[1],3)+'</td><td>'+num(r.per,0)+'</td><td>'+usd(r.c)+'</td></tr>'}).join('');
+  var html=R.map(function(r){return '<tr'+(r.p[4]?' class="me"':'')+'><td>'+r.p[0]+'<small>'+(r.p[4]?'30 vCPU · 15 GB':'4 vCPU · 8 GB')+'</small></td><td>$'+num(r.p[1],3)+'</td><td>'+num(r.per,0)+'</td><td>'+usd(r.c)+'</td></tr>'}).join('');
   document.querySelectorAll('[data-rows]').forEach(function(t){t.innerHTML=html})}
+document.addEventListener('click',function(e){var o=e.target.closest('[data-o]');if(!o)return;document.querySelectorAll('[data-pane]').forEach(function(p){p.hidden=p.dataset.pane!==o.dataset.o});document.querySelectorAll('[data-os] button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.o===o.dataset.o)})});
 document.addEventListener('click',function(e){var a=e.target.closest('[data-ag] button'),c=e.target.closest('[data-cpu] button');
   if(a){st.ag=a.dataset.a;document.querySelectorAll('[data-ag] button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.a===st.ag)});table()}
   if(c){st.cpu=+c.dataset.c;document.querySelectorAll('[data-cpu] button').forEach(function(x){x.setAttribute('aria-pressed',+x.dataset.c===st.cpu)});table()}});

@@ -23,6 +23,24 @@ const nextConfig = {
       afterFiles: [
         { source: '/en', destination: '/landing-en.html' },
         { source: '/fr', destination: '/landing.html' },
+        { source: '/get-started', destination: '/get-started.html' },
+        { source: '/quickstart', destination: '/get-started.html' },
+        { source: '/fr/get-started', destination: '/get-started-fr.html' },
+        { source: '/fr/quickstart', destination: '/get-started-fr.html' },
+        { source: '/run-agents', destination: '/run-agents.html' },
+        { source: '/fr/run-agents', destination: '/run-agents-fr.html' },
+        { source: '/long-running-tasks', destination: '/long-running-tasks.html' },
+        { source: '/long-running-tasks/overview', destination: '/long-running-tasks.html' },
+        { source: '/long-running-tasks/auto-stop', destination: '/long-running-tasks.html' },
+        { source: '/long-running-tasks/always-on-services', destination: '/long-running-tasks.html' },
+        { source: '/long-running-tasks/background-commands', destination: '/long-running-tasks.html' },
+        { source: '/long-running-tasks/command-history', destination: '/long-running-tasks.html' },
+        { source: '/fr/long-running-tasks', destination: '/fr/docs/long-running-tasks' },
+        { source: '/fr/long-running-tasks/overview', destination: '/fr/docs/long-running-tasks' },
+        { source: '/fr/long-running-tasks/auto-stop', destination: '/fr/docs/long-running-tasks/auto-stop' },
+        { source: '/fr/long-running-tasks/always-on-services', destination: '/fr/docs/long-running-tasks/always-on-services' },
+        { source: '/fr/long-running-tasks/background-commands', destination: '/fr/docs/long-running-tasks/background-commands' },
+        { source: '/fr/long-running-tasks/command-history', destination: '/fr/docs/long-running-tasks/command-history' },
       ],
     };
   },
@@ -31,6 +49,11 @@ const nextConfig = {
     return [
       { source: '/landing.html', headers: noCache },
       { source: '/landing-en.html', headers: noCache },
+      { source: '/get-started.html', headers: noCache },
+      { source: '/get-started-fr.html', headers: noCache },
+      { source: '/run-agents.html', headers: noCache },
+      { source: '/run-agents-fr.html', headers: noCache },
+      { source: '/long-running-tasks.html', headers: noCache },
     ];
   },
 };
