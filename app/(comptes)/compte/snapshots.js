@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 const T = {
   fr: {
     title: 'Vos snapshots',
-    intro: 'Vos sessions sauvegardées. Démarrez-en une pour lancer une VM avec exactement cet état.',
     empty: 'Aucune snapshot pour le moment. Cochez « Conserver les données (snapshot) » avant d’arrêter une VM.',
     start: 'Démarrer',
     starting: 'Démarrage…',
@@ -21,7 +20,6 @@ const T = {
   },
   en: {
     title: 'Your snapshots',
-    intro: 'Your saved sessions. Start one to launch a VM with exactly that state.',
     empty: 'No snapshot yet. Tick “Keep session data (snapshot)” before stopping a VM.',
     start: 'Start',
     starting: 'Starting…',
@@ -143,7 +141,6 @@ export default function Snapshots({ lang = 'fr' }) {
         <h2>{t.title}</h2>
         {items.length > 0 && <span className="hint">{items.length}</span>}
       </div>
-      <p className="small">{t.intro}</p>
 
       {loaded && items.length === 0 && <p className="empty">{t.empty}</p>}
 
