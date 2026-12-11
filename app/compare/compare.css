@@ -8,6 +8,7 @@
   --acc: #2f6bff;
   --f: "Inter Tight", system-ui, sans-serif;
   --word: "Fredoka", system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -30,7 +31,7 @@
 
 .cmp-nav {
   width: 100%;
-  max-width: 980px;
+  max-width: 1180px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -63,7 +64,7 @@
 
 .cmp-main {
   width: 100%;
-  max-width: 980px;
+  max-width: 1180px;
   flex: 1;
   padding: 18px 0 64px;
 }
@@ -78,92 +79,218 @@
 
 .cmp-main h1 {
   margin: 0;
-  font-size: clamp(32px, 4.6vw, 46px);
+  font-size: clamp(30px, 4.2vw, 44px);
   font-weight: 500;
   letter-spacing: -0.045em;
   line-height: 1.02;
 }
 
 .cmp-lede {
-  margin: 16px 0 0;
-  max-width: 620px;
+  margin: 16px 0 28px;
+  max-width: 660px;
   font-size: 16px;
   line-height: 1.6;
   color: var(--muted);
 }
 
-.cmp-block {
-  margin-top: 40px;
+/* Commandes du comparateur */
+.vps-controls {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) 200px;
+  gap: 12px 14px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--soft);
 }
-.cmp-block h2 {
+.vps-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.vps-search input,
+.vps-sort select {
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-family: var(--f);
+  box-shadow: inset 0 0 0 1px var(--line);
+  appearance: none;
+}
+.vps-sort {
+  position: relative;
+}
+.vps-sort select {
+  padding-right: 30px;
+  cursor: pointer;
+}
+.vps-sort::after {
+  content: "▾";
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.vps-search input:focus,
+.vps-sort select:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.vps-chips {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0 0 12px;
-  font-size: 18px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  flex-wrap: wrap;
+  gap: 6px;
 }
-.cmp-block h2 small {
+.cmp-page .vps-chips button {
+  border: 0;
+  cursor: pointer;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-family: var(--f);
   font-size: 12.5px;
-  font-weight: 400;
-  letter-spacing: 0;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background 0.15s, color 0.15s;
+}
+.cmp-page .vps-chips button:hover {
+  color: var(--ink);
+}
+.cmp-page .vps-chips button.on {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: none;
+}
+
+.vps-range {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  justify-self: end;
+}
+.vps-range b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.vps-range input {
+  width: 140px;
+  accent-color: var(--acc);
+}
+
+.vps-count {
+  margin: 14px 2px 8px;
+  font-size: 12.5px;
   color: var(--dim);
 }
 
-.cmp-wrap {
+/* Tableau */
+.vps-wrap {
   overflow-x: auto;
   border-radius: 18px;
   box-shadow: inset 0 0 0 1px var(--line);
+  background: #fff;
 }
-.cmp-table {
+.vps-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
-  min-width: 560px;
+  font-size: 13.5px;
+  min-width: 860px;
 }
-.cmp-table th {
+.vps-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   text-align: left;
+  padding: 12px 14px;
+  background: #fff;
+  font-size: 11.5px;
   font-weight: 500;
-  font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--dim);
-  padding: 14px 16px;
   border-bottom: 1px solid var(--line);
+  white-space: nowrap;
 }
-.cmp-table td {
-  padding: 14px 16px;
+.vps-table td {
+  padding: 12px 14px;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
   white-space: nowrap;
+  vertical-align: top;
 }
-.cmp-table tr:last-child td {
+.vps-table tbody tr:last-child td {
   border-bottom: 0;
 }
-.cmp-table td:first-child {
+.vps-table tbody tr:hover td {
+  background: var(--soft);
+}
+.vps-table td:nth-child(n + 2) {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.vps-table tr.mine td {
+  background: color-mix(in srgb, var(--acc) 6%, #fff);
+  color: var(--ink);
+}
+.vps-table tr.mine:hover td {
+  background: color-mix(in srgb, var(--acc) 10%, #fff);
+}
+.vps-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   color: var(--ink);
   font-weight: 500;
+  font-family: var(--f);
+  font-size: 14px;
 }
-.cmp-table tr.mine td {
-  background: color-mix(in srgb, var(--acc) 5%, #fff);
-  color: var(--ink);
-}
-.cmp-table tr.mine td:first-child::after {
-  content: "you";
-  margin-left: 8px;
-  padding: 2px 7px;
+.vps-name em {
+  font-style: normal;
+  padding: 2px 6px;
   border-radius: 999px;
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   background: var(--acc);
   color: #fff;
-  vertical-align: 2px;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.vps-plan,
+.vps-note {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--f);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.vps-note {
+  color: var(--dim);
+  white-space: normal;
+  max-width: 300px;
+}
+.vps-empty {
+  text-align: center;
+  padding: 30px 14px !important;
+  font-family: var(--f) !important;
+  color: var(--dim);
 }
 
 .cmp-note {
-  margin-top: 34px;
+  margin-top: 30px;
   padding: 18px 20px;
   border-radius: 18px;
   background: var(--soft);
@@ -211,7 +338,7 @@
 
 .cmp-foot {
   width: 100%;
-  max-width: 980px;
+  max-width: 1180px;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -227,4 +354,13 @@
 }
 .cmp-foot a:hover {
   color: var(--ink);
+}
+
+@media (max-width: 700px) {
+  .vps-controls {
+    grid-template-columns: 1fr;
+  }
+  .vps-range {
+    justify-self: start;
+  }
 }
