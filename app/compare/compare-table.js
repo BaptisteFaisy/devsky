@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { SCORES } from './data.js';
+import { Fragment, useMemo, useState } from 'react';
+import { PERF_CRITERIA, PERF_DETAIL, SCORES } from './data.js';
 
 const money = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 2,
@@ -56,6 +56,7 @@ export default function CompareTable({ rows }) {
   const [minRam, setMinRam] = useState(0);
   const [maxPrice, setMaxPrice] = useState(30);
   const [sort, setSort] = useState('overall');
+  const [open, setOpen] = useState(null);
 
   /* Toutes les lignes reçoivent leurs trois notes, et un rang par critère pour
      le tri « Best overall ». */
@@ -182,7 +183,8 @@ export default function CompareTable({ rows }) {
           </thead>
           <tbody>
             {visible.map((row) => (
-              <tr className={row.mine ? 'mine' : undefined} key={row.id}>
+              <Fragment key={row.id}>
+              <tr className={row.mine ? 'mine' : undefined}>
                 <td data-label="Provider">
                   <span className="vps-name">
                     {row.name}
@@ -203,9 +205,34 @@ export default function CompareTable({ rows }) {
                       {row[criterion.key]}
                       <i aria-hidden="true" style={{ width: `${row[criterion.key] * 5}px` }} />
                     </span>
+                    {criterion.key === 'perf' ? (
+                      <button
+                        type="button"
+                        className="vps-more"
+                        aria-expanded={open === row.id}
+                        onClick={() => setOpen(open === row.id ? null : row.id)}
+                      >
+                        {open === row.id ? 'hide' : '4 criteria'}
+                      </button>
+                    ) : null}
                   </td>
                 ))}
               </tr>
+              {open === row.id ? (
+                <tr className="vps-detail">
+                  <td colSpan={10}>
+                    <dl>
+                      {PERF_CRITERIA.map((criterion) => (
+                        <div key={criterion.key}>
+                          <dt>{criterion.label}</dt>
+                          <dd>{PERF_DETAIL[row.id]?.[criterion.key] || 'not published'}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </td>
+                </tr>
+              ) : null}
+              </Fragment>
             ))}
             {visible.length === 0 ? (
               <tr>

@@ -576,6 +576,92 @@ export const ROWS = [
      2  stockage réseau ou vCPU partagés en burst
      1  petite machine partagée
 */
+/* Les quatre sous-critères de la performance brute. La note CPU/NVMe les
+   résume ; le détail d'une offre dit ce que le fournisseur publie. */
+export const PERF_CRITERIA = [
+  {
+    key: 'single',
+    label: 'CPU single-core',
+    hint: 'Geekbench 6, one core. It decides how fast Node.js, Python and databases run: a recent AMD EPYC or Ryzen core (above 1,800) is about twice as fast as a 2016 Xeon core.',
+  },
+  {
+    key: 'disk',
+    label: 'Disk IOPS and MB/s',
+    hint: 'Measured with fio. Enterprise NVMe reaches 2,000 to 4,000 MB/s, a SATA SSD stays near 500 MB/s: this is what makes PostgreSQL and Docker builds fast.',
+  },
+  {
+    key: 'ram',
+    label: 'Dedicated RAM',
+    hint: 'RAM and memory bandwidth that are not oversold: the provider does not sell the same RAM to three customers at once.',
+  },
+  {
+    key: 'net',
+    label: 'Network speed and latency',
+    hint: 'Port speed (1 Gbps or 10 Gbps) and the round-trip time to the region.',
+  },
+];
+
+/* Ce que le fournisseur publie, critère par critère. La plupart ne publient ni
+   Geekbench ni fio : « not published » est alors la vraie réponse. */
+export const PERF_DETAIL = {
+  devsky: {
+    single: '2.3 to 3.6 GHz, recent Xeon',
+    disk: 'Local NVMe, 200 GB',
+    ram: 'Dedicated DDR4, 15 GB',
+    net: '1 Gbps, Paris, 9 ms',
+  },
+  hetzner: { disk: 'NVMe 20 GB', net: '20 TB included' },
+  ovh: { disk: 'NVMe 40 GB', net: 'Unlimited traffic' },
+  ionos: { disk: 'NVMe 60 GB' },
+  netcup: { disk: 'SSD 30 GB' },
+  transip: { disk: 'NVMe 100 GB' },
+  hostinger: { disk: 'NVMe 50 GB' },
+  webdock: { disk: 'NVMe 15 GB' },
+  upcloud: { disk: 'SSD 10 GB' },
+  contabo: { disk: 'SSD 100 GB', ram: 'Shared vCPU, RAM not guaranteed' },
+  racknerd: { disk: 'SSD 50 GB', net: '1 Gbps' },
+  buyvm: { disk: 'SSD 20 GB', net: 'Port speed not published' },
+  virmach: { disk: 'NVMe 15 GB' },
+  cloudcone: { disk: 'SSD 20 GB' },
+  interserver: { disk: 'SSD 40 GB' },
+  digitalocean: { disk: 'SSD 10 GB' },
+  linode: { disk: 'SSD 25 GB' },
+  vultr: { disk: 'SSD 10 GB' },
+  lightsail: { disk: 'SSD 20 GB', net: '1 TB included' },
+  hostgator: { disk: 'NVMe 50 GB' },
+  bluehost: { disk: 'NVMe 50 GB' },
+  scalahosting: { disk: 'NVMe 50 GB' },
+  ultahost: { disk: 'NVMe 30 GB' },
+  lightnode: { disk: 'NVMe 50 GB' },
+  cloudzy: { disk: 'NVMe 20 GB' },
+  koyeb: { disk: 'SSD 10 GB' },
+  gce: { disk: 'Network disk, billed apart' },
+  azure: { disk: 'Network disk, billed apart' },
+  oracle: { disk: 'Block volume, billed apart' },
+  alibaba: { disk: 'System disk, billed apart' },
+  tencent: { disk: 'System disk, billed apart' },
+  scaleway: { disk: 'Storage optional' },
+  gcore: { disk: 'Volume optional' },
+  exoscale: { disk: 'Local SSD 10 GB' },
+  fly: { disk: 'Volume optional', net: 'Anycast network' },
+  railway: { disk: 'Volume optional' },
+  render: { disk: 'Ephemeral disk' },
+  northflank: { disk: 'NVMe optional' },
+  cloudsigma: { disk: 'SSD 50 GB' },
+  kamatera: { disk: 'SSD 20 GB' },
+  monovm: { disk: 'SSD 15 GB' },
+  aruba: { disk: 'SSD 20 GB' },
+  a2: { disk: 'SSD 40 GB' },
+  inmotion: { disk: 'SSD 160 GB' },
+  dreamhost: { disk: 'SSD 75 GB' },
+  hostpapa: { disk: 'SSD 25 GB' },
+  hostwinds: { disk: 'SSD 30 GB' },
+  liquidweb: { disk: 'SSD 30 GB' },
+  time4vps: { disk: 'SSD 10 GB' },
+  greencloud: { disk: 'SSD 15 GB' },
+  namecheap: { disk: 'SSD 20 GB' },
+};
+
 export const SCORES = {
   devsky: { predict: 5, ease: 5, perf: 5 },
   digitalocean: { predict: 5, ease: 3, perf: 3 },

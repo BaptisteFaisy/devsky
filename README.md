@@ -46,6 +46,7 @@ Les pages HTML statiques (`public/landing.html`, `public/landing-en.html`) porte
 **2. Ordinateur, tablette, mobile.** Chaque page doit être lisible à 390 px, 768 px et 1440 px de large. Les points de rupture utilisés sont `1024px` (tablette) et `700px` (mobile). Une table large devient une liste de cartes sous 700 px (voir `app/compare/compare.css`, avec l'attribut `data-label` sur chaque cellule).
 
 **3. `/llms.txt`.** `public/llms.txt` liste les pages utiles aux modèles : l'ajouter quand une page nouvelle mérite d'y figurer.
+Le fichier est vérifié à chaque build : `scripts/check-llms-txt.mjs` (lancé par `npm run build`, aussi disponible avec `npm run llms`) échoue si un lien ne correspond à aucune page, aucune redirection et aucun fichier de `public/`. Il avertit aussi quand une page de `app/` n'est pas listée. Après un ajout de page, lancer `npm run llms`, ajouter la page au fichier, puis relancer.
 
 ## Variables d'environnement (Vercel → Project → Settings → Environment Variables)
 

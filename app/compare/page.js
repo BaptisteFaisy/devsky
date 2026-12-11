@@ -94,6 +94,19 @@ export default function Compare() {
             disk, the network and the image yourself. <b>CPU / NVMe</b> rates the hardware: 5 for 30
             vCPU with local NVMe, 3 for a SATA SSD, 2 for network storage or shared bursts.
           </p>
+          <p>
+            <b>Inside the CPU / NVMe score.</b> Four things decide it, and the “4 criteria” button on
+            each row shows what the provider publishes. <b>Single-core speed</b> (Geekbench 6) decides
+            how fast Node.js, Python and databases run: a recent EPYC or Ryzen core above 1,800 is
+            about twice a 2016 Xeon core. <b>Disk IOPS and MB/s</b> (measured with fio) separate
+            enterprise NVMe at 2,000 to 4,000 MB/s from a SATA SSD near 500 MB/s, which is what
+            makes PostgreSQL and Docker builds fast. <b>Dedicated RAM</b> means the provider does not
+            oversell the same memory to several customers, and memory bandwidth counts too.
+            <b>Network speed and latency</b> cover the port (1 Gbps or 10 Gbps) and the round trip to
+            the region. Most providers publish none of these numbers; the row then says
+            “not published”, and the score rests on the disk type, the vCPU count and the billing
+            model.
+          </p>
         </div>
 
         <div className="cmp-actions">
