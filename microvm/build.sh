@@ -9,7 +9,9 @@ ARCH=x86_64
 KERNEL_REL="firecracker-ci/20260722-38359b8055fc-0/x86_64"
 KERNEL_NAME="vmlinux-6.18.36"
 ALPINE_VERSION=3.22.2
-ROOT_SIZE=40G
+ROOT_SIZE="${ROOT_SIZE:-40G}"
+# Clé publique autorisée dans l'invité (celle de l'hôte qui pilote l'API).
+SSH_PUB="${DEVSKY_SSH_PUB:-build/id_ed25519.pub}"
 
 BUILD=build
 FC="$BUILD/firecracker/firecracker"
@@ -80,17 +82,36 @@ if [ ! -f "$IMAGE" ]; then
   trap - EXIT
 
   # adduser -D laisse le compte verrouillé (! dans /etc/shadow) et OpenSSH
-  # refuse alors même les clés. On pose un mot de passe aléatoire puis on
-  # désactive l'authentification par mot de passe.
+  # refuse alors même les clés. On pose un mot de passe aléatoire ; l'API
+  # remplace ensuite ce mot de passe à chaque bail (chpasswd) et laisse
+  # l'authentification par mot de passe active pour le client.
   DEVSKY_PASS=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-24)
   sudo "$CHROOT" "$ROOTFS" /bin/sh -c \
-    "adduser -D -s /bin/sh devsky >/dev/null && adduser devsky wheel >/dev/null && echo 'devsky:$DEVSKY_PASS' | chpasswd && sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config && printf '%%wheel ALL=(ALL) NOPASSWD:ALL\n' > /etc/sudoers.d/wheel"
+    "adduser -D -s /bin/sh devsky >/dev/null && adduser devsky wheel >/dev/null && echo 'devsky:$DEVSKY_PASS' | chpasswd && sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config && printf 'PermitRootLogin no\nAllowUsers devsky\n' > /etc/ssh/sshd_config.d/00-devsky-hardening.conf; printf '%%wheel ALL=(ALL) NOPASSWD:ALL\n' > /etc/sudoers.d/wheel"
 
-  sudo mkdir -p "$ROOTFS/home/devsky/.ssh" "$ROOTFS/root/.ssh"
-  printf '%s\n' "$(cat "$KEY.pub")" | sudo tee "$ROOTFS/home/devsky/.ssh/authorized_keys" >/dev/null
-  printf '%s\n' "$(cat "$KEY.pub")" | sudo tee "$ROOTFS/root/.ssh/authorized_keys" >/dev/null
-  sudo chmod 700 "$ROOTFS/home/devsky/.ssh" "$ROOTFS/root/.ssh"
-  sudo chmod 600 "$ROOTFS/home/devsky/.ssh/authorized_keys" "$ROOTFS/root/.ssh/authorized_keys"
+  # L'API applique le mot de passe du bail puis recharge sshd via
+  # `rc-service sshd reload`. L'image minimale n'a pas OpenRC : ce shim
+  # envoie HUP au seul processus écouteur, sans toucher aux sessions.
+  sudo tee "$ROOTFS/sbin/rc-service" >/dev/null <<'RCSERVICE'
+#!/bin/sh
+case "$1 $2" in
+  "sshd reload"|"sshd restart")
+    if [ -f /run/sshd.pid ]; then
+      kill -HUP "$(cat /run/sshd.pid)" 2>/dev/null || exit 1
+    fi
+    exit 0
+    ;;
+esac
+echo "rc-service: unsupported: $*" >&2
+exit 1
+RCSERVICE
+  sudo chmod 0755 "$ROOTFS/sbin/rc-service"
+
+  sudo mkdir -p "$ROOTFS/home/devsky/.ssh"
+  [ -f "$SSH_PUB" ] || die "clé publique absente : $SSH_PUB"
+  printf '%s\n' "$(cat "$SSH_PUB")" | sudo tee "$ROOTFS/home/devsky/.ssh/authorized_keys" >/dev/null
+  sudo chmod 700 "$ROOTFS/home/devsky/.ssh"
+  sudo chmod 600 "$ROOTFS/home/devsky/.ssh/authorized_keys"
 
   sudo tee "$ROOTFS/init" >/dev/null <<'INIT'
 #!/bin/sh

@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""Gestion d'un microVM Firecracker pour le backend Devsky.
+
+Une seule machine (alpine-warm-1), 30 vCPU / 15 Go / 200 Go, sur le tap
+172.16.1.0/24. Les scripts `up.sh`/`down.sh` font le travail ; ce programme
+ajoute l'isolation nft, l'état JSON et une commande `exec` pour l'API.
+
+    ./devsky-microvm start
+    ./devsky-microvm status
+    ./devsky-microvm exec 'uname -a'
+    ./devsky-microvm stop
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shlex
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent
+BUILD = BASE / "build"
+RUN = BASE / "run"
+IMAGE = BUILD / "rootfs.ext4"
+FC = BUILD / "firecracker" / "firecracker"
+KERNEL = BUILD / "vmlinux"
+STATE = RUN / "state.json"
+PIDFILE = RUN / "fc-1.pid"
+DISK = RUN / "rootfs-1.ext4"
+
+NAME = "alpine-warm-1"
+ID = 1
+IP = "172.16.1.2"
+TAP = "fc-tap1"
+
+VCPUS = int(os.environ.get("MICROVM_VCPUS", "30"))
+MEM_MIB = int(os.environ.get("MICROVM_MEM_MIB", "15360"))
+DISK_GB = int(os.environ.get("MICROVM_DISK_GB", "200"))
+SSH_KEY = Path(
+    os.environ.get(
+        "MICROVM_SSH_KEY",
+        str(Path.home() / ".ssh" / "id_ed25519"),
+    )
+)
+if not SSH_KEY.is_absolute():
+    SSH_KEY = BASE / SSH_KEY
+
+
+def die(message: str) -> "NoReturn":
+    print("devsky-microvm: %s" % message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def read_state() -> dict:
+    try:
+        with open(STATE, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return {}
+
+
+def write_state(data: dict) -> None:
+    RUN.mkdir(parents=True, exist_ok=True)
+    tmp = STATE.with_suffix(".tmp")
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=2)
+    os.replace(tmp, STATE)
+
+
+def running_pid() -> int | None:
+    try:
+        pid = int(PIDFILE.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return None
+    if pid <= 0:
+        return None
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return None
+    return pid
+
+
+def refresh_state() -> dict:
+    pid = running_pid()
+    state = read_state()
+    if pid:
+        state.update({"running": True, "pid": pid, "ip": IP, "name": NAME})
+        return state
+    if state:
+        state.update({"running": False, "pid": 0})
+    return state
+
+
+def require_files() -> None:
+    missing = [str(path) for path in (FC, KERNEL, IMAGE, SSH_KEY) if not path.exists()]
+    if missing:
+        die(
+            "fichiers manquants : %s\n"
+            "construis l'image : ROOT_SIZE=%dG DEVSKY_SSH_PUB=%s ./build.sh"
+            % (", ".join(missing), DISK_GB, str(SSH_KEY) + ".pub")
+        )
+    size = IMAGE.stat().st_size
+    if size < DISK_GB * (1024**3) * 0.99:
+        die(
+            "image trop petite : %.0f Go < %d Go ; reconstruis avec ROOT_SIZE=%dG"
+            % (size / 1024**3, DISK_GB, DISK_GB)
+        )
+
+
+def apply_nft() -> None:
+    """Isole le tap : l'hôte peut joindre l'invité (SSH), l'inverse non.
+
+    Table dédiée, hook priorité -10, uniquement fc-tap1. Les connexions
+    établies (réponses SSH de l'invité) passent ; toute nouvelle connexion
+    invité -> hôte et tout forward sont coupés.
+    """
+    script = """\
+add table inet devsky_microvm
+add chain inet devsky_microvm input { type filter hook input priority -10; policy accept; }
+add rule inet devsky_microvm input iifname "fc-tap1" ct state established,related accept
+add rule inet devsky_microvm input iifname "fc-tap1" drop
+add chain inet devsky_microvm forward { type filter hook forward priority -10; policy accept; }
+add rule inet devsky_microvm forward iifname "fc-tap1" drop
+add rule inet devsky_microvm forward oifname "fc-tap1" drop
+"""
+    # Remplace la table atomiquement pour éviter les doublons de règles.
+    subprocess.run(
+        ["sudo", "-n", "nft", "delete", "table", "inet", "devsky_microvm"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    proc = subprocess.run(
+        ["sudo", "-n", "nft", "-f", "-"],
+        input=script,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        die("nft a échoué : %s" % (proc.stderr.strip() or proc.stdout.strip()))
+
+
+def cmd_start(args: argparse.Namespace) -> int:
+    if running_pid():
+        die("%s déjà en marche (pid %s)" % (NAME, running_pid()))
+    require_files()
+    apply_nft()
+
+    env = os.environ.copy()
+    env.update(
+        {
+            "VCPUS": str(VCPUS),
+            "MEM_MIB": str(MEM_MIB),
+            "MAX_VMS": "1",
+            "MICROVM_SSH_KEY": str(SSH_KEY),
+        }
+    )
+    started = time.time()
+    proc = subprocess.run(
+        [str(BASE / "up.sh"), str(ID)],
+        cwd=str(BASE),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=180,
+        start_new_session=True,
+    )
+    if proc.returncode != 0:
+        die((proc.stderr or proc.stdout or "up.sh a échoué").strip()[-800:])
+    pid = running_pid()
+    if not pid:
+        die("up.sh a rendu la main sans pid Firecracker")
+
+    data = {
+        "name": NAME,
+        "os": "alpine",
+        "ip": IP,
+        "pid": pid,
+        "running": True,
+        "vcpus": VCPUS,
+        "mem_mib": MEM_MIB,
+        "disk_gb": DISK_GB,
+        "tap": TAP,
+        "ssh_key": str(SSH_KEY),
+        "started_at": int(started),
+        "boot_seconds": round(time.time() - started, 2),
+    }
+    write_state(data)
+    print(json.dumps(data, ensure_ascii=False))
+    return 0
+
+
+def cmd_stop(args: argparse.Namespace) -> int:
+    proc = subprocess.run(
+        [str(BASE / "down.sh"), str(ID)],
+        cwd=str(BASE),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if proc.returncode != 0:
+        die((proc.stderr or proc.stdout or "down.sh a échoué").strip()[-800:])
+    try:
+        STATE.unlink()
+    except OSError:
+        pass
+    print(json.dumps({"name": NAME, "running": False, "ip": IP}))
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    state = refresh_state()
+    if not state:
+        state = {
+            "name": NAME,
+            "os": "alpine",
+            "ip": IP,
+            "running": False,
+            "pid": 0,
+            "vcpus": VCPUS,
+            "mem_mib": MEM_MIB,
+            "disk_gb": DISK_GB,
+            "tap": TAP,
+        }
+    print(json.dumps(state, ensure_ascii=False))
+    return 0
+
+
+def cmd_exec(args: argparse.Namespace) -> int:
+    if not running_pid():
+        die("%s n'est pas en marche" % NAME)
+    if not args.command:
+        die("commande vide")
+    command = " ".join(args.command)
+    ssh = [
+        "ssh",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "StrictHostKeyChecking=no",
+        "-o",
+        "UserKnownHostsFile=/dev/null",
+        "-o",
+        "LogLevel=ERROR",
+        "-o",
+        "ConnectTimeout=5",
+        "-i",
+        str(SSH_KEY),
+        "devsky@%s" % IP,
+        command,
+    ]
+    proc = subprocess.run(ssh, capture_output=True, text=True, timeout=70)
+    sys.stdout.write(proc.stdout)
+    sys.stderr.write(proc.stderr)
+    return proc.returncode
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="microVM Devsky (30 vCPU / 15 Go)")
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("start")
+    sub.add_parser("stop")
+    sub.add_parser("status")
+    exec_parser = sub.add_parser("exec")
+    exec_parser.add_argument("command", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+
+    if args.action == "start":
+        return cmd_start(args)
+    if args.action == "stop":
+        return cmd_stop(args)
+    if args.action == "status":
+        return cmd_status(args)
+    if args.action == "exec":
+        return cmd_exec(args)
+    parser.error("action inconnue")
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
