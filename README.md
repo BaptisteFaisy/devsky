@@ -48,6 +48,15 @@ Les pages HTML statiques (`public/landing.html`, `public/landing-en.html`) porte
 **3. `/llms.txt`.** `public/llms.txt` liste les pages utiles aux modèles : l'ajouter quand une page nouvelle mérite d'y figurer.
 Le fichier est vérifié à chaque build : `scripts/check-llms-txt.mjs` (lancé par `npm run build`, aussi disponible avec `npm run llms`) échoue si un lien ne correspond à aucune page, aucune redirection et aucun fichier de `public/`. Il avertit aussi quand une page de `app/` n'est pas listée. Après un ajout de page, lancer `npm run llms`, ajouter la page au fichier, puis relancer.
 
+**4. Titre, description, un seul `h1`.** Chaque page a un `<title>`, une meta description et un seul `<h1>`. Le titre et la description peuvent venir du layout parent (`app/layout.js` en fournit par défaut). Deux contrôles :
+
+- `node scripts/check-seo.mjs` (lancé en `postbuild`) : une page sans titre ou sans description fait échouer le build.
+- `node scripts/check-pages.mjs` (ou `npm run check:pages`) : sur un serveur qui tourne, il compte les `<title>`, les meta descriptions et les `<h1>` de chaque page servie. L'espace client (`/compte`) est exclu : il demande une session.
+
+Un écran à plusieurs étapes (connexion, inscription) garde un seul `h1` visible par étape ; plusieurs `h1` dans le fichier sont acceptés seulement si une seule étape s'affiche à la fois.
+
+**5. Liens relatifs.** Dans le code, les liens sont des chemins : `/compare`, `/fr/docs`, jamais `https://devsky-eta.vercel.app`. Le contrôle du build (`scripts/check-seo.mjs`) refuse un `href` absolu vers ce domaine. Trois exceptions, par format : `lib/jsonld.js` (les données structurées exigent une URL absolue), `public/llms.txt` (même raison) et la commande `curl … | sh` des pages de démarrage.
+
 ## Variables d'environnement (Vercel → Project → Settings → Environment Variables)
 
 | Nom | Obligatoire | Contenu |
