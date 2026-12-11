@@ -76,15 +76,47 @@ command -v flock >/dev/null 2>&1 || { echo "flock manquant" >&2; exit 1; }
 exec 9>"$RUN/.start.lock"
 flock 9
 active=0
+reserved=0
 for file in "$RUN"/fc-*.pid; do
   [ -f "$file" ] || continue
   pid=$(cat "$file" 2>/dev/null || true)
   if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
     active=$((active + 1))
+    id=${file##*/fc-}
+    id=${id%.pid}
+    cfg="$RUN/fc-$id.json"
+    if [ -f "$cfg" ]; then
+      mem=$(sed -n 's/.*"mem_size_mib": *\([0-9][0-9]*\).*/\1/p' "$cfg" | head -1)
+      [ -n "$mem" ] && reserved=$((reserved + mem))
+    fi
   fi
 done
 if [ "$active" -ge "$MAX_VMS" ]; then
   echo "limite de $MAX_VMS microVM en marche atteinte" >&2
+  exit 1
+fi
+
+# Chaque VM réserve sa mémoire : les microVM en marche et les baux libvirt
+# encore actifs comptent, avec une marge pour l'hôte. Une VM n'est lancée que
+# si le R630 a réellement la mémoire libre correspondante.
+headroom="${MICROVM_MEM_HEADROOM_MIB:-1024}"
+case "$headroom" in ''|*[!0-9]*) echo "MICROVM_MEM_HEADROOM_MIB invalide" >&2; exit 2 ;; esac
+if command -v virsh >/dev/null 2>&1; then
+  while IFS= read -r domain; do
+    case "$domain" in
+      warm-*|alpine-warm-*) ;;
+      *) continue ;;
+    esac
+    mem=$(virsh dumpxml "$domain" 2>/dev/null | \
+      sed -n "s/.*<memory[^>]*unit='KiB'[^>]*>\([0-9][0-9]*\)<\/memory>.*/\1/p" | head -1)
+    [ -n "$mem" ] && reserved=$((reserved + mem / 1024))
+  done < <(virsh list --name --state-running 2>/dev/null || true)
+fi
+mem_total=$(awk '/^MemTotal:/{print int($2/1024)}' /proc/meminfo)
+mem_available=$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)
+if [ "$mem_available" -lt $((MEM_MIB + headroom)) ] || \
+   [ $((reserved + MEM_MIB + headroom)) -gt "$mem_total" ]; then
+  echo "mémoire insuffisante : ${mem_available} MiB libres, ${reserved} MiB réservés, ${MEM_MIB} MiB requis + ${headroom} MiB de marge sur ${mem_total} MiB" >&2
   exit 1
 fi
 
