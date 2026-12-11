@@ -1,7 +1,7 @@
 /* Pages « Snapshots » de la documentation Devsky.
    Adapté des pages Boat « Stop, resume and snapshots » au fonctionnement
    réel de Devsky : pas de sauvegarde automatique, copie intégrale du disque,
-   trois snapshots conservées par compte. */
+   autant de snapshots que le compte veut, nommables et démarrables. */
 
 export default [
   {
@@ -55,8 +55,8 @@ export default [
         t: 'ul',
         items: [
           "Prendre et garder une snapshot ne coûte rien : seul le temps de VM qui tourne est facturé, par blocs de 30 minutes.",
-          "Vous gardez **trois snapshots par compte**. En prendre une quatrième supprime la plus ancienne, définitivement.",
-          "Une snapshot n'a pas de date d'expiration : elle reste tant que vous ne la dépassez pas avec une plus récente.",
+          "Vous gardez **autant de snapshots que vous voulez** : aucune n'est supprimée automatiquement. Chaque snapshot reste sur le serveur, nommable et démarrable depuis le compte.",
+          "Une snapshot n'a pas de date d'expiration : elle reste sur le serveur tant que vous la gardez.",
           "Restaurer débite un premier bloc de 0,01 $, comme tout démarrage. La snapshot elle-même n'est pas consommée.",
         ],
       },
@@ -217,10 +217,10 @@ devsky snapshot 1        # warm-1`,
         title: 'La VM s’éteint, sans avertissement',
         text: "Pas de snapshot à chaud : la commande éteint la VM. Arrêtez vos services et vos bases de données avant — une snapshot prise pendant une écriture peut contenir un état incohérent. Voir [Bonnes pratiques](/fr/docs/snapshots/bonnes-pratiques).",
       },
-      { t: 'h2', text: 'Limite : trois snapshots par compte' },
+      { t: 'h2', text: 'Combien de snapshots pouvez-vous garder ?' },
       {
         t: 'p',
-        text: "Vous gardez au maximum **trois snapshots**. En prendre une quatrième supprime la plus ancienne — son disque est effacé du serveur, sans confirmation. Si un vieil état doit survivre, restaurez-le ou reclassez-le avant de prendre la snapshot suivante. La liste complète est sur [Lister et retrouver](/fr/docs/snapshots/lister).",
+        text: "Autant que vous voulez : il n'y a pas de plafond par compte, et aucune snapshot n'est supprimée automatiquement. Chaque snapshot reste sur le serveur sans expiration ; gardez un nom clair pour retrouver l'état voulu. La liste complète est sur [Lister et retrouver](/fr/docs/snapshots/lister).",
       },
       { t: 'h2', text: 'Ce qu’elle contient, en résumé' },
       {
@@ -274,7 +274,7 @@ devsky restore snap-a1b2c3d4   # une snapshot précise, par son identifiant`,
       },
       {
         t: 'p',
-        text: "Sans identifiant, la CLI prend la snapshot **la plus récente** du compte. Avec un identifiant, elle restaure celle-là — c'est le moyen de revenir à un état plus ancien, tant qu'il fait partie de vos trois snapshots conservées.",
+        text: "Sans identifiant, la CLI prend la snapshot **la plus récente** du compte. Avec un identifiant, elle restaure celle-là — c'est le moyen de revenir à un état plus ancien. Toutes vos snapshots sont conservées, sans plafond.",
       },
       {
         t: 'steps',
@@ -501,20 +501,20 @@ devsky restore            # deuxième copie, indépendante`,
         t: 'table',
         head: ['Question', 'Réponse'],
         rows: [
-          ['Nom ?', 'Pas de nom libre : la snapshot s’identifie par son `snap-xxxxxxxx`. Gardez la correspondance identifiant → contenu dans vos notes.'],
+          ['Nom ?', 'Oui : donnez un nom à la sauvegarde, ou renommez la snapshot depuis « Vos snapshots ». La CLI continue de lister les identifiants `snap-xxxxxxxx`.'],
           ['Dépend de la VM source ?', 'Non. La snapshot est une copie autonome ; la VM source est remise à neuf dans le pool juste après la prise.'],
           ['Combien de copies ?', 'Autant que vous voulez, une restauration à la fois. Chaque copie est une VM indépendante, facturée ses propres blocs.'],
           ['Mise à jour ?', 'Prenez une nouvelle snapshot (nouvel identifiant). Les copies déjà démarrées ne changent pas.'],
           ['Partage avec un autre compte ?', 'Non : une snapshot appartient à votre compte et ne se partage pas.'],
-          ['Suppression ?', 'Pas de commande de suppression : une snapshot disparaît quand une quatrième la dépasse (trois conservées).'],
-          ['Expiration ?', 'Aucune date d’expiration ; la seule limite est le nombre (trois).'],
+          ['Suppression ?', 'Pas encore de commande de suppression : les snapshots ne sont pas purgées automatiquement.'],
+          ['Expiration ?', 'Aucune date d’expiration et aucun plafond de nombre.'],
         ],
       },
       {
         t: 'note',
         kind: 'warn',
-        title: 'Trois modèles maximum',
-        text: "Le plafond de trois snapshots par compte s'applique aussi aux modèles : prendre une quatrième snapshot **efface la plus ancienne**, même si vous la restauriez souvent. Si vous avez plus d'états de référence que cela, gardez le script d'installation dans git et reconstruisez le modèle manquant.",
+        title: 'Autant de modèles que voulu',
+        text: "Les modèles suivent la même règle : autant de snapshots que vous voulez, aucune purge automatique. Prenez une nouvelle snapshot pour figer un nouvel état de référence.",
       },
       { t: 'h2', text: 'Plusieurs copies en une fois' },
       {
@@ -582,13 +582,13 @@ done`,
       },
       {
         t: 'p',
-        text: "La liste est triée par identifiant, pas par date : pour la plus récente, c'est aussi celle que `devsky restore` sans argument prendra. Comparez les dates pour retrouver un état précis — et notez le contenu de chaque identifiant dans vos propres notes, la liste ne montre pas de nom libre.",
+        text: "La liste est triée de la plus récente à la plus ancienne : la première ligne est celle que `devsky restore` sans argument prendra. Chaque snapshot peut être nommée à la sauvegarde ou renommée depuis « Vos snapshots » ; la CLI, elle, liste les identifiants `snap-xxxxxxxx`.",
       },
       {
         t: 'note',
         kind: 'warn',
-        title: 'Trois snapshots conservées',
-        text: "Au-delà de trois snapshots sur un compte, la plus ancienne est supprimée définitivement lors de la prise de la suivante. Vérifiez cette liste avant de figer un nouvel état dont vous n'avez plus besoin de l'ancien.",
+        title: 'Snapshots illimitées',
+        text: "Il n'y a pas de plafond : toutes vos snapshots restent disponibles, sans purge automatique. La liste s'allonge avec le temps ; gardez des noms clairs pour retrouver l'état voulu.",
       },
       { t: 'h2', text: 'Retrouver une snapshot précise' },
       {
@@ -682,7 +682,7 @@ scp -J r630-debian.tail3a8bdf.ts.net devsky@192.168.122.201:/home/devsky/projet/
       { t: 'h2', text: 'Mettez le code dans git' },
       {
         t: 'p',
-        text: "La snapshot garde le disque, mais un dépôt distant garde l'historique — et il survit à la limite de trois snapshots. Poussez avant de sauvegarder : vous pourrez repartir d'un clone propre sur n'importe quelle VM.",
+        text: "La snapshot garde le disque, mais un dépôt distant garde l'historique — et il survit à la perte d'une snapshot. Poussez avant de sauvegarder : vous pourrez repartir d'un clone propre sur n'importe quelle VM.",
       },
       {
         t: 'code',
