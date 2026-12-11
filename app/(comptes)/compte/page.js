@@ -6,7 +6,6 @@ import { isAdmin } from '../../../lib/admin.js';
 import Logout from './logout.js';
 import Deposit from './deposit.js';
 import Machine from './machine.js';
-import Environments from './environments.js';
 import VmsList from './vms-list.js';
 
 export const runtime = 'nodejs';
@@ -25,6 +24,8 @@ const T = {
     backToSite: 'Retour au site',
     credit: 'de crédit',
     hoursLeft: 'Heures restantes à 0,02 $/h',
+    priceLabel: 'Prix de la VM',
+    promoNote: 'Offre de lancement : la VM est facturée 0,00 $/h, aucun crédit n’est nécessaire.',
     vmsRunning: 'VMs en cours',
     yourMachines: 'Vos machines',
     empty: 'Aucune VM en cours. Votre crédit est prêt dès que vous lancez une machine.',
@@ -35,6 +36,8 @@ const T = {
     backToSite: 'Back to site',
     credit: 'of credit',
     hoursLeft: 'Hours remaining at $0.02/h',
+    priceLabel: 'VM price',
+    promoNote: 'Launch offer: the VM is billed $0.00/h, no credit is required.',
     vmsRunning: 'Running VMs',
     yourMachines: 'Your machines',
     empty: 'No VM running. Your credit is ready as soon as you launch a machine.',
@@ -101,8 +104,8 @@ export async function CompteView({ lang = 'fr', searchParams }) {
 
       <div className="stats">
         <div className="stat">
-          <span>{t.hoursLeft}</span>
-          <b>{count(summary.hours)} h</b>
+          <span>{summary.promo ? t.priceLabel : t.hoursLeft}</span>
+          <b>{summary.promo ? money(summary.pricePerHour) + '/h' : count(summary.hours) + ' h'}</b>
         </div>
         <div className="stat">
           <span>{t.vmsRunning}</span>
@@ -110,9 +113,9 @@ export async function CompteView({ lang = 'fr', searchParams }) {
         </div>
       </div>
 
-      <Machine lang={lang} initialOs={summary.os} />
+      {summary.promo && <p className="small">{t.promoNote}</p>}
 
-      <Environments lang={lang} />
+      <Machine lang={lang} initialOs={summary.os} promo={summary.promo} />
 
       <Deposit lang={lang} />
 

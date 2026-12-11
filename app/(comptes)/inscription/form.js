@@ -61,6 +61,7 @@ const T = {
     usdcSmall: 'Phantom · dès 0,02 $',
     solSmall: 'Phantom · au cours du jour',
     cardSoon: 'Carte bancaire : bientôt disponible.',
+    promo: 'Offre de lancement : utilisation non facturée pour les comptes créés avant le 19 décembre à minuit.',
     depositVerb: 'Déposer',
     ofVps: 'de VPS',
     depositLabel: 'Déposer',
@@ -103,6 +104,7 @@ const T = {
     usdcSmall: 'Phantom · from $0.02',
     solSmall: 'Phantom · current rate',
     cardSoon: 'Bank card: coming soon.',
+    promo: 'Launch offer: usage is not billed for accounts created before December 19 at midnight.',
     depositVerb: 'Add',
     ofVps: 'of VPS',
     depositLabel: 'Add',
@@ -267,6 +269,8 @@ export default function InscriptionForm({ next = '/compte', lang = 'fr' }) {
           </div>
         )}
       </div>
+
+      <p className="promo-note">{t.promo}</p>
 
       {step === 1 && (
         <>

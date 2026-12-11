@@ -10,8 +10,10 @@ const T = {
   fr: {
     title: 'Votre machine',
     intro: 'Une VM {os} avec root, facturée 0,01 $ par bloc de 30 min. Elle tourne jusqu’à l’arrêt ou l’épuisement du crédit.',
+    promoIntro: 'Une VM {os} avec root, gratuite pendant l’offre de lancement. Elle tourne jusqu’à l’arrêt.',
     os: 'Système',
     spec: '0,01 $/30 min · 8 vCPU · 3 Go · 200 Go SSD',
+    promoSpec: '0,00 $/30 min · 8 vCPU · 3 Go · 200 Go SSD',
     start: 'Démarrer une VM',
     starting: 'Démarrage…',
     newVm: 'Nouvelle VM',
@@ -30,7 +32,9 @@ const T = {
     keepHint: 'La VM est mise en pause et réservée pour votre compte ; le prochain démarrage reprend ce même disque.',
     savedNotice: 'Session sauvegardée. Cliquez sur « Démarrer une VM » pour la reprendre.',
     nextCharge: 'Prochain débit',
+    nextBlock: 'Bloc en cours',
     charging: 'Débit en cours',
+    renewing: 'Renouvellement',
     environment: 'Environnement',
     envDefault: 'Environnement par défaut',
     envNone: 'Aucun (--no-env : rien du compte)',
@@ -46,8 +50,10 @@ const T = {
   en: {
     title: 'Your machine',
     intro: 'An {os} VM with root, billed $0.01 per 30-minute block. It runs until you stop it or the credit runs out.',
+    promoIntro: 'An {os} VM with root, free during the launch offer. It runs until you stop it.',
     os: 'Operating system',
     spec: '$0.01/30 min · 8 vCPU · 3 GB · 200 GB SSD',
+    promoSpec: '$0.00/30 min · 8 vCPU · 3 GB · 200 GB SSD',
     start: 'Start a VM',
     starting: 'Starting…',
     newVm: 'New VM',
@@ -66,7 +72,9 @@ const T = {
     keepHint: 'The VM is paused and reserved for your account; the next start resumes the same disk.',
     savedNotice: 'Session saved. Click “Start a VM” to resume it.',
     nextCharge: 'Next charge',
+    nextBlock: 'Current block',
     charging: 'Charge in progress',
+    renewing: 'Renewing',
     environment: 'Environment',
     envDefault: 'Default environment',
     envNone: 'None (--no-env: nothing from the account)',
@@ -111,7 +119,7 @@ function clock(seconds) {
   return m + ':' + (s < 10 ? '0' : '') + s;
 }
 
-export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
+export default function Machine({ lang = 'fr', initialOs = 'debian', promo = false }) {
   const t = T[lang] || T.fr;
   const router = useRouter();
   const [os, setOs] = useState(initialOs === 'alpine' ? 'alpine' : 'debian');
@@ -443,14 +451,18 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
         <h2>{t.title}</h2>
         {vm && (
           <span className={left > 0 ? 'hint' : 'hint warn'}>
-            {left > 0 ? t.nextCharge + ' ' + clock(left) : t.charging}
+            {left > 0
+              ? (promo ? t.nextBlock : t.nextCharge) + ' ' + clock(left)
+              : promo
+                ? t.renewing
+                : t.charging}
           </span>
         )}
       </div>
 
       {!vm ? (
         <>
-          <p className="small">{t.intro.replace('{os}', osLabel)}</p>
+          <p className="small">{(promo ? t.promoIntro : t.intro).replace('{os}', osLabel)}</p>
           {savedNotice && <p className="hint">{t.savedNotice}</p>}
           <div className="mrow">
             <span>{t.os}</span>
@@ -482,7 +494,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
               rows={4} value={setupScript} onChange={(e) => setSetupScript(e.target.value)} placeholder={'#!/bin/sh\nnpm install'} />
           </details>
           <div className="mfend">
-            <span className={error ? 'hint warn' : 'hint'}>{error || t.spec}</span>
+            <span className={error ? 'hint warn' : 'hint'}>{error || (promo ? t.promoSpec : t.spec)}</span>
             <button className="pill" type="button" onClick={start} disabled={!!busy}>
               <span className="dot">GO</span>
               {busy === 'start' ? t.starting : t.start}
