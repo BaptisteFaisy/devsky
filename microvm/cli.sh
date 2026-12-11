@@ -2,7 +2,10 @@
 # CLI du banc microVM Firecracker (R630 uniquement) : démarre, arrête et liste.
 set -euo pipefail
 
-cd "$(dirname "$0")"
+# Suit un éventuel lien symbolique (/usr/local/bin/devsky-microvm) avant de
+# chercher up.sh, down.sh et run/ à côté du script réel.
+SELF=$(readlink -f "$0")
+cd "$(dirname "$SELF")"
 
 usage() {
   cat <<'EOF'
