@@ -85,7 +85,7 @@ export default async function Admin() {
     return <Notice title="Base indisponible">La session ne peut pas être vérifiée pour le moment. Réessayez dans un instant.</Notice>;
   }
 
-  if (!user) redirect('/connexion');
+  if (!user) redirect('/connexion?next=' + encodeURIComponent('/admin'));
   if (!isAdmin(user)) {
     return (
       <Notice title="Accès réservé">

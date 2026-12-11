@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { currentUser } from '../../../lib/auth.js';
 import { accountSummary } from '../../../lib/credit.js';
+import { isAdmin } from '../../../lib/admin.js';
 import Logout from './logout.js';
 import Deposit from './deposit.js';
 import Machine from './machine.js';
@@ -131,6 +132,11 @@ export async function CompteView({ lang = 'fr', searchParams }) {
         <Link className="ghost" href="/fr/docs">
           {lang === 'fr' ? 'Documentation' : 'Docs'}
         </Link>
+        {isAdmin(user) && (
+          <Link className="ghost" href="/admin">
+            Administration
+          </Link>
+        )}
         <Logout lang={lang} />
       </div>
     </div>

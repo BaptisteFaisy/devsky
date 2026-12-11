@@ -25,6 +25,8 @@ import {
 } from '../../../../lib/environments.js';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+/* Un démarrage à froid du pool prend 20–40 s (90 s max côté R630). */
+export const maxDuration = 60;
 
 /**
  * Jeton CLI (`devsky start`) ou session du site (/compte), pour la même
@@ -153,8 +155,18 @@ export async function POST(req) {
     }
 
     if (!started) {
+      /* Pool en cold start : les slots sont éteints, pas en pause. Le R630
+         les démarre à la demande ; on préfère quand même une VM en pause. */
       const candidates = (pool.vms || [])
-        .filter((vm) => vm.state === 'paused' && !vm.lease && !vm.saved && vm.os === requested)
+        .filter(
+          (vm) =>
+            (vm.state === 'paused' || vm.state === 'shutoff') &&
+            !vm.lease &&
+            !vm.saved &&
+            !vm.resetting &&
+            vm.os === requested,
+        )
+        .sort((a, b) => Number(b.state === 'paused') - Number(a.state === 'paused'))
         .slice(0, 2);
       if (candidates.length === 0) {
         return NextResponse.json(
