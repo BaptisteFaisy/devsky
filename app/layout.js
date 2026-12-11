@@ -1,6 +1,11 @@
 import { headers } from 'next/headers';
 
-export const metadata = { title: 'Devsky' };
+/* Pas d'indexation tant que le domaine personnalisé n'est pas connecté.
+   Retirer robots quand il le sera. */
+export const metadata = {
+  title: 'Devsky',
+  robots: { index: false, follow: false },
+};
 
 export default async function RootLayout({ children }) {
   const requestHeaders = await headers();
