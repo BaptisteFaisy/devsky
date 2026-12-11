@@ -25,6 +25,8 @@ import argparse
 import fcntl
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import time
@@ -55,6 +57,8 @@ VCPUS = int(os.environ.get("MICROVM_VCPUS", "30"))
 MEM_MIB = int(os.environ.get("MICROVM_MEM_MIB", "15360"))
 DISK_GB = int(os.environ.get("MICROVM_DISK_GB", "200"))
 MAX_VMS = int(os.environ.get("MICROVM_MAX_VMS", "2"))
+MEM_HEADROOM_MIB = int(os.environ.get("MICROVM_MEM_HEADROOM_MIB", "1024"))
+POOL_VM_RE = re.compile(r"^(?:alpine-)?warm-[0-9]+$")
 SSH_KEY = Path(
     os.environ.get("MICROVM_SSH_KEY", str(Path.home() / ".ssh" / "id_ed25519"))
 )
@@ -139,6 +143,97 @@ def free_slots() -> list[int]:
     return [slot for slot in SLOTS if slot not in running]
 
 
+def meminfo() -> tuple[int, int]:
+    """(MemTotal, MemAvailable) en MiB, lus dans /proc/meminfo."""
+    total = available = 0
+    try:
+        with open("/proc/meminfo", encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("MemTotal:"):
+                    total = int(line.split()[1]) // 1024
+                elif line.startswith("MemAvailable:"):
+                    available = int(line.split()[1]) // 1024
+    except (OSError, ValueError, IndexError):
+        return 0, 0
+    return total, available
+
+
+def libvirt_mem_mib() -> int:
+    """Mémoire configurée des baux libvirt encore en marche (warm-*)."""
+    if not shutil.which("virsh"):
+        return 0
+    try:
+        listing = subprocess.run(
+            ["virsh", "list", "--name", "--state-running"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    reserved = 0
+    for name in listing.stdout.splitlines():
+        name = name.strip()
+        if not POOL_VM_RE.fullmatch(name):
+            continue
+        try:
+            xml = subprocess.run(
+                ["virsh", "dumpxml", name],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            continue
+        match = re.search(
+            r"<memory\b[^>]*\bunit=['\"]KiB['\"][^>]*>(\d+)</memory>", xml
+        )
+        if match:
+            reserved += int(match.group(1)) // 1024
+    return reserved
+
+
+def memory_status() -> dict:
+    """Capacité mémoire : chaque VM réserve MEM_MIB, les baux libvirt comptent."""
+    total, available = meminfo()
+    running = running_slots()
+    micro = sum(int(entry.get("mem_mib") or MEM_MIB) for entry in running.values())
+    legacy = libvirt_mem_mib()
+    reserved = micro + legacy
+    by_total = (total - reserved - MEM_HEADROOM_MIB) // MEM_MIB
+    by_available = (available - MEM_HEADROOM_MIB) // MEM_MIB
+    by_count = MAX_VMS - len(running)
+    free = max(0, min(by_total, by_available, by_count))
+    message = ""
+    if free < 1:
+        message = (
+            "mémoire insuffisante : %d MiB libres, %d MiB réservés "
+            "(microVM %d + libvirt %d), %d MiB requis + %d MiB de marge "
+            "sur %d MiB"
+            % (
+                available,
+                reserved,
+                micro,
+                legacy,
+                MEM_MIB,
+                MEM_HEADROOM_MIB,
+                total,
+            )
+        )
+    return {
+        "total_mib": total,
+        "available_mib": available,
+        "reserved_mib": reserved,
+        "micro_mib": micro,
+        "legacy_mib": legacy,
+        "required_mib": MEM_MIB,
+        "headroom_mib": MEM_HEADROOM_MIB,
+        "free_slots": free,
+        "can_start": free >= 1,
+        "message": message,
+    }
+
+
 def require_files(os_name: str) -> None:
     image = IMAGES[os_name]
     missing = [str(path) for path in (FC, KERNEL, image, SSH_KEY) if not path.exists()]
@@ -208,6 +303,9 @@ def cmd_start(args: argparse.Namespace) -> int:
             die("slot %d déjà en marche (%s)" % (slot, running[slot].get("name", "?")))
         if len(running) >= MAX_VMS:
             die("limite de %d microVM en marche atteinte" % MAX_VMS)
+        memory = memory_status()
+        if memory["free_slots"] < 1:
+            die(memory["message"])
         require_files(os_name)
         apply_nft()
 
@@ -319,6 +417,7 @@ def cmd_status(args: argparse.Namespace) -> int:
                 "vcpus": VCPUS,
                 "mem_mib": MEM_MIB,
                 "disk_gb": DISK_GB,
+                "memory": memory_status(),
             },
             ensure_ascii=False,
         )

@@ -13,9 +13,14 @@ routes et délègue à `devsky-microvm`.
 
 ## Le pool
 
-Deux slots physiques sur le R630, **jamais plus de deux machines en marche**.
-Chaque slot peut être Debian ou Alpine, un OS à la fois ; les quatre noms
-publics sont :
+Deux slots physiques sur le R630. Le cap n'est pas seulement un compte de
+VMs : chaque VM **réserve 15 360 MiB** et l'hôte garde **1 024 MiB** de marge
+(`MICROVM_MEM_HEADROOM_MIB`). Les baux libvirt encore en marche comptent dans
+la réservation. Sur le R630 (32 032 MiB), deux baux libvirt (30 720 MiB
+réservés) donnent **0 microVM**, un bail donne **1 microVM**, et deux
+microVM ne sont admises que si deux réservations de 15 360 MiB plus la marge
+tiennent réellement dans la mémoire libre. Chaque slot peut être Debian ou
+Alpine, un OS à la fois ; les quatre noms publics sont :
 
 | slot | Debian | Alpine | IP invitée | tap |
 |---|---|---|---|---|
@@ -29,9 +34,10 @@ Le site a un timeout de 15 s : le shim rend la main dès que le slot est
 réservé, puis vérifie SSH dans un thread et publie `starting` / `running`.
 
 Au moment de la bascule, l'API rapportait `host_running=2`, `host_max=2`,
-`available=0` : les deux slots étaient occupés par les baux libvirt. Aucune
-microVM de production n'a donc encore démarré ; elle prendra le premier slot
-libéré, sans dépasser deux machines.
+`available=0` : les deux slots étaient occupés par les baux libvirt. Le cap
+mémoire confirme **0 microVM** tant que ces deux baux tournent ; une microVM
+ne démarrera qu'après libération d'un bail, sans dépasser deux machines ni
+la mémoire réservable.
 
 ## Résultats mesurés
 
@@ -115,14 +121,18 @@ cd microvm
 
 Sans `--slot`, le manager prend le premier slot libre. Un slot déjà occupé
 est refusé (`slot 1 déjà en marche`) ; avec `MAX_VMS=2`, un troisième départ
-est refusé (`limite de 2 microVM en marche atteinte`). `stop` accepte aussi
-`--name warm-8` / `alpine-warm-8`.
+est refusé (`limite de 2 microVM en marche atteinte`). Un départ est aussi
+refusé quand la mémoire libre ne couvre pas `MEM_MIB + MICROVM_MEM_HEADROOM_MIB`
+ou quand la réservation totale dépasserait `MemTotal` ; le message commence
+par `mémoire insuffisante`. `status` expose le détail dans `memory`.
+`stop` accepte aussi `--name warm-8` / `alpine-warm-8`.
 
 Les valeurs par défaut se surchargent par environnement :
 
 ```bash
 MICROVM_VCPUS=30 MICROVM_MEM_MIB=15360 MICROVM_DISK_GB=200 \
-MICROVM_MAX_VMS=2 ./devsky-microvm start --os alpine
+MICROVM_MAX_VMS=2 MICROVM_MEM_HEADROOM_MIB=1024 \
+./devsky-microvm start --os alpine
 ```
 
 Le bas niveau reste disponible pour le diagnostic :
