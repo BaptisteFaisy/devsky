@@ -1,0 +1,16 @@
+/* /en/docs lives inside the /en layout (app/en/layout.js): neutralize its
+   account header and centered main column so the docs shell spans the
+   screen, the same trick app/fr/docs/docs.css uses for /fr/docs. */
+
+body:has(.docs) { margin: 0; }
+
+.sky:has(.docs) {
+  padding: 0;
+  display: block;
+  background: #fff;
+}
+.sky:has(.docs) > .sky-nav { display: none; }
+.sky:has(.docs) > .sky-main {
+  display: block;
+  padding: 0;
+}

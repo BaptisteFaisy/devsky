@@ -1,0 +1,9 @@
+# Gate files: Mergify's `Gate files unchanged` protection blocks pull requests
+# that edit these paths. This file documents the owner of each path.
+/.github/ @BaptisteFaisy
+/.mergify.yml @BaptisteFaisy
+/package.json @BaptisteFaisy
+/package-lock.json @BaptisteFaisy
+/next.config.mjs @BaptisteFaisy
+/vercel.json @BaptisteFaisy
+/scripts/assert-production-source.mjs @BaptisteFaisy

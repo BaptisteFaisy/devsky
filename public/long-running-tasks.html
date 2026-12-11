@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Keep work running · Devsky</title>
+<meta name="description" content="No auto-stop on Devsky: a VM runs until you stop it or your credit runs out. Long background commands, always-on systemd/OpenRC services, snapshots, and where to read past command output.">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="canonical" href="https://devsky-eta.vercel.app/long-running-tasks">
+<link rel="alternate" hreflang="fr" href="https://devsky-eta.vercel.app/fr/docs/long-running-tasks">
+<link rel="alternate" hreflang="en" href="https://devsky-eta.vercel.app/long-running-tasks">
+<link rel="alternate" hreflang="x-default" href="https://devsky-eta.vercel.app/long-running-tasks">
+<meta property="og:title" content="Devsky · Keep work running">
+<meta property="og:description" content="No auto-stop timer, background commands with nohup, always-on services that come back after a restore, and where your logs live.">
+<meta property="og:image" content="/cloud.png">
+<meta property="og:locale" content="en_US">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{--ink:#0B1220;--muted:#5B6577;--dim:#98A1B2;--line:rgba(11,18,32,.08);--acc:#2F6BFF;--bg:#fff;--soft:#F5F7FB;--dark:#0B1220;--f:"Inter Tight",system-ui,-apple-system,sans-serif;--word:"Fredoka",system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,SFMono-Regular,monospace;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.035em;line-height:1.1;text-wrap:balance}
+p{margin:0}
+code,kbd,pre{font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:8px}
+.skip{position:absolute;left:12px;top:-48px;z-index:400;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-size:14px}
+.skip:focus{top:12px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:200;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:24px;height:64px;padding:0 24px}
+.brand{display:inline-flex;align-items:center;gap:8px;font-family:var(--word);font-weight:600;font-size:20px;text-decoration:none;letter-spacing:-.01em}
+.brand img{width:28px;height:28px}
+.brand em{font-family:var(--mono);font-style:normal;font-size:10.5px;font-weight:400;color:var(--muted);background:var(--soft);padding:3px 7px;border-radius:999px;letter-spacing:.02em;margin-left:2px}
+.top-nav{display:flex;gap:22px;margin-left:auto}
+.top-nav a{font-size:13.5px;color:var(--muted);text-decoration:none}
+.top-nav a:hover{color:var(--ink)}
+.top-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+.top-nav + .top-actions{margin-left:0}
+.lang{font-size:13px;color:var(--muted);text-decoration:none;padding:6px 4px}
+.lang:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;text-decoration:none;font-size:13.5px;font-weight:500;white-space:nowrap}
+.btn.ghost{color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.ghost:hover{background:var(--soft);color:var(--ink)}
+.btn.dark{background:var(--ink);color:#fff}
+.btn.dark:hover{background:#1B2436}
+.btn .ar{font-family:var(--mono);font-size:12px;transform:translateY(-.5px)}
+
+/* layout */
+.shell{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:216px minmax(0,1fr);gap:64px;padding:40px 24px 120px}
+.side{position:relative}
+.side-in{position:sticky;top:92px}
+.side-label{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+.side-nav{display:grid;gap:2px;border-left:1px solid var(--line);padding-left:14px}
+.side-nav a{font-size:13.5px;color:var(--muted);text-decoration:none;padding:4px 0;line-height:1.4}
+.side-nav a:hover{color:var(--ink)}
+.side-nav a b{font-family:var(--mono);font-weight:400;font-size:10.5px;color:var(--dim);margin-right:7px}
+.side-nav a.on{color:var(--ink)}
+.side-nav a.on b{color:var(--acc)}
+.side-sep{height:18px}
+.side-card{margin-top:24px;padding:14px;border-radius:14px;background:var(--soft);font-size:12.5px;color:var(--muted);line-height:1.5}
+.side-card a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.side-card a:hover{border-color:var(--ink)}
+
+main{max-width:780px;min-width:0}
+.hero{padding:8px 0 44px;position:relative;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:-80px -120px auto -40px;height:280px;background:radial-gradient(60% 100% at 30% 0%,rgba(47,107,255,.09),transparent 70%);pointer-events:none;z-index:-1}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:14px}
+.hero h1{font-size:clamp(40px,6vw,62px);letter-spacing:-.05em;line-height:1.02;max-width:15ch}
+.lede{margin-top:20px;font-size:18px;line-height:1.55;color:var(--muted);max-width:62ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.chip{font-size:12.5px;color:var(--muted);background:var(--soft);border-radius:999px;padding:6px 11px;white-space:nowrap}
+.chip b{color:var(--ink);font-weight:500}
+
+.step{padding-top:34px;margin-top:52px;border-top:1px solid var(--line)}
+.step-head{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.step-n{font-family:var(--mono);font-size:11px;color:var(--acc);letter-spacing:.1em;padding-top:5px}
+.step h2{font-size:clamp(26px,3.4vw,32px)}
+.step .intro{color:var(--muted);font-size:15.5px;line-height:1.6;margin:10px 0 20px;max-width:68ch}
+.step h3{font-size:17px;margin:26px 0 8px;letter-spacing:-.02em}
+.step .note{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.55}
+.step .note a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.step .note a:hover{border-color:var(--ink)}
+
+/* code */
+.code{margin:14px 0 0;border-radius:14px;overflow:hidden;background:var(--dark);box-shadow:0 14px 40px -24px rgba(11,18,32,.5)}
+.code-top{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-bottom:1px solid rgba(255,255,255,.08);min-height:40px}
+.code-top .file{font-family:var(--mono);font-size:11px;color:#98A6BD;letter-spacing:.02em;margin-right:auto}
+.code-top .tabs{display:flex;gap:2px;background:rgba(255,255,255,.06);border-radius:8px;padding:2px}
+.code-top .tabs button{all:unset;cursor:pointer;font-family:var(--f);font-size:11.5px;color:#98A6BD;padding:4px 9px;border-radius:6px}
+.code-top .tabs button[aria-selected="true"]{background:rgba(255,255,255,.12);color:#fff}
+.copy{all:unset;cursor:pointer;font-size:11px;color:#98A6BD;padding:5px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.12);line-height:1;white-space:nowrap}
+.copy:hover{color:#fff;border-color:rgba(255,255,255,.28)}
+.copy.ok{color:#7EE2B8;border-color:rgba(126,226,184,.4)}
+pre{margin:0;padding:16px;overflow-x:auto;font-size:12.5px;line-height:1.75;color:#E7EEF9;tab-size:2}
+pre .c{color:#7C8BA3}
+pre .p{color:#7EE2B8}
+pre .k{color:#9DBBFF}
+.code[data-panel]{display:none}
+.code[data-panel].show{display:block}
+code.inline{font-size:.88em;background:var(--soft);color:var(--ink);padding:2px 6px;border-radius:6px;white-space:nowrap}
+
+.call{border-radius:14px;padding:14px 16px 14px 44px;background:#F0F5FF;position:relative;font-size:14px;line-height:1.55;color:#34435C;margin-top:16px}
+.call::before{content:"i";position:absolute;left:15px;top:14px;width:19px;height:19px;border-radius:50%;background:var(--acc);color:#fff;font-family:var(--mono);font-size:11px;display:grid;place-items:center}
+.call b{color:var(--ink);font-weight:500}
+.call.warn{background:#FFF7E8;color:#5A4A2A}
+.call.warn::before{content:"!";background:#C98A16}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse;margin-top:18px;font-size:14.5px}
+.tbl th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:400;text-align:left;padding:0 0 10px}
+.tbl th:last-child{text-align:right}
+.tbl td{padding:11px 0;border-top:1px solid var(--line);vertical-align:top;color:var(--muted)}
+.tbl td:first-child{color:var(--ink);white-space:nowrap;padding-right:24px;font-weight:500}
+.tbl td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.tbl td .mono{font-family:var(--mono);font-size:12.5px}
+.tbl tr.tot td{border-bottom:1px solid var(--line)}
+
+details.manual{margin-top:12px;font-size:13.5px;color:var(--muted)}
+details.manual summary{cursor:pointer;color:var(--muted);width:fit-content}
+details.manual summary:hover{color:var(--ink)}
+details.manual .code{margin-top:12px}
+
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.card{display:block;text-decoration:none;border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;transition:transform .2s,box-shadow .2s,border-color .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 16px 30px -24px rgba(11,18,32,.4);border-color:rgba(11,18,32,.16)}
+.card .k{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.card h3{font-size:15.5px;margin:8px 0 4px;letter-spacing:-.02em}
+.card p{font-size:13px;color:var(--muted);line-height:1.5}
+.card .go{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:11px;color:var(--acc)}
+
+.foot{margin-top:72px;padding-top:28px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.foot nav{display:flex;gap:18px;flex-wrap:wrap}
+.foot a{text-decoration:none}
+.foot a:hover{color:var(--ink)}
+
+@media (max-width:980px){
+  .shell{grid-template-columns:1fr;gap:0;padding-top:28px}
+  .side{display:none}
+  main{max-width:none}
+}
+@media (max-width:760px){
+  .top-nav{display:none}
+  .top-actions{margin-left:auto}
+  .btn.ghost{display:none}
+  .top-in{height:58px;padding:0 18px;gap:12px}
+  .shell{padding:24px 18px 80px}
+  .hero::before{inset:-40px -40px auto -40px}
+  .cards{grid-template-columns:1fr}
+  pre{font-size:11.5px;padding:14px}
+  .tbl td:first-child{white-space:normal;padding-right:14px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/"><img src="/cloud.webp" alt="" width="28" height="28">devsky<em>docs</em></a>
+    <nav class="top-nav" aria-label="Documentation">
+      <a href="#auto-stop">Auto-stop</a>
+      <a href="#always-on-services">Services</a>
+      <a href="#background-commands">Background</a>
+      <a href="#command-history">History</a>
+      <a href="/get-started">Quickstart</a>
+    </nav>
+    <div class="top-actions">
+      <a class="lang" href="/fr/docs/long-running-tasks" hreflang="fr" aria-label="Version française">FR</a>
+      <a class="btn ghost" href="/connexion">Sign in</a>
+      <a class="btn dark" href="#overview">Keep it running <span class="ar" aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+  <aside class="side">
+    <div class="side-in">
+      <p class="side-label">Run work and keep it running</p>
+      <nav class="side-nav" aria-label="On this page">
+        <a href="#overview"><b>01</b>Overview</a>
+        <a href="#auto-stop"><b>02</b>Auto-stop</a>
+        <a href="#always-on-services"><b>03</b>Always-on services</a>
+        <a href="#background-commands"><b>04</b>Background commands</a>
+        <a href="#command-history"><b>05</b>Command history</a>
+        <a href="/get-started"><b>→</b>Quickstart</a>
+      </nav>
+      <div class="side-sep"></div>
+      <div class="side-card">
+        New here?<br>
+        <a href="/get-started">The quickstart</a> installs the CLI and starts your first VM in two minutes.
+      </div>
+    </div>
+  </aside>
+  <main id="main">
+    <section class="hero">
+      <p class="eyebrow">Run work and keep it running</p>
+      <h1>No auto-stop. It runs until you stop it.</h1>
+      <p class="lede">A Devsky VM has no stop timer: it keeps running — and billing $0.01 per 30-minute block — until you stop it or your credit runs out. This section is how to keep work alive, run long commands in the background, make a process come back after a restore, and read past output.</p>
+      <div class="chips" aria-label="Key facts">
+        <span class="chip"><b>No</b> auto-stop</span>
+        <span class="chip"><b>$0.01</b> / 30 min</span>
+        <span class="chip"><b>No</b> duration cap</span>
+        <span class="chip">systemd on Debian · OpenRC on Alpine</span>
+      </div>
+    </section>
+
+    <section class="step" id="overview">
+      <div class="step-head"><span class="step-n">01</span><h2>Overview</h2></div>
+      <p class="intro">Start from what you want to do:</p>
+      <table class="tbl"><thead><tr><th scope="col">You want</th><th scope="col">How</th><th scope="col">Command</th></tr></thead><tbody><tr><td>Work to run until you stop it</td><td>Nothing to set — there is no auto-stop. Keep credit topped up.</td><td><code class="inline">devsky status</code></td></tr><tr><td>To know when the next block is charged</td><td>Balance, remaining hours and next charge live on your account.</td><td><code class="inline">devsky status</code> or <code class="inline">/compte</code></td></tr><tr><td>A command longer than a one-off call</td><td>Launch it detached inside the VM, output to a log file.</td><td><code class="inline">nohup … &gt;~/logs/job.log 2&gt;&amp;1 &amp;</code></td></tr><tr><td>A process that comes back after a restore</td><td>An enabled service (systemd/OpenRC) plus a disk snapshot.</td><td><a href="#always-on-services">Always-on services</a></td></tr><tr class="tot"><td>The output of a past command</td><td>The log file you redirected to, or the service journal.</td><td><code class="inline">tail ~/logs/job.log</code>, <code class="inline">journalctl -u myapp</code></td></tr></tbody></table>
+      <div class="call warn"><b>A plain <code class="inline">devsky stop</code> returns the machine to the pool.</b> Your next <code class="inline">devsky start</code> may be a different machine. To get the same disk back — enabled services and log files included — take a <b>snapshot</b> before stopping (<code class="inline">devsky snapshot</code>), or keep the session from <a href="/compte">/compte</a>: the VM then stays paused, reserved for your account, and the next start resumes the same disk.</div>
+      <h3>What comes back after a restore</h3>
+      <table class="tbl"><thead><tr><th scope="col">Process</th><th scope="col">After stopping, then restoring the disk</th></tr></thead><tbody><tr><td>A service enabled at boot (systemd, OpenRC)</td><td>Starts again by itself when the restored VM boots.</td></tr><tr><td>A hand-started process (dev server, nohup job, tunnel)</td><td>Does not come back. Start it again — or make it a service.</td></tr><tr class="tot"><td>A background command still running at stop</td><td>It ends with the VM shutdown.</td></tr></tbody></table>
+      <div class="cards">
+        <a class="card" href="#auto-stop"><span class="k">02 · Auto-stop</span><h3>There is none</h3><p>What really stops a VM, and how to read the next charge.</p><span class="go">Read →</span></a>
+        <a class="card" href="#always-on-services"><span class="k">03 · Always-on services</span><h3>24/7, self-restarting</h3><p>A systemd or OpenRC service that returns after a restore.</p><span class="go">Read →</span></a>
+        <a class="card" href="#background-commands"><span class="k">04 · Background commands</span><h3>Long jobs, no hangover</h3><p>Start long work detached, follow its log, read its exit code, stop it.</p><span class="go">Read →</span></a>
+        <a class="card" href="#command-history"><span class="k">05 · Command history</span><h3>Where the output lives</h3><p>Journals and log files inside the VM — and what survives a stop.</p><span class="go">Read →</span></a>
+      </div>
+    </section>
+
+    <section class="step" id="auto-stop">
+      <div class="step-head"><span class="step-n">02</span><h2>Auto-stop: there is none</h2></div>
+      <p class="intro">There is <b>no auto-stop timer</b> on Devsky: no deadline at start, nothing to extend, no option to turn off. A VM starts, then keeps running — and billing — until one of two things happens.</p>
+      <ul class="note" style="list-style:none;padding-left:0">
+        <li><b>You stop it</b> — <code class="inline">devsky stop</code> or the stop button on <code class="inline">/compte</code>. The current 30-minute block stays due in full.</li>
+        <li><b>Your credit cannot pay the next block</b> ($0.01). Billing then stops the VM — and the work inside it. Top up, then start again.</li>
+      </ul>
+      <p class="note">That second case is also the only way a VM “stops by itself”: not a timer, an empty balance. If a machine stopped without you asking, check the credit first.</p>
+      <div class="code"><div class="code-top"><span class="file">terminal</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>devsky status            # account, running VMs, next charge
+# on the site: /compte (balance, hours left, countdown to next block)</code></pre></div>
+      <table class="tbl"><thead><tr><th scope="col"></th><th scope="col">Cost</th></tr></thead><tbody><tr><td>One block</td><td>$0.01 every 30 minutes while the VM runs</td></tr><tr><td>One day</td><td>$0.48</td></tr><tr><td>$1 of credit</td><td>100 blocks = 50 hours of VM</td></tr><tr><td>$5 of credit</td><td>250 hours ≈ 10 days</td></tr><tr class="tot"><td>Maximum duration</td><td>None — only your credit</td></tr></tbody></table>
+      <h3>Keep a VM running: the checklist</h3>
+      <p class="note"><b>1.</b> Top up for longer than the job needs — a 24/7 workload costs $0.48/day per VM. <b>2.</b> Check balance and next charge with <code class="inline">devsky status</code> before launching long work. <b>3.</b> To pause without losing the disk, snapshot (<code class="inline">devsky snapshot</code>) or keep the session from <code class="inline">/compte</code> instead of a plain stop.</p>
+      <div class="call warn"><b>Snapshot before the credit dies.</b> When credit runs out, billing stops the VM for you — you no longer get to save anything at that point. If the disk matters, snapshot <b>before</b> the balance hits zero.</div>
+    </section>
+
+    <section class="step" id="always-on-services">
+      <div class="step-head"><span class="step-n">03</span><h2>Always-on services, 24/7</h2></div>
+      <p class="intro">To run a server, bot or worker around the clock you need two things: <b>credit</b> on the account (there is no auto-stop to disable — see <a href="#auto-stop">Auto-stop</a>), and the process installed as a <b>service enabled at boot</b>. Unit files live under <code class="inline">/etc</code>, part of the disk: after a restore, the service starts by itself.</p>
+      <div class="call"><b>Install your runtime first.</b> The images are minimal (<code class="inline">git</code>, <code class="inline">sudo</code>, SSH) — Node.js in these examples is not preinstalled. Install what your app needs inside the VM.</div>
+      <h3>Debian: a systemd service</h3>
+      <div class="code"><div class="code-top"><span class="file">/etc/systemd/system/myapp.service — inside the VM</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>[Unit]
+Description=My app
+After=network.target
+
+[Service]
+User=devsky
+WorkingDirectory=/home/devsky/myapp
+ExecStart=/usr/bin/node server.js
+Restart=always
+
+[Install]
+WantedBy=multi-user.target</code></pre></div>
+      <div class="code"><div class="code-top"><span class="file">enable and check</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>sudo systemctl daemon-reload
+sudo systemctl enable --now myapp
+sudo systemctl status myapp     # service state
+journalctl -u myapp -f          # its logs, live</code></pre></div>
+      <p class="note"><code class="inline">Restart=always</code> also restarts the process if it crashes, not only at VM boot.</p>
+      <h3>Alpine: an OpenRC service</h3>
+      <p class="note">Alpine has no systemd. The equivalent is an OpenRC script, enabled with <code class="inline">rc-update</code>:</p>
+      <div class="code"><div class="code-top"><span class="file">/etc/init.d/myapp — inside the VM</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>#!/sbin/openrc-run
+name=&quot;My app&quot;
+description=&quot;My app&quot;
+directory=&quot;/home/devsky/myapp&quot;
+command=&quot;/usr/bin/node&quot;
+command_args=&quot;server.js&quot;
+command_background=&quot;yes&quot;
+pidfile=&quot;/run/${RC_SVCNAME}.pid&quot;
+output_log=&quot;/var/log/myapp.log&quot;
+error_log=&quot;/var/log/myapp.log&quot;
+
+depend() {
+    need net
+}</code></pre></div>
+      <div class="code"><div class="code-top"><span class="file">enable and check</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>sudo chmod +x /etc/init.d/myapp
+sudo rc-update add myapp default    # start at boot
+sudo rc-service myapp start
+sudo rc-service myapp status
+tail -f /var/log/myapp.log          # its logs</code></pre></div>
+      <h3>After a stop: the snapshot carries the service</h3>
+      <p class="note">A plain <code class="inline">devsky stop</code> returns the machine to the pool — your service, on its disk, does not follow. Snapshot after enabling the service, then restore whenever you want it back:</p>
+      <div class="code"><div class="code-top"><span class="file">terminal</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>devsky snapshot          # save disk, shut VM down, free the slot
+devsky snapshots         # list your snapshots
+devsky restore &lt;id&gt;      # fresh VM from the snapshot (one block billed)
+
+# after the restore the enabled service starts by itself:
+devsky terminal 1        # then check: systemctl status myapp  (or rc-service myapp status)</code></pre></div>
+      <table class="tbl"><thead><tr><th scope="col">Process</th><th scope="col">After stop, then restore</th></tr></thead><tbody><tr><td>Enabled service + snapshot taken</td><td>Starts again by itself.</td></tr><tr><td>Hand-started process + snapshot taken</td><td>Does not come back — restart it, or make it a service.</td></tr><tr class="tot"><td>No snapshot, plain stop</td><td>Disk went back to the pool: restore your latest snapshot, if any.</td></tr></tbody></table>
+      <h3>Reaching the service</h3>
+      <p class="note">Devsky assigns no automatic public URL to VM ports. The reliable route is an SSH tunnel to your machine: add <code class="inline">-L 3000:localhost:3000</code> to the SSH command <code class="inline">devsky terminal</code> shows (for a service listening on the VM's port 3000), then open <code class="inline">http://localhost:3000</code> locally.</p>
+    </section>
+
+    <section class="step" id="background-commands">
+      <div class="step-head"><span class="step-n">04</span><h2>Background commands</h2></div>
+      <p class="intro">A one-off call waits for the command to finish. For long work — builds, installs, data processing, dev servers — launch it <b>detached inside the VM</b>, then walk away: the job keeps running after you close your terminal. Devsky has no server-side “detach” mode: the VM itself carries the job, with <code class="inline">nohup</code>, a service, or <code class="inline">systemd-run</code>.</p>
+      <h3>One-off calls are for short commands</h3>
+      <div class="code"><div class="code-top"><span class="file">terminal</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>devsky connect &#x27;uname -a&#x27;      # run in the VM, print the output
+devsky connect &#x27;./tests.sh&#x27;   # the CLI waits at most 70 seconds</code></pre></div>
+      <p class="note">A one-off call's output is shown to you once; nothing is kept in the VM unless the command itself redirects to a file (see <a href="#command-history">Command history</a>). Long jobs use the patterns below.</p>
+      <h3>Start a long job, then leave</h3>
+      <div class="code"><div class="code-top"><span class="file">inside the VM (devsky terminal 1)</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>mkdir -p ~/logs
+cd ~/myapp
+nohup npm run build &gt;~/logs/build.log 2&gt;&amp;1 &amp;
+echo $!                        # the PID — note it down</code></pre></div>
+      <p class="note">Or launch the same job with one short call from your machine — the call returns immediately, the job stays in the VM:</p>
+      <div class="code"><div class="code-top"><span class="file">terminal</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>devsky connect &#x27;mkdir -p ~/logs &amp;&amp; cd ~/myapp &amp;&amp; nohup npm run build &gt;~/logs/build.log 2&gt;&amp;1 &amp; echo started&#x27;</code></pre></div>
+      <div class="code"><div class="code-top"><span class="file">follow the output, inside the VM</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>tail -f ~/logs/build.log      # live; Ctrl+C leaves the follow, not the job
+ps aux | grep &#x27;npm run build&#x27;  # still running?</code></pre></div>
+      <h3>Read the exit code at the end</h3>
+      <p class="note">A detached job reports its exit code to nobody. Write it to a file, with the job itself:</p>
+      <div class="code"><div class="code-top"><span class="file">inside the VM</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>nohup sh -c &#x27;npm run build; echo $? &gt; ~/logs/build.exit&#x27; &gt;~/logs/build.log 2&gt;&amp;1 &amp;
+# later:  cat ~/logs/build.exit   →   0 means the build passed</code></pre></div>
+      <div class="call warn"><b>No automatic retries.</b> If a one-off call times out or fails mid-flight, Devsky does not re-run it for you. Before starting a job again, check it is not already running in the VM (<code class="inline">ps</code>, the log file) — a duplicate can waste a block or corrupt shared files.</div>
+      <h3>Debian: systemd-run, no permanent unit</h3>
+      <p class="note">On Debian, <code class="inline">systemd-run</code> starts a command as a throwaway service: journal included, clean stop, no unit file to write. Good for a dev server or a one-off job:</p>
+      <div class="code"><div class="code-top"><span class="file">inside the VM (Debian only)</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>sudo systemd-run --unit=mybuild --working-directory=/home/devsky/myapp npm run build
+journalctl -u mybuild -f        # output, live
+systemctl status mybuild        # running? exit code?
+sudo systemctl stop mybuild     # stop the job</code></pre></div>
+      <h3>Stop a background job</h3>
+      <div class="code"><div class="code-top"><span class="file">inside the VM</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code>kill &lt;pid&gt;                       # SIGTERM to the nohup job
+pkill -f &#x27;npm run build&#x27;         # … or by command pattern
+systemctl stop mybuild           # … or a systemd-run / enabled service</code></pre></div>
+      <p class="note">Start with the polite signal (<code class="inline">kill</code>, <code class="inline">systemctl stop</code>) so the job can close its files. <code class="inline">kill -9</code> is only for a process that no longer answers.</p>
+      <div class="call warn"><b>What ends a background job:</b> closing your laptop or terminal does not — <code class="inline">nohup</code> keeps going in the VM. Stopping the VM (<code class="inline">devsky stop</code>, snapshot, or credit running out) does, and the job does not resume on restore. To survive a VM restart, make it an <a href="#always-on-services">always-on service</a>.</div>
+    </section>
+
+    <section class="step" id="command-history">
+      <div class="step-head"><span class="step-n">05</span><h2>Command history and logs</h2></div>
+      <p class="intro">To be direct: <b>Devsky does not collect your command output</b>. There is no <code class="inline">devsky history</code> command and no history panel in the account. What you can re-read later is what lives <b>inside the VM</b> — a service's journal, or the log file your command wrote. It is all on the VM disk: available while it runs, and after a restore if the disk comes back (snapshot or kept session).</p>
+      <h3>Where the output is, by source</h3>
+      <table class="tbl"><thead><tr><th scope="col">Source</th><th scope="col">Re-read the output</th></tr></thead><tbody><tr><td>A systemd service (Debian)</td><td><code class="inline">journalctl -u myapp</code> · <code class="inline">--since today</code> · <code class="inline">-f</code> to follow live</td></tr><tr><td>An OpenRC service (Alpine)</td><td>The file named by <code class="inline">output_log</code> / <code class="inline">error_log</code>: <code class="inline">tail -f /var/log/myapp.log</code></td></tr><tr><td>A <code class="inline">nohup</code> or <code class="inline">systemd-run</code> job</td><td>Your redirection file: <code class="inline">tail -f ~/logs/job.log</code></td></tr><tr><td>Your interactive shell</td><td><code class="inline">history</code> in that shell; shell history is written to the VM disk</td></tr><tr class="tot"><td>A one-off <code class="inline">devsky connect 'cmd'</code></td><td>Shown once, on your machine. To keep it, redirect inside the VM: <code class="inline">&gt;~/logs/cmd.log 2&gt;&amp;1</code></td></tr></tbody></table>
+      <div class="call"><b>The habit to build:</b> for any job whose output you may want later, use <code class="inline">~/logs/&lt;job&gt;.log</code> for output and <code class="inline">~/logs/&lt;job&gt;.exit</code> for the exit code (see <a href="#background-commands">Background commands</a>).</div>
+      <h3>See what is running now</h3>
+      <div class="code"><div class="code-top"><span class="file">inside the VM</span><button class="copy" type="button" aria-label="Copy">Copy</button></div><pre><code># Debian — hungriest first:
+ps aux --sort=-%mem | head -20
+ps aux --sort=-%cpu | head -20
+
+# Alpine (busybox):
+ps
+top -b -n 1 | head -20</code></pre></div>
+      <h3>After the VM stops</h3>
+      <p class="note">A plain <code class="inline">devsky stop</code> returns the machine to the pool, and its log files go with its disk — unreadable from then on. Two ways back:</p>
+      <p class="note"><b>Snapshot taken before stopping:</b> <code class="inline">devsky restore &lt;id&gt;</code> brings the same disk into a fresh VM (one block billed) — logs and services included. This is the way to prefer.<br><b>Kept session</b> from <code class="inline">/compte</code> (“Keep session data”): the VM stays paused, reserved for your account, and the next start resumes the same disk.</p>
+      <div class="call warn"><b>No snapshot, no kept session, no re-read.</b> If the VM went back to the pool without a snapshot, there is nowhere Devsky kept your logs: the disk was returned. Snapshot before a stop whose output you will want later.</div>
+      <p class="note">Not to be confused: <code class="inline">devsky status</code> and <code class="inline">/compte</code> show your <b>billing</b> (blocks charged, next charge, balance), not your commands. Command history is built inside the VM — journals and log files above.</p>
+    </section>
+
+    <section class="step" id="next">
+      <div class="step-head"><span class="step-n">→</span><h2>Next steps</h2></div>
+      <div class="cards">
+        <a class="card" href="/get-started"><span class="k">Quickstart</span><h3>A full VM in two minutes</h3><p>Install the CLI, sign in, start, connect, stop.</p><span class="go">Read the quickstart →</span></a>
+        <a class="card" href="/fr/docs/long-running-tasks" hreflang="fr"><span class="k">Français</span><h3>Exécuter un travail et le garder en marche</h3><p>La même section, dans la documentation française.</p><span class="go">Lire en français →</span></a>
+        <a class="card" href="/compte"><span class="k">Dashboard</span><h3>Top up and manage VMs</h3><p>Balance, next charge, snapshots and kept sessions.</p><span class="go">Open /compte →</span></a>
+        <a class="card" href="/"><span class="k">Devsky</span><h3>Back to the site</h3><p>Pricing and the pool behind the machines.</p><span class="go">Back to the site →</span></a>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>© 2026 Devsky · VPS for AI agents</span>
+      <nav aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/fr/docs/long-running-tasks" hreflang="fr">Français</a>
+        <a href="/get-started">Quickstart</a>
+        <a href="/connexion">Sign in</a>
+        <a href="/compte">Account</a>
+      </nav>
+    </footer>
+  </main>
+</div>
+<script>
+
+(function () {
+  // Copy buttons
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('.copy');
+    if (!button) return;
+    var block = button.closest('.code');
+    var code = block && block.querySelector('pre code');
+    if (!code) return;
+    var text = code.innerText;
+    var done = function () {
+      var previous = button.textContent;
+      button.textContent = 'Copied';
+      button.classList.add('ok');
+      clearTimeout(button._t);
+      button._t = setTimeout(function () {
+        button.textContent = previous;
+        button.classList.remove('ok');
+      }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {});
+    } else {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand('copy'); done(); } catch (error) {}
+      document.body.removeChild(area);
+    }
+  });
+
+  // Highlight the section currently in view
+  var links = Array.prototype.slice.call(document.querySelectorAll('.side-nav a[href^="#"]'));
+  var targets = links.map(function (link) {
+    return document.querySelector(link.getAttribute('href'));
+  }).filter(Boolean);
+  if ('IntersectionObserver' in window && targets.length) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (link) {
+          link.classList.toggle('on', link.getAttribute('href') === '#' + entry.target.id);
+        });
+      });
+    }, { rootMargin: '-20% 0px -65% 0px', threshold: 0 });
+    targets.forEach(function (target) { observer.observe(target); });
+  }
+})();
+
+// Boat-mirrored sub-paths: /long-running-tasks/auto-stop etc. land on this page;
+// scroll to the matching section (the path never reaches the static file).
+(function () {
+  var seg = location.pathname.split('/').filter(Boolean).pop();
+  var ids = ['overview', 'auto-stop', 'always-on-services', 'background-commands', 'command-history'];
+  if (seg && ids.indexOf(seg) >= 0 && !location.hash) {
+    var el = document.getElementById(seg);
+    if (el) { el.scrollIntoView(); try { history.replaceState(null, '', '#' + seg); } catch (e) {} }
+  }
+})();
+</script>
+</body>
+</html>

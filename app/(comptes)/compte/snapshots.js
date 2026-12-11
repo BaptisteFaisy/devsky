@@ -7,7 +7,7 @@ const T = {
   fr: {
     title: 'Vos snapshots',
     intro: 'Vos sessions sauvegardées. Démarrez-en une pour lancer une VM avec exactement cet état.',
-    empty: 'Aucune snapshot pour le moment. Cochez « Conserver les données » avant d’arrêter une VM.',
+    empty: 'Aucune snapshot pour le moment. Cochez « Conserver les données (snapshot) » avant d’arrêter une VM.',
     start: 'Démarrer',
     starting: 'Démarrage…',
     rename: 'Renommer',
@@ -22,7 +22,7 @@ const T = {
   en: {
     title: 'Your snapshots',
     intro: 'Your saved sessions. Start one to launch a VM with exactly that state.',
-    empty: 'No snapshot yet. Tick “Keep session data” before stopping a VM.',
+    empty: 'No snapshot yet. Tick “Keep session data (snapshot)” before stopping a VM.',
     start: 'Start',
     starting: 'Starting…',
     rename: 'Rename',

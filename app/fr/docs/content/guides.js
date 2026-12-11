@@ -157,8 +157,8 @@ devsky terminal 3`,
         lang: 'bash',
         title: 'Terminal',
         code: `devsky snapshots
-devsky restore 42
-devsky restore 42`,
+devsky restore snap-a1b2c3d4
+devsky restore snap-a1b2c3d4`,
       },
       {
         t: 'note',
@@ -275,67 +275,6 @@ rc-update add monapp default`,
   },
 
   {
-    slug: 'guides/commandes-longues',
-    group: 'Guides',
-    title: 'Commandes longues et arrière-plan',
-    desc: 'Garder une commande après la fermeture du terminal, suivre sa sortie et la retrouver après une reconnexion SSH.',
-    keywords: 'longue duree arriere plan background screen nohup tmux processus detach',
-    blocks: [
-      {
-        t: 'p',
-        text: "Une commande lancée dans un terminal SSH s'arrête quand la connexion se ferme. Pour un build, un entraînement ou un serveur, détachez-la de la session : elle continue dans la VM, même si votre poste se déconnecte.",
-      },
-      { t: 'h2', text: 'screen, déjà installé' },
-      {
-        t: 'p',
-        text: "L'image Debian fournit `screen`. Créez une session nommée, lancez la commande, puis détachez-vous avec `Ctrl-A` puis `D`.",
-      },
-      {
-        t: 'code',
-        lang: 'bash',
-        title: 'Dans la VM',
-        code: `screen -S build
-make -j8
-# Ctrl-A puis D pour détacher
-screen -ls
-screen -r build`,
-      },
-      {
-        t: 'p',
-        text: "La commande continue quand vous fermez le terminal. Reconnectez-vous avec `devsky terminal 1`, puis `screen -r build` pour retrouver la sortie et le processus.",
-      },
-      { t: 'h2', text: 'nohup et un fichier de log' },
-      {
-        t: 'code',
-        lang: 'bash',
-        title: 'Sans session interactive',
-        code: `nohup ./train.sh > train.log 2>&1 &
-echo $! > train.pid
-tail -f train.log`,
-      },
-      {
-        t: 'p',
-        text: "`nohup` ignore la déconnexion ; `&` rend la main ; le PID permet de suivre ou d'arrêter la commande. C'est utile dans un script, ou quand vous n'avez pas besoin de revenir dans un terminal interactif.",
-      },
-      { t: 'h2', text: 'Ce qui survit à un arrêt de VM' },
-      {
-        t: 'ul',
-        items: [
-          "Une commande détachée survit à la fermeture de votre terminal, pas à l'arrêt de la VM.",
-          "`devsky stop` ou un crédit épuisé arrête la machine : le processus disparaît avec elle.",
-          "Pour retrouver l'environnement, prenez une snapshot après l'installation ; les processus, eux, ne reviennent pas.",
-        ],
-      },
-      {
-        t: 'note',
-        kind: 'tip',
-        title: 'Un service plutôt qu’une commande',
-        text: "Si la commande doit repartir seule après un redémarrage, faites-en un service systemd (Debian) ou OpenRC (Alpine) : voir [Faire tourner un service](/fr/docs/guides/service-permanent).",
-      },
-    ],
-  },
-
-  {
     slug: 'guides/venir-de-boat',
     group: 'Guides',
     title: 'Venir de Boat',
@@ -350,7 +289,7 @@ tail -f train.log`,
         t: 'table',
         head: ['Boat', 'Devsky'],
         rows: [
-          ['Sandbox de 2 à 16 vCPU', 'Une seule taille : 8 vCPU, 3 Go, 40 Go'],
+          ['Sandbox de 2 à 16 vCPU', 'Une seule taille : 30 vCPU, 15 Go, 200 Go'],
           ['Ubuntu', 'Debian 13 ou Alpine 3.25'],
           ['Facturation à la seconde', 'Blocs de 30 minutes à 0,01 $'],
           ['API REST et SDK', 'CLI et site, pas d’API publique'],
