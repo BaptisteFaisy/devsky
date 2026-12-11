@@ -2,9 +2,10 @@
 
 État : **production** depuis le 2026-12-11 sur le R630. Le service
 `devsky-api.service` garde le même contrat HTTP que le pool libvirt ; seuls
-les nouveaux baux partent sur Firecracker. Les deux baux libvirt encore
-actifs au moment de la bascule (`warm-1` et `alpine-warm-1`) ont été
-conservés et ne sont pas interrompus.
+les nouveaux baux partent sur Firecracker. Au moment de la bascule, deux
+baux libvirt étaient actifs (`warm-1` et `alpine-warm-1`). Le bail Debian
+`warm-1`, expiré, a été libéré le 2026-12-11 pour rendre un slot disponible
+et son disque a été réinitialisé ; `alpine-warm-1` reste actif.
 
 Ce dossier contient le runtime ; le shim qui le branche à l'API est un
 fichier d'exploitation du R630 (`/home/baptiste/alpine-vm/devsky-microvm-api.py`),
@@ -33,11 +34,12 @@ par nom dans `/api/vms`, donc les noms microVM fonctionnent sans entrée DNS.
 Le site a un timeout de 15 s : le shim rend la main dès que le slot est
 réservé, puis vérifie SSH dans un thread et publie `starting` / `running`.
 
-Au moment de la bascule, l'API rapportait `host_running=2`, `host_max=2`,
-`available=0` : les deux slots étaient occupés par les baux libvirt. Le cap
-mémoire confirme **0 microVM** tant que ces deux baux tournent ; une microVM
-ne démarrera qu'après libération d'un bail, sans dépasser deux machines ni
-la mémoire réservable.
+À la bascule, l'API rapportait `host_running=2`, `host_max=2`,
+`available=0`. Après libération de `warm-1`, elle rapporte
+`host_running=1`, `host_max=2`, `available=1` : le slot 1
+(`warm-8`/`alpine-warm-8`) est libre, `alpine-warm-1` reste réservé et le
+cap mémoire autorise **1 microVM**. Aucune microVM de production n'a encore
+démarré ; le premier démarrage réel reste à faire.
 
 ## Résultats mesurés
 
@@ -195,9 +197,10 @@ suppriment les disques à l'arrêt.
 
 ## Reste à faire
 
-- Vérifier le premier démarrage réel de production quand un bail legacy
-  libère un slot : `/api/vm/start` → `warm-8`/`warm-9`, `/api/exec`,
-  `/api/vm/stop`, puis le deuxième slot et le troisième refus.
+- Le slot 1 est libre ; vérifier le premier démarrage réel de production :
+  `/api/vm/start` → `warm-8`/`warm-9`, `/api/exec`, `/api/vm/stop`, puis le
+  deuxième slot et le troisième refus. Aucun démarrage réel n'a encore eu
+  lieu.
 - Ajouter `curl` (ou les outils d'agent) à l'image Alpine si un bail doit
   l'utiliser.
 - Snapshots, disque persistant, IP publique et scheduler multi-hôtes restent
