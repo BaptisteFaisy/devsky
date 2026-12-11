@@ -4,14 +4,21 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+# Banc R630 uniquement : aucune microVM sur la machine de travail MS.
+HOST="${MICROVM_HOST:-debian}"
+if [ "$(uname -n)" != "$HOST" ]; then
+  echo "microVM: hôte $(uname -n) refusé (banc R630 uniquement, attendu $HOST)" >&2
+  exit 2
+fi
+
 ID="${1:-0}"
 case "$ID" in
   ''|*[!0-9]*) echo "usage: $0 [id 0-250]" >&2; exit 2 ;;
 esac
 [ "$ID" -le 250 ] || { echo "id trop grand (max 250)" >&2; exit 2; }
 
-VCPUS="${VCPUS:-4}"
-MEM_MIB="${MEM_MIB:-8192}"
+VCPUS="${VCPUS:-30}"
+MEM_MIB="${MEM_MIB:-15360}"
 case "$VCPUS" in ''|*[!0-9]*) echo "VCPUS invalide" >&2; exit 2 ;; esac
 case "$MEM_MIB" in ''|*[!0-9]*) echo "MEM_MIB invalide" >&2; exit 2 ;; esac
 [ "$VCPUS" -ge 1 ] && [ "$VCPUS" -le 32 ] || { echo "VCPUS doit être entre 1 et 32" >&2; exit 2; }
@@ -43,7 +50,7 @@ if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
   exit 1
 fi
 
-MAX_VMS="${MAX_VMS:-3}"
+MAX_VMS="${MAX_VMS:-2}"
 case "$MAX_VMS" in ''|*[!0-9]*) echo "MAX_VMS invalide" >&2; exit 2 ;; esac
 [ "$MAX_VMS" -ge 1 ] && [ "$MAX_VMS" -le 250 ] || { echo "MAX_VMS doit être entre 1 et 250" >&2; exit 2; }
 command -v flock >/dev/null 2>&1 || { echo "flock manquant" >&2; exit 1; }

@@ -9,15 +9,20 @@ froid, empreinte mémoire et densité, avec le même hôte R630.
 
 ## Résultats mesurés
 
-R630 (Dell PowerEdge, Debian 13) et baptiste-MS-7D18 (12 vCPU, 31 GiB),
-le 2026-12-11. Firecracker **1.18.0**, noyau **6.18.36** (artefact CI
-Firecracker), Alpine **3.22.2**, **4 vCPU**, **8 GiB** de RAM et disque ext4
-de **40 GiB** (≈ 25–27 Mio réellement alloués par copie). Maximum **3 microVM
-en marche par hôte**.
+R630 (Dell PowerEdge, Debian 13, 80 vCPU, 31 GiB), le 2026-12-11.
+Firecracker **1.18.0**, noyau **6.18.36** (artefact CI Firecracker),
+Alpine **3.22.2**, **30 vCPU**, **15 GiB** de RAM et disque ext4 de
+**40 GiB** (≈ 25–27 Mio réellement alloués par copie). Maximum **2 microVM
+en marche, sur le R630 uniquement** : la machine `baptiste-MS-7D18` ne doit
+pas héberger de microVM.
 
 `ready` = le marqueur `MICROVM_READY` est écrit après le lancement d'OpenSSH.
 `ssh` = la première commande SSH réussie. Les deux sont mesurés depuis le début
 de `up.sh`, donc **création du tap et copie du disque comprises**.
+
+Les mesures ci-dessous datent du réglage initial du banc (4 vCPU / 8 GiB,
+3 VM maximum, deux hôtes). Le réglage courant est 30 vCPU / 15 GiB, 2 VM
+maximum, R630 uniquement.
 
 Démarrages séquentiels (5) :
 
@@ -43,9 +48,10 @@ Un quatrième `up.sh` est refusé : `limite de 3 microVM en marche atteinte`.
 Le R630 passe de 3,9 Go à 4,9 Go utilisés avec les trois VM ; il reste 27 Go
 disponibles. Chaque invité voit bien 4 vCPU, 7 965 MiB et 39,1 GiB.
 
-### Deuxième hôte : baptiste-MS-7D18
+### Deuxième hôte : baptiste-MS-7D18 (mesure historique)
 
-Le même banc tourne sur la machine MS (12 vCPU, 31 GiB), avec la même limite :
+Ce banc ne tourne plus sur la machine MS. La mesure ci-dessous date du réglage
+initial ; le R630 est désormais le seul hôte autorisé :
 
 | VM | ready (ms) | SSH (ms) | RSS hôte (KiB) |
 |---|---|---|---|
@@ -91,28 +97,30 @@ chaud, quand il est utilisé, fait un `virsh resume` en ~0,4 s).
 
 ## Utilisation
 
-Prérequis : x86_64, `/dev/kvm` accessible à l'utilisateur, `sudo` pour créer
-les tap, `curl`, `mke2fs`, `ssh-keygen`, `flock`, ~1 Go de disque libre.
+Prérequis : R630 (`debian`), x86_64, `/dev/kvm` accessible à l'utilisateur,
+`sudo` pour créer les tap, `curl`, `mke2fs`, `ssh-keygen`, `flock`,
+~1 Go de disque libre.
 
 ```bash
 cd microvm
 
 ./build.sh          # télécharge Firecracker, le noyau, Alpine ; construit build/rootfs.ext4
-./up.sh 0           # démarre la microVM 0 (172.16.0.2) et attend SSH
+./cli.sh start      # démarre vm0 (172.16.0.2) : 30 vCPU / 15 GiB
+./cli.sh start 1    # démarre vm1 (172.16.1.2) : deuxième et dernière
+./cli.sh status     # état de vm0 et vm1
+./cli.sh ssh 0      # shell SSH dans vm0
 ./bench.sh 5        # 5 démarrages séquentiels, min/avg/max
-./down.sh 0         # arrête la microVM 0
-./down.sh all       # arrête toutes celles de ce banc
+./cli.sh stop all   # arrête toutes les microVM du banc
 ```
 
 `up.sh <id>` utilise `fc-tap<id>`, `172.16.<id>.1` côté hôte et
 `172.16.<id>.2` côté invité. `down.sh` supprime le tap et le disque éphémère.
 
-Les valeurs par défaut sont **4 vCPU, 8 192 MiB et 3 VM en marche** ; elles se
-surchargent par environnement :
+Les valeurs par défaut sont **30 vCPU, 15 360 MiB et 2 VM en marche** ; elles
+se surchargent par environnement pour une mesure ponctuelle :
 
 ```bash
 VCPUS=2 MEM_MIB=4096 ./up.sh 1
-MAX_VMS=3 ./up.sh 2
 ```
 
 ## Structure
@@ -122,6 +130,7 @@ microvm/
   build.sh    # Firecracker + noyau + rootfs Alpine + image ext4
   up.sh       # tap, copie du disque, config JSON, démarrage, attente de SSH
   down.sh     # arrêt, suppression du tap et du disque
+  cli.sh      # CLI du banc : start / stop / status / ssh (R630 uniquement)
   bench.sh    # mesures ready/SSH/RSS
   build/      # artefacts téléchargés (ignoré par Git)
   run/        # configs, logs série, disques éphémères (ignoré par Git)
@@ -152,9 +161,9 @@ L'image est construite en chroot : `apk add openssh sudo`, utilisateur
 
 ## Plan de bascule
 
-1. **Runtime** (ce banc) : Firecracker, 4 vCPU / 8 GiB / 40 GiB, image Alpine,
-   réseau tap, SSH, disque éphémère par VM, maximum 3 VM en marche par hôte
-   (R630 et baptiste-MS-7D18).
+1. **Runtime** (ce banc) : Firecracker, 30 vCPU / 15 GiB / 40 GiB, image Alpine,
+   réseau tap, SSH, disque éphémère par VM, maximum 2 VM en marche sur le R630
+   uniquement.
 2. **API** : remplacer les appels `virsh`/`fastvm` de `devsky-api.py` par un
    gestionnaire Firecracker (start, stop, status), garder les routes et la CLI.
 3. **Comptes et facturation** : brancher les baux, le crédit et les blocs de
