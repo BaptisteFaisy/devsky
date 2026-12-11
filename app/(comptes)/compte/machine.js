@@ -28,7 +28,7 @@ const T = {
     stopping: 'Arrêt…',
     snapshotOn: 'Conserver les données (snapshot)',
     snapshotName: 'Nom de la snapshot (facultatif)',
-    snapshotHint: 'Le disque de la VM est sauvegardé avec un nom, la VM s’éteint et revient au pool ; démarrez la snapshot pour retrouver cet état.',
+    snapshotHint: 'Sans cette case, arrêter la VM remet son disque à zéro : les fichiers non sauvegardés sont perdus. Cochée, le disque est sauvegardé avec un nom, la VM s’éteint et revient au pool ; démarrez la snapshot pour retrouver cet état.',
     snapshotting: 'Sauvegarde…',
     snapshotNotice: 'Snapshot sauvegardée : la machine est libérée. Retrouvez-la sous « Vos snapshots » pour démarrer une VM dans cet état.',
     snapshotError: 'Sauvegarde impossible.',
@@ -38,6 +38,7 @@ const T = {
     copiedF: 'copiée',
     startError: 'Démarrage impossible.',
     stopError: 'Arrêt impossible.',
+    stopHint: 'Sans la case snapshot, arrêter la VM remet son disque à zéro : les fichiers non sauvegardés sont perdus.',
     accountError: 'Compte indisponible.',
   },
   en: {
@@ -61,7 +62,7 @@ const T = {
     stopping: 'Stopping…',
     snapshotOn: 'Keep session data (snapshot)',
     snapshotName: 'Snapshot name (optional)',
-    snapshotHint: 'The VM disk is saved with a name, the VM shuts down and returns to the pool; start the snapshot to get that state back.',
+    snapshotHint: 'Without this box, stopping the VM resets its disk: unsaved files are lost. With it, the disk is saved under a name, the VM shuts down and returns to the pool; start the snapshot to get that state back.',
     snapshotting: 'Saving…',
     snapshotNotice: 'Snapshot saved: the machine was released. Find it under “Your snapshots” to start a VM in that state.',
     snapshotError: 'Could not save the snapshot.',
@@ -71,6 +72,7 @@ const T = {
     copiedF: 'copied',
     startError: 'Could not start the VM.',
     stopError: 'Could not stop the VM.',
+    stopHint: 'Without the snapshot box, stopping the VM resets its disk: unsaved files are lost.',
     accountError: 'Account unavailable.',
   },
 };
@@ -528,6 +530,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian' }) {
             </button>
           </div>
 
+          <p className="small">{t.stopHint}</p>
           {error && <p className="hint warn">{error}</p>}
         </>
       )}
