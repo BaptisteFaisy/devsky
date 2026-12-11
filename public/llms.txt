@@ -1,0 +1,31 @@
+# Devsky
+
+> Devsky rents Linux VPS in Paris for AI agents: 30 vCPU, 15 GB of RAM and 200 GB of NVMe at $0.020 an hour. git, Codex, Claude Code, OpenCode and Pi are preinstalled, so a machine is ready when it starts.
+
+Devsky sells one product: a Debian 13 or Alpine 3.25 machine with 30 vCPU, 15 GB of DDR4 memory, 200 GB of SSD and a 9 ms network from Paris. Billing is 0.02 $ per hour, charged in 30-minute blocks of 0.01 $. There is no per-agent price: you pay for the machine, not for the number of agents on it. Machines are reached over a web terminal or SSH; the pool holds one Debian machine and one Alpine machine.
+
+## Product
+
+- [Home page (French)](https://devsky-eta.vercel.app/fr): the offer, the price, the comparison and the technical details.
+- [Home page (English)](https://devsky-eta.vercel.app/): the same page in English.
+- [Quickstart](https://devsky-eta.vercel.app/get-started): install the CLI, start a machine, connect in two minutes.
+- [Pricing and limits](https://devsky-eta.vercel.app/docs/tarifs): price per hour, billing blocks and what happens when credit runs out.
+
+## Comparison
+
+- [VPS comparison, 50 providers](https://devsky-eta.vercel.app/compare): price, vCPU, RAM, disk, price per vCPU, price predictability, ease of launch and raw CPU/NVMe performance, for 50 providers plus Devsky.
+
+## Documentation
+
+- [Documentation](https://devsky-eta.vercel.app/fr/docs): installation, CLI, machines, access, snapshots, account, billing, security, API and help.
+- [CLI reference](https://devsky-eta.vercel.app/fr/docs/cli): every command, the session model and the environment variables.
+- [HTTP API](https://devsky-eta.vercel.app/fr/docs/api/introduction): pool state, authenticated exec and the account routes the CLI uses.
+
+## Resources
+
+- [Resources](https://devsky-eta.vercel.app/fr/ressources): guides, documentation and references in one place.
+
+## Optional
+
+- [GitHub organisation](https://github.com/devsky-cloud): source code and issues.
+- [Status and help](https://devsky-eta.vercel.app/fr/docs/aide/statut): live pool status and the common errors.

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { SCORES } from './data.js';
 
 const money = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 2,
@@ -16,40 +17,93 @@ const RAM_FILTERS = [
 ];
 
 const SORTS = [
+  { key: 'overall', label: 'Best overall' },
   { key: 'value', label: 'Best price per vCPU' },
   { key: 'price', label: 'Lowest price' },
+  { key: 'predict', label: 'Most predictable pricing' },
+  { key: 'ease', label: 'Easiest to launch' },
+  { key: 'perf', label: 'Best raw performance' },
   { key: 'vcpu', label: 'Most vCPU' },
   { key: 'ram', label: 'Most RAM' },
   { key: 'disk', label: 'Most disk' },
 ];
 
-/* Le prix par vCPU compare des machines de tailles très différentes :
-   c'est le chiffre qui dit combien coûte la puissance. */
-function value(row) {
+/* Les trois critères hors prix, alignés sur la colonne du tableau. */
+const CRITERIA = [
+  { key: 'predict', label: 'Predictable pricing' },
+  { key: 'ease', label: 'Zero DevOps' },
+  { key: 'perf', label: 'CPU / NVMe' },
+];
+
+function pricePerVcpu(row) {
   if (!row.price) return Infinity;
   return row.price / row.vcpu;
 }
 
-function sortValue(row, key) {
-  if (key === 'value') return value(row);
-  if (key === 'price') return row.price ?? Infinity;
-  return -(row[key] ?? 0);
+/* Rang 1 = meilleur, calculé sur une colonne : plus petit pour un prix, plus
+   grand pour une note. */
+function rankMap(rows, value, lowerIsBetter) {
+  const sorted = [...rows].sort((a, b) =>
+    lowerIsBetter ? value(a) - value(b) : value(b) - value(a),
+  );
+  const ranks = new Map();
+  sorted.forEach((row, index) => ranks.set(row.id, index + 1));
+  return ranks;
 }
 
 export default function CompareTable({ rows }) {
   const [query, setQuery] = useState('');
   const [minRam, setMinRam] = useState(0);
   const [maxPrice, setMaxPrice] = useState(30);
-  const [sort, setSort] = useState('value');
+  const [sort, setSort] = useState('overall');
+
+  /* Toutes les lignes reçoivent leurs trois notes, et un rang par critère pour
+     le tri « Best overall ». */
+  const all = useMemo(
+    () =>
+      rows.map((row) => {
+        const scores = SCORES[row.id] || { predict: 3, ease: 3, perf: 3 };
+        return { ...row, ...scores };
+      }),
+    [rows],
+  );
+
+  const overall = useMemo(() => {
+    const price = rankMap(all, pricePerVcpu, true);
+    const predict = rankMap(all, (row) => row.predict, false);
+    const ease = rankMap(all, (row) => row.ease, false);
+    const perf = rankMap(all, (row) => row.perf, false);
+    const ranks = new Map();
+    all.forEach((row) => {
+      ranks.set(
+        row.id,
+        (price.get(row.id) + predict.get(row.id) + ease.get(row.id) + perf.get(row.id)) / 4,
+      );
+    });
+    return ranks;
+  }, [all]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return rows
+    return all
       .filter((row) => (q ? `${row.name} ${row.plan}`.toLowerCase().includes(q) : true))
       .filter((row) => row.ram >= minRam)
       .filter((row) => row.price === null || row.price <= maxPrice)
-      .sort((a, b) => sortValue(a, sort) - sortValue(b, sort));
-  }, [rows, query, minRam, maxPrice, sort]);
+      .sort((a, b) => {
+        if (sort === 'overall') return overall.get(a.id) - overall.get(b.id);
+        if (sort === 'value' || sort === 'price') {
+          const av = sort === 'value' ? pricePerVcpu(a) : a.price ?? Infinity;
+          const bv = sort === 'value' ? pricePerVcpu(b) : b.price ?? Infinity;
+          return av - bv;
+        }
+        if (sort === 'predict' || sort === 'ease' || sort === 'perf') {
+          return b[sort] - a[sort] || pricePerVcpu(a) - pricePerVcpu(b);
+        }
+        return (b[sort] ?? 0) - (a[sort] ?? 0) || pricePerVcpu(a) - pricePerVcpu(b);
+      });
+  }, [all, overall, query, minRam, maxPrice, sort]);
+
+  const filtered = Boolean(query) || minRam > 0 || maxPrice < 30;
 
   return (
     <>
@@ -105,8 +159,7 @@ export default function CompareTable({ rows }) {
       </div>
 
       <p className="vps-count">
-        {visible.length} of {rows.length} machines
-        {query || minRam || maxPrice < 30 ? ' · filters on' : ''}
+        {visible.length} of {all.length} machines{filtered ? ' · filters on' : ''}
       </p>
 
       <div className="vps-wrap">
@@ -120,12 +173,17 @@ export default function CompareTable({ rows }) {
               <th>Transfer</th>
               <th>$/month</th>
               <th>$/vCPU</th>
+              {CRITERIA.map((criterion) => (
+                <th key={criterion.key} className="vps-score-th">
+                  {criterion.label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {visible.map((row) => (
               <tr className={row.mine ? 'mine' : undefined} key={row.id}>
-                <td>
+                <td data-label="Provider">
                   <span className="vps-name">
                     {row.name}
                     {row.mine ? <em>you</em> : null}
@@ -133,17 +191,25 @@ export default function CompareTable({ rows }) {
                   <span className="vps-plan">{row.plan}</span>
                   {row.note ? <span className="vps-note">{row.note}</span> : null}
                 </td>
-                <td>{row.vcpu}</td>
-                <td>{row.ram >= 1 ? `${row.ram} GB` : `${Math.round(row.ram * 1024)} MB`}</td>
-                <td>{row.disk ? `${row.disk} GB` : 'extra'}</td>
-                <td>{row.transfer}</td>
-                <td>{row.price === null ? '—' : `$${money.format(row.price)}`}</td>
-                <td>{row.price === null ? '—' : `$${value(row).toFixed(2)}`}</td>
+                <td data-label="vCPU">{row.vcpu}</td>
+                <td data-label="RAM">{row.ram >= 1 ? `${row.ram} GB` : `${Math.round(row.ram * 1024)} MB`}</td>
+                <td data-label="Disk">{row.disk ? `${row.disk} GB` : 'extra'}</td>
+                <td data-label="Transfer">{row.transfer}</td>
+                <td data-label="$/month">{row.price === null ? '—' : `$${money.format(row.price)}`}</td>
+                <td data-label="$/vCPU">{row.price === null ? '—' : `$${pricePerVcpu(row).toFixed(2)}`}</td>
+                {CRITERIA.map((criterion) => (
+                  <td key={criterion.key} data-label={criterion.label}>
+                    <span className="vps-score" data-v={row[criterion.key]}>
+                      {row[criterion.key]}
+                      <i aria-hidden="true" style={{ width: `${row[criterion.key] * 5}px` }} />
+                    </span>
+                  </td>
+                ))}
               </tr>
             ))}
             {visible.length === 0 ? (
               <tr>
-                <td className="vps-empty" colSpan={7}>
+                <td className="vps-empty" colSpan={10}>
                   No provider matches these filters.
                 </td>
               </tr>

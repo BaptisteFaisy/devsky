@@ -207,7 +207,7 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 13.5px;
-  min-width: 860px;
+  min-width: 1080px;
 }
 .vps-table th {
   position: sticky;
@@ -356,11 +356,154 @@
   color: var(--ink);
 }
 
+/* Notes sur 5 des trois critères hors prix. */
+.vps-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.vps-score i {
+  display: inline-block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.vps-score[data-v="3"] i {
+  background: #c9d2e0;
+}
+.vps-score[data-v="4"] i {
+  background: color-mix(in srgb, var(--acc) 55%, #fff);
+}
+.vps-score[data-v="5"] i {
+  background: var(--acc);
+}
+.vps-score[data-v="1"] i,
+.vps-score[data-v="2"] i {
+  background: #e2e7ef;
+}
+
+/* Tablette : titres plus petits, commandes sur deux lignes. */
+@media (max-width: 1024px) {
+  .cmp-main h1 {
+    font-size: clamp(28px, 5vw, 38px);
+  }
+  .vps-controls {
+    grid-template-columns: minmax(0, 1fr) 180px;
+  }
+  .vps-range {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* Tablette et mobile : dix colonnes ne tiennent pas, chaque offre devient une
+   carte lisible. Les libellés viennent de l'attribut data-label. */
+@media (max-width: 900px) {
+  .vps-wrap {
+    overflow: visible;
+    box-shadow: none;
+  }
+  .vps-table {
+    min-width: 0;
+    display: block;
+    font-size: 13.5px;
+  }
+  .vps-table thead {
+    display: none;
+  }
+  .vps-table tbody {
+    display: block;
+  }
+  .vps-table tbody tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .vps-table tbody tr:hover td {
+    background: transparent;
+  }
+  .vps-table td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 4px 0;
+    border: 0;
+    white-space: normal;
+    text-align: right;
+  }
+  .vps-table td::before {
+    content: attr(data-label);
+    font-family: var(--f);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--dim);
+    text-align: left;
+  }
+  .vps-table td:first-child {
+    display: block;
+    padding-bottom: 10px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+  .vps-table td:first-child::before {
+    display: none;
+  }
+  .vps-table tr.mine td {
+    background: transparent;
+  }
+  .vps-table tr.mine {
+    background: color-mix(in srgb, var(--acc) 6%, #fff);
+  }
+  .vps-empty {
+    display: block !important;
+    text-align: center !important;
+  }
+  .vps-empty::before {
+    display: none;
+  }
+}
+
 @media (max-width: 700px) {
+  .cmp-page {
+    padding: 14px;
+  }
+  .cmp-nav {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 18px;
+  }
+  .cmp-links {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .cmp-crumb {
+    font-size: 11.5px;
+  }
+  .cmp-lede {
+    font-size: 15px;
+    margin-bottom: 22px;
+  }
   .vps-controls {
     grid-template-columns: 1fr;
+    padding: 14px;
+    gap: 10px;
   }
   .vps-range {
     justify-self: start;
+    grid-column: auto;
+  }
+  .vps-range input {
+    width: 120px;
+  }
+  .cmp-foot {
+    font-size: 12px;
   }
 }

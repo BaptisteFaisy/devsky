@@ -1,3 +1,4 @@
+import { JsonLd, breadcrumbs, itemList, webPage } from '../../../lib/jsonld.js';
 import './ressources.css';
 
 export const metadata = {
@@ -50,6 +51,32 @@ const CARDS = [
 export default function Ressources() {
   return (
     <article className="res">
+      <JsonLd
+        data={{
+          '@graph': [
+            webPage({
+              type: 'CollectionPage',
+              name: 'Ressources Devsky',
+              description:
+                'Guides, documentation et références Devsky pour lancer et exploiter des agents IA sur un VPS à Paris.',
+              path: '/fr/ressources',
+              lang: 'fr',
+            }),
+            breadcrumbs('/fr/ressources', [
+              { name: 'Devsky', path: '/fr' },
+              { name: 'Ressources', path: '/fr/ressources' },
+            ]),
+            itemList(
+              'Ressources Devsky',
+              CARDS.map((card) => ({
+                name: card.title,
+                description: card.desc,
+                url: `https://devsky-eta.vercel.app${card.href}`,
+              })),
+            ),
+          ],
+        }}
+      />
       <header className="res-head">
         <p className="res-crumb">Ressources</p>
         <h1>Tout pour lancer vos agents.</h1>

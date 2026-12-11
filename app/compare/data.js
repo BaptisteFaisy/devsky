@@ -551,3 +551,81 @@ export const ROWS = [
     note: 'Published monthly rate',
   },
 ];
+
+/* Trois notes sur 5, une par critère, pour chaque offre. Elles ne sortent pas
+   du prix : elles disent comment on paie, combien de travail reste avant que
+   la machine serve, et ce que vaut le matériel.
+
+   Prix prévisible (predict)
+     5  prix mensuel fixe, disque et trafic inclus, pas de promo
+     4  prix fixe, un petit extra (IPv4, volume)
+     3  facturé à l'heure ou à la seconde, ou un élément facturé à part
+     2  promo qui augmente ensuite, ou calcul vendu seul
+     1  facturation à l'usage avec plusieurs extras
+
+   Simplicité de mise en ligne (ease) — zéro DevOps
+     5  rien à installer, la machine est prête
+     4  image prête ou installation en un clic
+     3  VPS classique : SSH, paquets et services à sa charge
+     2  il faut assembler la machine (disque, réseau, image)
+
+   Performance brute (perf) — CPU et NVMe
+     5  30 vCPU et NVMe local
+     4  NVMe avec des vCPU corrects
+     3  SSD SATA
+     2  stockage réseau ou vCPU partagés en burst
+     1  petite machine partagée
+*/
+export const SCORES = {
+  devsky: { predict: 5, ease: 5, perf: 5 },
+  digitalocean: { predict: 5, ease: 3, perf: 3 },
+  linode: { predict: 5, ease: 3, perf: 3 },
+  vultr: { predict: 4, ease: 3, perf: 3 },
+  lightsail: { predict: 5, ease: 4, perf: 3 },
+  gce: { predict: 1, ease: 2, perf: 3 },
+  azure: { predict: 1, ease: 2, perf: 3 },
+  oracle: { predict: 2, ease: 2, perf: 3 },
+  alibaba: { predict: 2, ease: 2, perf: 3 },
+  tencent: { predict: 2, ease: 2, perf: 3 },
+  cloudsigma: { predict: 1, ease: 2, perf: 3 },
+  hetzner: { predict: 5, ease: 3, perf: 4 },
+  ovh: { predict: 5, ease: 3, perf: 4 },
+  scaleway: { predict: 2, ease: 2, perf: 4 },
+  ionos: { predict: 4, ease: 4, perf: 4 },
+  netcup: { predict: 4, ease: 3, perf: 3 },
+  upcloud: { predict: 4, ease: 3, perf: 4 },
+  exoscale: { predict: 2, ease: 2, perf: 4 },
+  aruba: { predict: 4, ease: 3, perf: 3 },
+  gcore: { predict: 2, ease: 2, perf: 4 },
+  transip: { predict: 5, ease: 3, perf: 4 },
+  contabo: { predict: 3, ease: 3, perf: 3 },
+  racknerd: { predict: 3, ease: 3, perf: 3 },
+  buyvm: { predict: 4, ease: 3, perf: 3 },
+  greencloud: { predict: 4, ease: 3, perf: 3 },
+  virmach: { predict: 2, ease: 3, perf: 4 },
+  cloudcone: { predict: 4, ease: 3, perf: 3 },
+  interserver: { predict: 5, ease: 3, perf: 3 },
+  time4vps: { predict: 3, ease: 3, perf: 3 },
+  hostinger: { predict: 2, ease: 4, perf: 4 },
+  webdock: { predict: 4, ease: 3, perf: 4 },
+  kamatera: { predict: 4, ease: 4, perf: 4 },
+  hostwinds: { predict: 2, ease: 4, perf: 3 },
+  namecheap: { predict: 3, ease: 4, perf: 3 },
+  a2: { predict: 2, ease: 4, perf: 3 },
+  inmotion: { predict: 2, ease: 4, perf: 3 },
+  liquidweb: { predict: 4, ease: 4, perf: 3 },
+  hostgator: { predict: 2, ease: 4, perf: 3 },
+  dreamhost: { predict: 3, ease: 4, perf: 3 },
+  bluehost: { predict: 2, ease: 4, perf: 3 },
+  hostpapa: { predict: 1, ease: 4, perf: 3 },
+  fly: { predict: 2, ease: 3, perf: 3 },
+  railway: { predict: 1, ease: 3, perf: 3 },
+  render: { predict: 3, ease: 4, perf: 2 },
+  northflank: { predict: 3, ease: 3, perf: 3 },
+  koyeb: { predict: 3, ease: 4, perf: 3 },
+  cloudzy: { predict: 2, ease: 3, perf: 4 },
+  monovm: { predict: 3, ease: 3, perf: 3 },
+  ultahost: { predict: 4, ease: 3, perf: 4 },
+  scalahosting: { predict: 3, ease: 4, perf: 4 },
+  lightnode: { predict: 3, ease: 3, perf: 4 },
+};

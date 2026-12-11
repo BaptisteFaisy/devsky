@@ -4,6 +4,7 @@
 <title>Devsky · VPS for AI agents</title>
 <meta name="description" content="VPS servers in Paris to run your AI agents, from $0.02/hour. git, Codex, Claude Code, OpenCode and Pi preinstalled.">
 <link rel="icon" type="image/png" href="/favicon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://devsky-eta.vercel.app/#organisation","name":"Devsky","url":"https://devsky-eta.vercel.app","logo":"https://devsky-eta.vercel.app/cloud.png","sameAs":["https://x.com/BFaisy22917","https://www.linkedin.com/in/ga%C3%AFa-samama-giudicelli/","https://github.com/devsky-cloud"]},{"@type":"WebSite","@id":"https://devsky-eta.vercel.app/#site","url":"https://devsky-eta.vercel.app","name":"Devsky","publisher":{"@id":"https://devsky-eta.vercel.app/#organisation"}},{"@type":"Product","name":"Devsky VPS","brand":{"@type":"Brand","name":"Devsky"},"description":"Linux VPS in Paris for AI agents: 30 vCPU, 15 GB of RAM and 200 GB of SSD.","url":"https://devsky-eta.vercel.app/fr","offers":{"@type":"Offer","price":"0.02","priceCurrency":"USD","availability":"https://schema.org/InStock","url":"https://devsky-eta.vercel.app/fr","priceSpecification":{"@type":"UnitPriceSpecification","price":"0.02","priceCurrency":"USD","unitCode":"HOUR"}}}]}</script>
 <meta property="og:title" content="Devsky · Launch a fleet, not a bill.">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="/cloud.png">
@@ -79,6 +80,7 @@ h1,h2,h3{margin:0;font-weight:500;text-wrap:balance}p{margin:0}button,input,text
 
 /* common sections: label + content */
 .s{padding-block:120px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 2fr;gap:40px}
+.s>*{min-width:0}
 .s-l{font-size:13px;color:var(--dim)}
 .s-l b{display:block;color:var(--ink);font-weight:500;font-size:15px;margin-top:6px}
 .s h2{font-size:clamp(30px,3.4vw,44px);letter-spacing:-.04em;line-height:1.05;margin-bottom:28px}
@@ -202,8 +204,8 @@ textarea.field{min-height:120px;white-space:pre-wrap}
 
 @media (max-width:900px){
   .nav .links{display:none}.nav .globe{margin-left:auto}
-  .s{grid-template-columns:1fr;gap:20px;padding-block:80px}
-  .facts,.tech{grid-template-columns:1fr}
+  .s{grid-template-columns:minmax(0,1fr);gap:20px;padding-block:80px}
+  .facts,.tech{grid-template-columns:minmax(0,1fr)}
   .b2 .hero .txt,.b3 .hero,.b5 .hero{grid-template-columns:1fr}
   .b2 .hero .cloud{bottom:-10%}
   .b3 .hero .cloud{width:200px;order:-1}
