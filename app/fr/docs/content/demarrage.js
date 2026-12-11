@@ -95,7 +95,7 @@ devsky start`,
       {
         t: 'code',
         lang: 'bash',
-        title: 'macOS et Linux',
+        title: 'macOS, Linux et Windows (WSL)',
         code: `curl -fsSL https://devsky-eta.vercel.app/install | sh`,
       },
       {

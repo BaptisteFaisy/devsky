@@ -265,6 +265,11 @@ const PAIRS = [
     1
   ],
   [
+    "<p>La CLI est un script POSIX : sous Windows, elle tourne dans WSL 2. Installez Ubuntu, ouvrez son terminal, puis lancez la commande d’installation ci-dessus.</p>",
+    "<p>The CLI is a POSIX script: on Windows it runs inside WSL 2. Install Ubuntu, open its terminal, then run the install command above.</p>",
+    1
+  ],
+  [
     "<h2>Une question ? Écrivez-nous.</h2>",
     "<h2>A question? Write to us.</h2>",
     1
