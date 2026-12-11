@@ -104,6 +104,8 @@ export async function CompteView({ lang = 'fr', searchParams }) {
 
   return (
     <div className="account">
+      {/* Un seul h1 par page : le tableau de bord n'en montre pas d'autre. */}
+      <h1 className="vh">{lang === 'fr' ? 'Votre compte' : 'Your account'}</h1>
       <div className="account-head">
         <span className="who">{user.email}</span>
         <div className="balance">

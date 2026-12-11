@@ -27,6 +27,36 @@ La documentation est servie sur **`/fr/docs`** (source : `app/fr/docs`). `/docs`
 
 La page Compte pointe vers la documentation (`/fr/docs` en français, `/docs` en anglais).
 
+## Règles pour chaque page
+
+Une page n'est pas finie tant que ces trois points ne sont pas faits.
+
+**1. Données structurées.** `lib/jsonld.js` contient le vocabulaire schema.org du site et le composant `JsonLd`.
+Le layout racine (`app/layout.js`) pose déjà l'`Organization` et le `WebSite` sur toutes les pages Next ; une page ajoute ensuite son propre objet :
+
+```js
+import { JsonLd, breadcrumbs, itemList, webPage } from '../../lib/jsonld.js';
+
+<JsonLd data={{ '@graph': [webPage({ type: 'CollectionPage', name, description, path, lang }), breadcrumbs(path, [{ name: 'Devsky', path: '/fr' }, { name, path }]), itemList(name, items)] }} />
+```
+
+Objets disponibles : `organization`, `website`, `webPage` (`WebPage`, `CollectionPage`, `AboutPage`…), `breadcrumbs`, `productOffer` (l'offre à 0,02 $/h), `itemList`, `graph`.
+Les pages HTML statiques (`public/landing.html`, `public/landing-en.html`) portent leur JSON-LD dans une balise `script type="application/ld+json"` ; le bloc est identique en français et en anglais, donc il n'a pas de règle de traduction.
+
+**2. Ordinateur, tablette, mobile.** Chaque page doit être lisible à 390 px, 768 px et 1440 px de large. Les points de rupture utilisés sont `1024px` (tablette) et `700px` (mobile). Une table large devient une liste de cartes sous 700 px (voir `app/compare/compare.css`, avec l'attribut `data-label` sur chaque cellule).
+
+**3. `/llms.txt`.** `public/llms.txt` liste les pages utiles aux modèles : l'ajouter quand une page nouvelle mérite d'y figurer.
+Le fichier est vérifié à chaque build : `scripts/check-llms-txt.mjs` (lancé par `npm run build`, aussi disponible avec `npm run llms`) échoue si un lien ne correspond à aucune page, aucune redirection et aucun fichier de `public/`. Il avertit aussi quand une page de `app/` n'est pas listée. Après un ajout de page, lancer `npm run llms`, ajouter la page au fichier, puis relancer.
+
+**4. Titre, description, un seul `h1`.** Chaque page a un `<title>`, une meta description et un seul `<h1>`. Le titre et la description peuvent venir du layout parent (`app/layout.js` en fournit par défaut). Deux contrôles :
+
+- `node scripts/check-seo.mjs` (lancé en `postbuild`) : une page sans titre ou sans description fait échouer le build.
+- `node scripts/check-pages.mjs` (ou `npm run check:pages`) : sur un serveur qui tourne, il compte les `<title>`, les meta descriptions et les `<h1>` de chaque page servie. L'espace client (`/compte`) est exclu : il demande une session.
+
+Un écran à plusieurs étapes (connexion, inscription) garde un seul `h1` visible par étape ; plusieurs `h1` dans le fichier sont acceptés seulement si une seule étape s'affiche à la fois.
+
+**5. Liens relatifs.** Dans le code, les liens sont des chemins : `/compare`, `/fr/docs`, jamais `https://devsky-eta.vercel.app`. Le contrôle du build (`scripts/check-seo.mjs`) refuse un `href` absolu vers ce domaine. Trois exceptions, par format : `lib/jsonld.js` (les données structurées exigent une URL absolue), `public/llms.txt` (même raison) et la commande `curl … | sh` des pages de démarrage.
+
 ## Variables d'environnement (Vercel → Project → Settings → Environment Variables)
 
 | Nom | Obligatoire | Contenu |

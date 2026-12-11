@@ -6,6 +6,13 @@ const nextConfig = {
          évidente depuis le site anglais. */
       { source: '/docs', destination: '/fr/docs', permanent: false },
       { source: '/docs/:path*', destination: '/fr/docs/:path*', permanent: false },
+      /* Les ressources sont écrites en français, sous /fr/ressources ; /ressources
+         reste l'URL évidente depuis le site anglais. /blog garde une redirection
+         pour les anciens liens. */
+      { source: '/ressources', destination: '/fr/ressources', permanent: false },
+      { source: '/blog', destination: '/fr/ressources', permanent: false },
+      { source: '/fr/blog', destination: '/fr/ressources', permanent: false },
+      { source: '/comparateur', destination: '/compare', permanent: false },
     ];
   },
   async rewrites() {
