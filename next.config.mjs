@@ -6,6 +6,9 @@ const nextConfig = {
          évidente depuis le site anglais. */
       { source: '/docs', destination: '/fr/docs', permanent: false },
       { source: '/docs/:path*', destination: '/fr/docs/:path*', permanent: false },
+      /* Le blog est écrit en français, sous /fr/blog ; /blog reste l'URL
+         évidente depuis le site anglais. */
+      { source: '/blog', destination: '/fr/blog', permanent: false },
     ];
   },
   async rewrites() {
