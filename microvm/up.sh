@@ -29,7 +29,7 @@ RUN=run
 FC="$BUILD/firecracker/firecracker"
 KERNEL="$BUILD/vmlinux"
 IMAGE="$BUILD/rootfs.ext4"
-KEY="$BUILD/id_ed25519"
+KEY="${MICROVM_SSH_KEY:-$BUILD/id_ed25519}"
 
 for file in "$FC" "$KERNEL" "$IMAGE" "$KEY"; do
   [ -e "$file" ] || { echo "manque $file : lance ./build.sh" >&2; exit 1; }
