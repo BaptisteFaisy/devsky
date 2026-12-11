@@ -28,7 +28,7 @@ export async function POST(req) {
     } catch (e) {
       console.error('[terminal:jeton]', e.message);
     }
-    const result = await approveDevice(body.user_code, siteToken);
+    const result = await approveDevice(body.user_code, siteToken, user.email);
     console.log('[terminal:approuvé]', { user: user.email, code: result.userCode });
     return NextResponse.json({ ok: true, email: user.email });
   } catch (e) {

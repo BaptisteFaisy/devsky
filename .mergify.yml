@@ -1,23 +1,73 @@
 # Mergify configuration — BaptisteFaisy/devsky
 #
-# Activated by installing the Mergify GitHub App on this repository and having
-# this file on the default branch. The merge queue then merges a pull request
-# as soon as it carries the `merge-queue` label and the CI build check
-# ("Build", .github/workflows/ci.yml) succeeded.
+# main is protected by GitHub branch protection: a pull request is required,
+# and the `Build` and `Mergify Merge Protections` checks must be green.
+#
+# The `Mergify Merge Protections` check fails for a PR that does not carry the
+# `merge-queue` label, so someone clicking GitHub's merge button (or calling
+# `gh pr merge` / the merge API) cannot bypass the queue. Mergify only queues
+# a labeled PR whose `Build` is green, then runs the queue on the merge result
+# and merges it.
+#
+# Gate files are listed in .github/CODEOWNERS and blocked by the
+# `Gate files unchanged` protection rule below.
 
 merge_protections_settings:
-  auto_merge_conditions: true
+  reporting_method: check-runs
+  auto_merge_conditions:
+    - label = merge-queue
+
+merge_protections:
+  - name: PR must be queued and built
+    description: Blocks a manual merge until the PR carries the merge-queue label and its Build check is green.
+    if:
+      - base = main
+      - author != mergify[bot]
+    success_conditions:
+      - label = merge-queue
+      - check-success = Build
+      - -draft
+      - -conflict
+
+  - name: Gate files unchanged
+    description: Blocks a PR that edits the workflows, Mergify rules or production guard enforcing this gate.
+    if:
+      - base = main
+      - author != mergify[bot]
+    success_conditions:
+      - -files ~= ^\.github/
+      - -files ~= ^\.mergify\.yml$
+      - -files ~= ^package\.json$
+      - -files ~= ^package-lock\.json$
+      - -files ~= ^next\.config\.mjs$
+      - -files ~= ^vercel\.json$
+      - -files ~= ^scripts/assert-production-source\.mjs$
 
 queue_rules:
   - name: default
     queue_conditions:
+      - base = main
       - label = merge-queue
       - check-success = Build
+      - check-success = Mergify Merge Protections
+      - -draft
+      - -conflict
+    merge_conditions:
+      - base = main
+      - check-success = Build
+      - -draft
+      - -conflict
+    merge_method: merge
 
 pull_request_rules:
   - name: queue labeled pull requests
     conditions:
+      - base = main
       - label = merge-queue
+      - check-success = Build
+      - check-success = Mergify Merge Protections
+      - -draft
+      - -conflict
     actions:
       queue:
         name: default

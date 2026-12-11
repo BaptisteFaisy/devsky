@@ -1,0 +1,203 @@
+/* Les 117 pages « guide » de docs.boat.dev, mêmes slugs, titres français.
+   Format : [slug, titre, statut, legacy, alternative]
+   - statut : "ok" (couvert par Devsky), "partial", "absent"
+   - legacy : ancienne page Devsky réutilisée telle quelle
+   - alternative : page Devsky la plus proche pour les fonctions absentes */
+
+export default [
+  {
+    group: "Démarrage",
+    pages: [
+      ["quickstart", "Démarrage rapide", "ok", "", "premiere-vm"],
+      ["concepts", "Concepts", "ok", "concepts", ""],
+      ["pricing", "Tarifs", "ok", "tarifs", ""],
+      ["free-trial", "Essai gratuit", "absent", "", "pricing"],
+      ["agent-auth", "S'inscrire depuis un agent", "absent", "", "account"],
+      ["ai-tools", "Utiliser depuis un agent de code", "absent", "", "recipes/agent-on-repo"],
+    ],
+  },
+  {
+    group: "Cas d'usage",
+    pages: [
+      ["recipes/agent-on-repo", "Un agent sur votre dépôt", "ok", "guides/agents", ""],
+      ["recipes/parallel-agents", "Plusieurs agents en parallèle", "ok", "guides/agents-paralleles", ""],
+      ["ci", "CI avec Devsky", "partial", "", "cli-reference"],
+      ["evals", "Évaluations et RL", "absent", "", "machines"],
+      ["integrations/agentenv", "AgentEnv", "absent", "", "recipes/agent-on-repo"],
+      ["integrations/harbor", "Adaptateur Harbor", "absent", "", "recipes/agent-on-repo"],
+      ["platform-guide", "Construire une plateforme", "absent", "", "api/v1"],
+      ["platform-guide/patterns", "Modèles d'architecture", "absent", "", "platform-guide"],
+      ["platform-guide/agents", "Agents dans votre produit", "absent", "", "recipes/agent-on-repo"],
+      ["platform-guide/templates-and-sizing", "Modèles et dimensionnement", "partial", "", "snapshots"],
+      ["integrations/eve", "Adaptateur Eve", "absent", "", "recipes/agent-on-repo"],
+      ["integrations/convex", "Composant Convex", "absent", "", "api/v1"],
+      ["windows-apps", "Applications Windows", "absent", "", "machines"],
+      ["windows-apps/tested-apps", "Applications testées", "absent", "", "windows-apps"],
+      ["windows-apps/install-wine", "Installer Wine", "absent", "", "windows-apps"],
+      ["windows-apps/run-apps", "Lancer une application", "absent", "", "windows-apps"],
+      ["windows-apps/agents-and-forks", "Agents et clones", "absent", "", "windows-apps"],
+      ["windows-apps/troubleshooting", "Dépannage Windows", "absent", "", "troubleshooting"],
+    ],
+  },
+  {
+    group: "Se connecter",
+    pages: [
+      ["ssh-access", "SSH", "ok", "acces/ssh", ""],
+      ["ssh-access/editors", "VS Code et Cursor", "ok", "guides/remote-ssh", ""],
+      ["desktop-streaming", "Bureau à distance", "absent", "", "acces/terminal-web"],
+      ["desktop-streaming/browser-only", "Vue navigateur seule", "absent", "", "desktop-streaming"],
+      ["desktop-streaming/drive-and-record", "Piloter et enregistrer le bureau", "absent", "", "desktop-streaming"],
+      ["desktop-streaming/urls-and-security", "Intégrer et sécuriser", "absent", "", "desktop-streaming"],
+      ["desktop-streaming/background", "Fond d'écran du bureau", "absent", "", "desktop-streaming"],
+      ["hosting", "URLs publiques", "partial", "", "acces/terminal-web"],
+      ["hosting/host-cli", "Commandes host", "absent", "", "hosting"],
+      ["hosting/how-it-works", "Fonctionnement des URLs publiques", "absent", "", "hosting"],
+      ["hosting/firewall", "Règles de pare-feu", "absent", "", "hosting"],
+    ],
+  },
+  {
+    group: "Travail longue durée",
+    pages: [
+      ["long-running-tasks", "Vue d'ensemble", "partial", "guides/travaux-longue-duree", ""],
+      ["long-running-tasks/auto-stop", "Arrêt automatique", "partial", "guides/travaux-longue-duree/arret-auto", ""],
+      ["long-running-tasks/always-on-services", "Services permanents", "ok", "guides/travaux-longue-duree/services-permanents", ""],
+      ["long-running-tasks/background-commands", "Commandes en arrière-plan", "partial", "guides/travaux-longue-duree/arriere-plan", ""],
+      ["long-running-tasks/command-history", "Historique des commandes", "partial", "guides/travaux-longue-duree/historique-commandes", ""],
+    ],
+  },
+  {
+    group: "Environnements",
+    pages: [
+      ["environments", "Environnements", "ok", "environments", ""],
+      ["environments/choose", "Quel environnement choisir", "ok", "environments/choose", ""],
+      ["environments/repositories", "Dépôts", "ok", "environments/repositories", ""],
+      ["environments/secrets", "Secrets", "ok", "environments/secrets", ""],
+      ["environments/private-registries", "Registres privés", "ok", "environments/private-registries", ""],
+      ["environments/access", "Accès et identifiants", "ok", "environments/access", ""],
+      ["setup", "Scripts d'installation", "ok", "setup", ""],
+      ["environments/versions", "Versions et mises à niveau", "ok", "environments/versions", ""],
+      ["environments/manage", "Gérer les environnements", "ok", "environments/manage", ""],
+    ],
+  },
+  {
+    group: "Arrêt et snapshots",
+    pages: [
+      ["snapshots", "Fonctionnement des snapshots", "ok", "snapshots/creer", ""],
+      ["snapshots/stop", "Arrêter une VM", "ok", "machines/cycle-de-vie", ""],
+      ["snapshots/resume-and-fork", "Reprendre, cloner et restaurer", "partial", "snapshots/restaurer", ""],
+      ["readiness", "Disponibilité et vitesse de reprise", "ok", "concepts", ""],
+      ["snapshots/whats-saved", "Ce qu'une snapshot conserve", "ok", "snapshots/creer", ""],
+      ["snapshots/templates", "Snapshots sauvegardées", "partial", "snapshots/lister", ""],
+      ["snapshots/download-and-delete", "Télécharger une snapshot", "absent", "", "snapshots"],
+    ],
+  },
+  {
+    group: "Machines",
+    pages: [
+      ["machines", "Tailles", "ok", "machines/specs", ""],
+      ["machines/tools", "Outils préinstallés", "ok", "machines/outils", ""],
+      ["machines/change-size", "Changer de taille", "absent", "", "machines"],
+      ["machines/virtualization", "Virtualisation", "absent", "", "machines"],
+      ["machines/fail-fast", "Échec rapide", "absent", "", "limits"],
+    ],
+  },
+  {
+    group: "Agents intégrés",
+    pages: [
+      ["integrated-agents", "Agents intégrés", "absent", "", "recipes/agent-on-repo"],
+      ["integrated-agents/harnesses-and-models", "Harnais et modèles", "absent", "", "integrated-agents"],
+      ["integrated-agents/keys", "Clés et abonnements", "absent", "", "recipes/agent-on-repo"],
+      ["ai-credentials", "Identifiants IA", "absent", "", "integrated-agents"],
+      ["integrated-agents/conversations", "Conversations", "absent", "", "integrated-agents"],
+      ["integrated-agents/steering", "Orienter une session en cours", "absent", "", "integrated-agents"],
+      ["integrated-agents/computer-use", "Utilisation de l'ordinateur", "absent", "", "integrated-agents"],
+      ["integrated-agents/customize", "Personnaliser le harnais", "absent", "", "integrated-agents"],
+    ],
+  },
+  {
+    group: "Équipes",
+    pages: [
+      ["organizations", "Équipes", "ok", "equipes", ""],
+      ["organizations/shared-sandboxes", "VM partagées", "ok", "equipes/vm-partagees", ""],
+      ["organizations/active-wallet", "Quel solde facture une VM", "ok", "equipes/quel-solde-facture", ""],
+      ["organizations/seats-and-limits", "Sièges, limites et plafonds", "ok", "equipes/sieges-limites-plafonds", ""],
+      ["organizations/move-personal-plan", "Déplacer un plan personnel", "ok", "equipes/deplacer-un-plan-personnel", ""],
+    ],
+  },
+  {
+    group: "Sécurité et données",
+    pages: [
+      ["security", "Aperçu de la sécurité", "ok", "securite/isolation", ""],
+      ["security/isolation", "Isolation", "ok", "securite/isolation", ""],
+      ["security/access", "Qui peut accéder à une VM", "partial", "acces/mots-de-passe", ""],
+      ["security/end-users", "Donner des VM à des utilisateurs finaux", "partial", "", "security/access"],
+      ["security/customer-held-keys", "Clés détenues par le client", "absent", "", "security"],
+      ["security/encryption", "Chiffrement", "absent", "", "security"],
+      ["security/what-boat-can-see", "Ce que Devsky peut voir", "partial", "securite/donnees", ""],
+      ["security/signed-fleet", "Flotte et logiciels signés", "absent", "", "security"],
+      ["security/customer-held-keys/rotation", "Rotation et perte de clé", "absent", "", "security/customer-held-keys"],
+      ["security/customer-held-keys/api", "Clés dans l'API", "absent", "", "security/customer-held-keys"],
+      ["network-policy", "Politique réseau", "absent", "", "ssh-access"],
+      ["network-policy/outbound", "Politique réseau : sortie", "absent", "", "network-policy"],
+      ["network-policy/inbound", "Politique réseau : entrée", "absent", "", "network-policy"],
+      ["network-policy/environments", "Politique réseau : environnements", "absent", "", "network-policy"],
+      ["network-policy/untrusted-code", "Exécuter du code non fiable", "absent", "", "security/isolation"],
+      ["network-policy/reference", "Politique réseau : référence", "absent", "", "network-policy"],
+      ["compliance", "Conformité et disponibilité", "partial", "aide/statut", ""],
+      ["data-retention", "Conservation et suppression des données", "partial", "securite/donnees", ""],
+      ["data-retention/delete", "Supprimer une VM ou une snapshot", "partial", "", "snapshots"],
+      ["data-retention/zero-data-retention", "Zéro rétention", "absent", "", "data-retention"],
+      ["data-retention/snapshots-and-monitoring-off", "Snapshots et supervision désactivées", "absent", "", "data-retention"],
+      ["data-retention/close-account", "Fermer votre compte", "partial", "securite/donnees", ""],
+    ],
+  },
+  {
+    group: "Aide",
+    pages: [
+      ["troubleshooting", "Dépannage", "ok", "aide/depannage", ""],
+      ["faq", "FAQ", "ok", "aide/faq", ""],
+      ["support", "Support", "ok", "aide/contact", ""],
+      ["migrating-from-box", "Venir de Box", "absent", "", "migrating-from-box/steps"],
+      ["migrating-from-box/steps", "Étapes de migration", "absent", "", "migrating-from-box"],
+      ["migrating-from-box/renamed-names", "Tous les noms renommés", "absent", "", "migrating-from-box"],
+    ],
+  },
+  {
+    group: "Facturation et limites",
+    pages: [
+      ["billing", "Plan, portefeuille et épuisement", "partial", "facturation/blocs", ""],
+      ["billing/plan-changes", "Carte, factures et changements de plan", "absent", "", "billing"],
+      ["limits", "Limites et erreurs", "ok", "machines/limites", ""],
+    ],
+  },
+  {
+    group: "Compte et clés API",
+    pages: [
+      ["account", "Comptes et connexion", "ok", "compte/connexion", ""],
+      ["api-keys", "Clés API", "absent", "", "account"],
+      ["api-keys/scopes", "Portées des clés", "absent", "", "api-keys"],
+      ["api-keys/create-and-list", "Créer et lister des clés", "absent", "", "api-keys"],
+      ["api-keys/store-rotate-revoke", "Stocker, renouveler et révoquer", "absent", "", "api-keys"],
+    ],
+  },
+  {
+    group: "Événements et supervision",
+    pages: [
+      ["webhooks", "Webhooks", "absent", "", "api/v1"],
+      ["opentelemetry", "OpenTelemetry", "absent", "", "api/v1"],
+    ],
+  },
+  {
+    group: "Référence",
+    pages: [
+      ["cli-reference", "Référence CLI", "ok", "cli", ""],
+      ["sdks/overview", "SDK", "absent", "", "cli-reference"],
+      ["sdks/python", "SDK Python", "absent", "", "cli-reference"],
+      ["sdks/typescript", "SDK TypeScript", "absent", "", "cli-reference"],
+    ],
+  },
+  {
+    group: "API",
+    pages: [["api/v1", "Aperçu de l'API", "partial", "api/introduction", ""]],
+  },
+];

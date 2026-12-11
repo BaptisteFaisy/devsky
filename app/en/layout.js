@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import LangLink from '../lang-link';
 import '../(comptes)/comptes.css';
 
 export const metadata = { title: 'Devsky · Account' };
@@ -22,9 +23,9 @@ export default function EnLayout({ children }) {
           <Link className="sky-link" href="/docs">
             Docs
           </Link>
-          <Link className="sky-link" href="/fr" hrefLang="fr" aria-label="Version française">
+          <LangLink className="sky-link" lang="fr" aria-label="Version française">
             FR
-          </Link>
+          </LangLink>
           <Link className="sky-link" href="/">
             Back to site
           </Link>

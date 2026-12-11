@@ -2,11 +2,10 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { currentUser } from '../../../lib/auth.js';
 import { accountSummary } from '../../../lib/credit.js';
-import { withPoolInfo } from '../../../lib/devsky.js';
+import { isAdmin } from '../../../lib/admin.js';
 import Logout from './logout.js';
 import Deposit from './deposit.js';
 import Machine from './machine.js';
-import Snapshots from './snapshots.js';
 import VmsList from './vms-list.js';
 import AutoRefresh from '../admin/auto-refresh.js';
 
@@ -27,10 +26,11 @@ const T = {
     credit: 'de crédit',
     paidOk: 'Paiement reçu. Votre solde se met à jour dès que Stripe confirme, en quelques secondes.',
     hoursLeft: 'Heures restantes à 0,02 $/h',
+    priceLabel: 'Prix de la VM',
+    promoNote: 'Offre de lancement : la VM est facturée 0,00 $/h, aucun crédit n’est nécessaire.',
     vmsRunning: 'VMs en cours',
     yourMachines: 'Vos machines',
     empty: 'Aucune VM en cours. Votre crédit est prêt dès que vous lancez une machine.',
-    docs: 'Documentation',
   },
   en: {
     unavailableTitle: 'Account unavailable',
@@ -39,10 +39,11 @@ const T = {
     credit: 'of credit',
     paidOk: 'Payment received. Your balance updates as soon as Stripe confirms, within a few seconds.',
     hoursLeft: 'Hours remaining at $0.02/h',
+    priceLabel: 'VM price',
+    promoNote: 'Launch offer: the VM is billed $0.00/h, no credit is required.',
     vmsRunning: 'Running VMs',
     yourMachines: 'Your machines',
     empty: 'No VM running. Your credit is ready as soon as you launch a machine.',
-    docs: 'Documentation',
   },
 };
 
@@ -95,19 +96,6 @@ export async function CompteView({ lang = 'fr', searchParams }) {
     return <Unavailable lang={lang} />;
   }
 
-  /* IP et occupation disque lues sur le pool R630. */
-  if (summary.vms.length) {
-    try {
-      summary.vms = await withPoolInfo(summary.vms);
-    } catch (e) {
-      console.error('[compte:pool]', e.message);
-    }
-  }
-
-  /* Les lignes « saved » sont l'historique des snapshots : la liste dédiée
-     sous le panneau machine les affiche, pas la liste des machines. */
-  const runningVms = summary.vms.filter((vm) => vm.status !== 'saved');
-
   return (
     <div className="account">
       <div className="account-head">
@@ -127,8 +115,8 @@ export async function CompteView({ lang = 'fr', searchParams }) {
 
       <div className="stats">
         <div className="stat">
-          <span>{t.hoursLeft}</span>
-          <b>{count(summary.hours)} h</b>
+          <span>{summary.promo ? t.priceLabel : t.hoursLeft}</span>
+          <b>{summary.promo ? money(summary.pricePerHour) + '/h' : count(summary.hours) + ' h'}</b>
         </div>
         <div className="stat">
           <span>{t.vmsRunning}</span>
@@ -136,28 +124,33 @@ export async function CompteView({ lang = 'fr', searchParams }) {
         </div>
       </div>
 
-      <Machine lang={lang} initialOs={summary.os} />
+      {summary.promo && <p className="small">{t.promoNote}</p>}
 
-      <Snapshots lang={lang} />
+      <Machine lang={lang} initialOs={summary.os} promo={summary.promo} />
 
       <Deposit lang={lang} />
 
       <div className="panel">
         <h2>{t.yourMachines}</h2>
-        {runningVms.length === 0 ? (
+        {summary.vms.length === 0 ? (
           <p className="empty">{t.empty}</p>
         ) : (
-          <VmsList vms={runningVms} lang={lang} />
+          <VmsList vms={summary.vms} lang={lang} />
         )}
       </div>
 
       <div className="account-foot">
-        <Link className="ghost" href={lang === 'fr' ? '/fr/docs' : '/docs'}>
-          {t.docs}
-        </Link>
         <Link className="ghost" href={prefix || '/'}>
           {t.backToSite}
         </Link>
+        <Link className="ghost" href="/fr/docs">
+          {lang === 'fr' ? 'Documentation' : 'Docs'}
+        </Link>
+        {isAdmin(user) && (
+          <Link className="ghost" href="/admin">
+            Administration
+          </Link>
+        )}
         <Logout lang={lang} />
       </div>
     </div>

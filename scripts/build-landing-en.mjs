@@ -185,18 +185,18 @@ const PAIRS = [
     1
   ],
   [
-    "<b>8 · 2,3 → 3,6 GHz</b>",
-    "<b>8 · 2.3 → 3.6 GHz</b>",
+    "<b>30 · 2,3 → 3,6 GHz</b>",
+    "<b>30 · 2.3 → 3.6 GHz</b>",
     1
   ],
   [
-    "<span>Mémoire</span><b>3 Go DDR4</b>",
-    "<span>Memory</span><b>3 GB DDR4</b>",
+    "<span>Mémoire</span><b>15 Go DDR4</b>",
+    "<span>Memory</span><b>15 GB DDR4</b>",
     1
   ],
   [
-    "<span>Disque</span><b>40 Go SSD</b>",
-    "<span>Disk</span><b>40 GB SSD</b>",
+    "<span>Disque</span><b>200 Go SSD</b>",
+    "<span>Disk</span><b>200 GB SSD</b>",
     1
   ],
   [
@@ -270,6 +270,16 @@ const PAIRS = [
     1
   ],
   [
+    "aria-label=\"Système\" data-os",
+    "aria-label=\"System\" data-os",
+    1
+  ],
+  [
+    "<p>La CLI est un script POSIX : sous Windows, elle tourne dans WSL 2. Lancez la première commande pour installer Ubuntu, ouvrez son terminal, puis exécutez les suivantes.</p>",
+    "<p>The CLI is a POSIX script: on Windows it runs inside WSL 2. Run the first command to install Ubuntu, open its terminal, then run the rest.</p>",
+    1
+  ],
+  [
     "<h2>Une question ? Écrivez-nous.</h2>",
     "<h2>A question? Write to us.</h2>",
     1
@@ -325,8 +335,8 @@ const PAIRS = [
     1
   ],
   [
-    "(r.p[4]?'8 vCPU · 3 Go':'4 vCPU · 8 Go')",
-    "(r.p[4]?'8 vCPU · 3 GB':'4 vCPU · 8 GB')",
+    "(r.p[4]?'30 vCPU · 15 Go':'4 vCPU · 8 Go')",
+    "(r.p[4]?'30 vCPU · 15 GB':'4 vCPU · 8 GB')",
     1
   ],
   [

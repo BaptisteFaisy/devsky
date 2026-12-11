@@ -18,6 +18,7 @@ const T = {
     passwordPlaceholder: 'Mot de passe',
     passwordLabel: 'Mot de passe',
     loginLabel: 'Se connecter',
+    loggingIn: 'Connexion…',
     hide: 'Masquer',
     show: 'Afficher',
   },
@@ -34,6 +35,7 @@ const T = {
     passwordPlaceholder: 'Password',
     passwordLabel: 'Password',
     loginLabel: 'Log in',
+    loggingIn: 'Logging in…',
     hide: 'Hide',
     show: 'Show',
   },
@@ -154,7 +156,7 @@ export default function ConnexionForm({ next = '/compte', lang = 'fr' }) {
             </button>
           </div>
           <div className="fend">
-            <span className={error ? 'hint warn' : 'hint'}>{busy ? 'Connexion…' : error || email.trim()}</span>
+            <span className={error ? 'hint warn' : 'hint'}>{busy ? t.loggingIn : error || email.trim()}</span>
             <button className="ghost" type="button" onClick={() => setShowPassword((v) => !v)}>
               {showPassword ? t.hide : t.show}
             </button>

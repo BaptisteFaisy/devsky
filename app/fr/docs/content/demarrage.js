@@ -10,7 +10,7 @@ export default [
     blocks: [
       {
         t: 'p',
-        text: "Devsky loue des machines virtuelles KVM : Debian 13 ou Alpine 3.25, 8 vCPU, 3 Go de RAM et 40 Go de disque. La VM est déjà démarrée dans un pool chaud ; votre commande la réserve en quelques centièmes de seconde, sans boot à attendre.",
+        text: "Devsky loue des machines virtuelles KVM : Debian 13 ou Alpine 3.25, 30 vCPU, 15 Go de RAM et 200 Go de disque. La VM est déjà démarrée dans un pool chaud ; votre commande la réserve en quelques centièmes de seconde, sans boot à attendre.",
       },
       {
         t: 'code',
@@ -29,9 +29,9 @@ devsky start`,
         t: 'kv',
         items: [
           ['Type', 'Machine virtuelle KVM dédiée, accès root'],
-          ['Taille', '8 vCPU · 3 Go de RAM · 40 Go de disque SSD'],
+          ['Taille', '30 vCPU · 15 Go de RAM · 200 Go de disque SSD'],
           ['Systèmes', 'Debian 13 (défaut) ou Alpine 3.25'],
-          ['Tarif', '0,02 $/h, facturé par blocs de 30 min (0,01 $) — gratuit pendant l’offre de lancement'],
+          ['Tarif', '0,02 $/h, facturé par blocs de 30 min (0,01 $)'],
           ['Accès', 'SSH avec mot de passe, ou terminal dans le navigateur'],
           ['Durée', "Illimitée tant qu'il reste du crédit ; vous arrêtez quand vous voulez"],
         ],
@@ -66,7 +66,7 @@ devsky start`,
         t: 'note',
         kind: 'info',
         title: 'Pas d’abonnement',
-        text: "Vous créditez votre compte du montant que vous voulez, dès 0,02 $. Le crédit ne se périme pas et rien n'est débité quand aucune VM ne tourne. Les comptes de l'offre de lancement n'ont pas besoin de crédit.",
+        text: "Vous créditez votre compte du montant que vous voulez, dès 0,02 $. Le crédit ne se périme pas et rien n'est débité quand aucune VM ne tourne.",
       },
       { t: 'h2', text: 'La suite' },
       {
@@ -85,28 +85,22 @@ devsky start`,
     slug: 'installation',
     group: 'Démarrage',
     title: 'Installer la CLI',
-    desc: 'Une commande installe devsky sur macOS, Linux ou Windows, puis vérifie que la CLI répond.',
-    keywords: 'installer installation cli curl powershell path macos linux windows',
+    desc: 'Une commande installe devsky, ajoute ~/.local/bin au PATH et vérifie que le binaire répond.',
+    keywords: 'installer installation cli curl path macos linux',
     blocks: [
       {
         t: 'p',
-        text: "La CLI `devsky` est un script autonome : shell POSIX sur macOS et Linux, PowerShell sur Windows. L'installeur la télécharge depuis le site, la rend exécutable et l'ajoute au PATH, une seule fois.",
+        text: "La CLI `devsky` est un script shell autonome. L'installeur la télécharge depuis le site, la rend exécutable et ajoute `~/.local/bin` à votre fichier de démarrage de shell, une seule fois.",
       },
       {
         t: 'code',
         lang: 'bash',
-        title: 'macOS et Linux',
+        title: 'macOS, Linux et Windows (WSL)',
         code: `curl -fsSL https://devsky-eta.vercel.app/install | sh`,
       },
       {
-        t: 'code',
-        lang: 'powershell',
-        title: 'Windows (PowerShell)',
-        code: `powershell -ExecutionPolicy Bypass -Command "irm https://devsky-eta.vercel.app/install.ps1 | iex"`,
-      },
-      {
         t: 'p',
-        text: "Sous Windows, l'installeur PowerShell installe la même CLI et l'ajoute au profil ; ouvrez un nouveau terminal PowerShell. WSL reste possible si vous préférez un shell POSIX.",
+        text: "Sur Windows, utilisez WSL : la CLI et les commandes de cette documentation sont prévues pour un shell POSIX.",
       },
       { t: 'h2', text: 'Ce que fait l’installeur' },
       {
@@ -210,7 +204,7 @@ rm ~/.local/bin/devsky   # désinstallation`,
 IP           192.168.122.201
 Mot de passe 240792248acf2128
 SSH          ssh -J r630-debian.tail3a8bdf.ts.net devsky@192.168.122.201
-Specs        8 vCPU, 3 Go RAM, 40 Go disque
+Specs        30 vCPU, 15 Go RAM, 200 Go disque
 Outils       git
 Terminal     https://r630-debian.tail3a8bdf.ts.net:8443/?arg=warm-1`,
       },
@@ -223,7 +217,7 @@ Terminal     https://r630-debian.tail3a8bdf.ts.net:8443/?arg=warm-1`,
           ['Mot de passe', 'Mot de passe root, tiré au hasard pour ce bail.'],
           ['SSH', 'Commande de connexion, avec le saut Tailscale si nécessaire.'],
           ['Terminal', 'Lien du shell dans le navigateur, sans installation.'],
-          ['Specs', '8 vCPU, 3 Go de RAM, 40 Go de disque.'],
+          ['Specs', '30 vCPU, 15 Go de RAM, 200 Go de disque.'],
         ],
       },
       { t: 'h2', text: '3. Ouvrir un shell' },
@@ -271,12 +265,12 @@ Terminal     https://r630-debian.tail3a8bdf.ts.net:8443/?arg=warm-1`,
       { t: 'h2', text: 'La VM' },
       {
         t: 'p',
-        text: "C'est une machine virtuelle KVM complète : noyau Linux, root, 8 vCPU, 3 Go de RAM et 40 Go de disque. Vous y installez ce que vous voulez ; rien n'est partagé avec les autres clients en dehors du matériel de l'hôte.",
+        text: "C'est une machine virtuelle KVM complète : noyau Linux, root, 30 vCPU, 15 Go de RAM et 200 Go de disque. Vous y installez ce que vous voulez ; rien n'est partagé avec les autres clients en dehors du matériel de l'hôte.",
       },
       { t: 'h2', text: 'Le pool chaud' },
       {
         t: 'p',
-        text: "Des Debian et des Alpine sont déjà démarrées et suspendues sur le serveur ; le pool en maintient au moins trois par système (souvent cinq). Réserver une VM est un `virsh resume`, pas un boot : la machine répond à SSH en moins d'une seconde, et une commande complète prend environ deux secondes.",
+        text: "Une Debian et une Alpine sont déjà démarrées et suspendues sur le serveur. Réserver une VM est un `virsh resume`, pas un boot : la machine répond à SSH en moins d'une seconde, et une commande complète prend environ deux secondes.",
       },
       { t: 'h2', text: 'Le bail' },
       {
@@ -313,18 +307,12 @@ Terminal     https://r630-debian.tail3a8bdf.ts.net:8443/?arg=warm-1`,
     slug: 'tarifs',
     group: 'Démarrage',
     title: 'Tarifs',
-    desc: '8 vCPU, 3 Go de RAM, 40 Go de SSD pour 0,02 $/h. Le détail par bloc, par jour et par mois.',
+    desc: '30 vCPU, 15 Go de RAM, 200 Go de SSD pour 0,02 $/h. Le détail par bloc, par jour et par mois.',
     keywords: 'tarifs prix tarif cout facturation 0.02 heure mois bloc',
     blocks: [
       {
         t: 'p',
-        text: "Hors offre de lancement, un seul tarif, sans palier ni abonnement : **0,02 $ de l'heure**, facturé en blocs de 30 minutes à 0,01 $. Toutes les VM ont la même taille.",
-      },
-      {
-        t: 'note',
-        kind: 'info',
-        title: 'Offre de lancement',
-        text: "Les comptes créés **avant le 19 décembre 2026** (0 h, heure de Paris) ne sont pas débités : démarrages et blocs sont gratuits. Le tarif de 0,02 $/h s'applique aux comptes créés après cette date.",
+        text: "Un seul tarif, sans palier ni abonnement : **0,02 $ de l'heure**, facturé en blocs de 30 minutes à 0,01 $. Toutes les VM ont la même taille.",
       },
       {
         t: 'table',

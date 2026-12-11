@@ -147,16 +147,34 @@ body:has(.docs) { margin: 0; }
   border-right: 1px solid var(--d-line);
   scrollbar-width: thin;
 }
-.docs-group { margin-bottom: 26px; }
-.docs-group > p {
-  margin: 0 0 8px;
-  padding: 0 10px;
+.docs-group { margin-bottom: 14px; }
+.docs-group > summary {
+  list-style: none;
+  cursor: pointer;
+  margin: 0 0 5px;
+  padding: 4px 10px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--d-dim);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
+.docs-group > summary::-webkit-details-marker { display: none; }
+.docs-group > summary::after {
+  content: "›";
+  font-size: 14px;
+  line-height: 1;
+  transition: transform 0.15s;
+  color: var(--d-dim);
+}
+.docs-group[open] > summary::after { transform: rotate(90deg); }
+.docs-group > summary:hover { color: var(--d-ink); background: var(--d-soft); }
+.docs-group .docs-navlink { padding-left: 16px; }
 .docs-navlink {
   display: block;
   padding: 6px 10px;
