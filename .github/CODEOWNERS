@@ -8,3 +8,5 @@
 /next.config.mjs @BaptisteFaisy
 /vercel.json @BaptisteFaisy
 /scripts/assert-production-source.mjs @BaptisteFaisy
+
+# Test du gate : PR de test, a fermer.
