@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Démarre une microVM Firecracker et attend qu'OpenSSH réponde.
+# Démarre une microVM Firecracker (Alpine ou Debian) et attend qu'OpenSSH réponde.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -17,6 +17,12 @@ case "$ID" in
 esac
 [ "$ID" -le 250 ] || { echo "id trop grand (max 250)" >&2; exit 2; }
 
+OS="${MICROVM_OS:-alpine}"
+case "$OS" in
+  alpine|debian) ;;
+  *) echo "MICROVM_OS invalide : $OS (alpine|debian)" >&2; exit 2 ;;
+esac
+
 VCPUS="${VCPUS:-30}"
 MEM_MIB="${MEM_MIB:-15360}"
 case "$VCPUS" in ''|*[!0-9]*) echo "VCPUS invalide" >&2; exit 2 ;; esac
@@ -28,11 +34,21 @@ BUILD=build
 RUN=run
 FC="$BUILD/firecracker/firecracker"
 KERNEL="$BUILD/vmlinux"
-IMAGE="$BUILD/rootfs.ext4"
 KEY="${MICROVM_SSH_KEY:-$BUILD/id_ed25519}"
 
+case "$OS" in
+  alpine)
+    IMAGE="$BUILD/rootfs.ext4"
+    INIT="/init"
+    ;;
+  debian)
+    IMAGE="$BUILD/debian-rootfs.ext4"
+    INIT="/lib/systemd/systemd"
+    ;;
+esac
+
 for file in "$FC" "$KERNEL" "$IMAGE" "$KEY"; do
-  [ -e "$file" ] || { echo "manque $file : lance ./build.sh" >&2; exit 1; }
+  [ -e "$file" ] || { echo "manque $file : lance ./build.sh (Alpine) ou ./build-debian.sh (Debian)" >&2; exit 1; }
 done
 mkdir -p "$RUN"
 
@@ -77,16 +93,63 @@ sudo ip tuntap add dev "$TAP" mode tap user "$(id -un)" 2>/dev/null || true
 sudo ip addr add "$GW/24" dev "$TAP" 2>/dev/null || true
 sudo ip link set "$TAP" up
 
+# NAT sortant : les agents ont besoin d'Internet (apt, npm, curl). Le trafic
+# invité -> hôte reste bloqué par la table nft dédiée du gestionnaire.
+UPLINK=$(ip route show default 2>/dev/null | awk 'NR==1 {print $5}')
+if [ -n "$UPLINK" ]; then
+  if [ "$(cat /proc/sys/net/ipv4/ip_forward)" != "1" ]; then
+    echo 1 | sudo tee /proc/sys/net/ipv4/ip_forward >/dev/null
+  fi
+  sudo iptables -t nat -C POSTROUTING -s 172.16.0.0/16 ! -d 172.16.0.0/16 -j MASQUERADE 2>/dev/null || \
+    sudo iptables -t nat -A POSTROUTING -s 172.16.0.0/16 ! -d 172.16.0.0/16 -j MASQUERADE
+  sudo iptables -C FORWARD -i "$TAP" -o "$UPLINK" -j ACCEPT 2>/dev/null || \
+    sudo iptables -I FORWARD 1 -i "$TAP" -o "$UPLINK" -j ACCEPT
+  sudo iptables -C FORWARD -i "$UPLINK" -o "$TAP" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
+    sudo iptables -I FORWARD 1 -i "$UPLINK" -o "$TAP" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+fi
+
 # Chaque microVM reçoit une copie éphémère du disque : jamais deux invités
 # sur le même ext4 en écriture, et aucun disque d'un bail précédent réutilisé.
 rm -f "$DISK"
 cp --sparse=always "$IMAGE" "$DISK"
 
+# Debian est bootée par systemd : son adresse est écrite dans le disque copié
+# (Alpine lit devsky.ip= sur la ligne de commande). Le fichier réseau est
+# remplacé dans la copie, jamais dans l'image de base.
+if [ "$OS" = debian ]; then
+  MNT=$(mktemp -d "$RUN/mnt-$ID.XXXXXX")
+  cleanup_mount() {
+    sudo umount "$MNT" 2>/dev/null || true
+    rmdir "$MNT" 2>/dev/null || true
+  }
+  trap cleanup_mount EXIT
+  sudo mount -o loop "$DISK" "$MNT"
+  sudo mkdir -p "$MNT/etc/systemd/network"
+  sudo tee "$MNT/etc/systemd/network/20-wired.network" >/dev/null <<NET
+[Match]
+Name=eth0
+
+[Network]
+Address=$IP/24
+Gateway=$GW
+DNS=1.1.1.1
+NET
+  sudo umount "$MNT"
+  rmdir "$MNT"
+  trap - EXIT
+fi
+
+if [ "$OS" = alpine ]; then
+  BOOT_ARGS="console=ttyS0 root=/dev/vda rw init=$INIT devsky.ip=$IP devsky.gw=$GW"
+else
+  BOOT_ARGS="console=ttyS0 root=/dev/vda rw net.ifnames=0 init=$INIT cloud-init=disabled"
+fi
+
 cat > "$CFG" <<JSON
 {
   "boot-source": {
     "kernel_image_path": "$KERNEL",
-    "boot_args": "console=ttyS0 root=/dev/vda rw init=/init devsky.ip=$IP devsky.gw=$GW"
+    "boot_args": "$BOOT_ARGS"
   },
   "drives": [
     {"drive_id": "rootfs", "path_on_host": "$DISK", "is_root_device": true, "is_read_only": false}
@@ -105,26 +168,25 @@ echo "$PID" > "$PIDFILE"
 flock -u 9
 
 READY_MS=0
-for _ in $(seq 1 1000); do
-  if grep -q MICROVM_READY "$LOG" 2>/dev/null; then
-    READY_MS=$(( ($(date +%s%N) - T0) / 1000000 ))
-    break
-  fi
-  kill -0 "$PID" 2>/dev/null || break
-  sleep 0.01
-done
-
-if [ "$READY_MS" -eq 0 ]; then
-  echo "échec du démarrage de microVM $ID" >&2
-  tail -20 "$LOG" >&2 || true
-  kill "$PID" 2>/dev/null || true
-  exit 1
+if [ "$OS" = alpine ]; then
+  for _ in $(seq 1 1000); do
+    if grep -q MICROVM_READY "$LOG" 2>/dev/null; then
+      READY_MS=$(( ($(date +%s%N) - T0) / 1000000 ))
+      break
+    fi
+    kill -0 "$PID" 2>/dev/null || break
+    sleep 0.01
+  done
 fi
 
 SSHOPTS=(-o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
          -o ConnectTimeout=1 -o LogLevel=ERROR -i "$KEY")
 SSH_MS=0
-for _ in $(seq 1 50); do
+SSH_TRIES=50
+if [ "$OS" = debian ]; then
+  SSH_TRIES=600
+fi
+for _ in $(seq 1 "$SSH_TRIES"); do
   if timeout 2 ssh "${SSHOPTS[@]}" "devsky@$IP" true 2>/dev/null; then
     SSH_MS=$(( ($(date +%s%N) - T0) / 1000000 ))
     break
@@ -132,12 +194,25 @@ for _ in $(seq 1 50); do
   sleep 0.02
 done
 
-echo "microVM $ID prête en $READY_MS ms (SSH : $SSH_MS ms, $VCPUS vCPU / $MEM_MIB MiB)"
-echo "IP  $IP"
-echo "SSH ssh -i $KEY devsky@$IP"
+if [ "$OS" = alpine ] && [ "$READY_MS" -eq 0 ]; then
+  echo "échec du démarrage de microVM $ID" >&2
+  tail -20 "$LOG" >&2 || true
+  kill "$PID" 2>/dev/null || true
+  exit 1
+fi
 
 if [ "$SSH_MS" -eq 0 ]; then
   echo "sshd ne répond pas" >&2
   tail -20 "$LOG" >&2 || true
+  kill "$PID" 2>/dev/null || true
   exit 1
 fi
+
+# Debian n'écrit pas de marqueur console : la disponibilité SSH fait foi.
+if [ "$OS" = debian ]; then
+  READY_MS=$SSH_MS
+fi
+
+echo "microVM $ID ($OS) prête en $READY_MS ms (SSH : $SSH_MS ms, $VCPUS vCPU / $MEM_MIB MiB)"
+echo "IP  $IP"
+echo "SSH ssh -i $KEY devsky@$IP"

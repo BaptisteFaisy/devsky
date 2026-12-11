@@ -9,9 +9,11 @@ ARCH=x86_64
 KERNEL_REL="firecracker-ci/20260722-38359b8055fc-0/x86_64"
 KERNEL_NAME="vmlinux-6.18.36"
 ALPINE_VERSION=3.22.2
-ROOT_SIZE="${ROOT_SIZE:-40G}"
+ROOT_SIZE="${ROOT_SIZE:-200G}"
 # Clé publique autorisée dans l'invité (celle de l'hôte qui pilote l'API).
 SSH_PUB="${DEVSKY_SSH_PUB:-build/id_ed25519.pub}"
+# Clé de secours pour le banc (cli.sh ssh) et la clé de l'API/CLI.
+EXTRA_SSH_PUB="${DEVSKY_EXTRA_SSH_PUB:-$HOME/.ssh/id_ed25519.pub}"
 
 BUILD=build
 FC="$BUILD/firecracker/firecracker"
@@ -109,7 +111,12 @@ RCSERVICE
 
   sudo mkdir -p "$ROOTFS/home/devsky/.ssh"
   [ -f "$SSH_PUB" ] || die "clé publique absente : $SSH_PUB"
-  printf '%s\n' "$(cat "$SSH_PUB")" | sudo tee "$ROOTFS/home/devsky/.ssh/authorized_keys" >/dev/null
+  {
+    cat "$SSH_PUB"
+    if [ -f "$EXTRA_SSH_PUB" ]; then
+      cat "$EXTRA_SSH_PUB"
+    fi
+  } | sudo tee "$ROOTFS/home/devsky/.ssh/authorized_keys" >/dev/null
   sudo chmod 700 "$ROOTFS/home/devsky/.ssh"
   sudo chmod 600 "$ROOTFS/home/devsky/.ssh/authorized_keys"
 

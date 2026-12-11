@@ -1,179 +1,194 @@
-# microVM Firecracker — banc d'essai
+# microVM Firecracker — runtime de production Devsky
 
-État : **expérimental**. Ce dossier n'est branché ni sur l'API, ni sur la
-facturation, ni sur le pool libvirt. Le service en production reste
-`devsky-api.py` + `fastvm` avec des VM KVM complètes.
+État : **production** depuis le 2026-12-11 sur le R630. Le service
+`devsky-api.service` garde le même contrat HTTP que le pool libvirt ; seuls
+les nouveaux baux partent sur Firecracker. Les deux baux libvirt encore
+actifs au moment de la bascule (`warm-1` et `alpine-warm-1`) ont été
+conservés et ne sont pas interrompus.
 
-Le but est de mesurer ce que donnerait un passage à des microVM : démarrage à
-froid, empreinte mémoire et densité, avec le même hôte R630.
+Ce dossier contient le runtime ; le shim qui le branche à l'API est un
+fichier d'exploitation du R630 (`/home/baptiste/alpine-vm/devsky-microvm-api.py`),
+pas un fichier de ce dépôt. Il importe `devsky-api.py`, expose les mêmes
+routes et délègue à `devsky-microvm`.
+
+## Le pool
+
+Deux slots physiques sur le R630, **jamais plus de deux machines en marche**.
+Chaque slot peut être Debian ou Alpine, un OS à la fois ; les quatre noms
+publics sont :
+
+| slot | Debian | Alpine | IP invitée | tap |
+|---|---|---|---|---|
+| 1 | `warm-8` | `alpine-warm-8` | `172.16.1.2` | `fc-tap1` |
+| 2 | `warm-9` | `alpine-warm-9` | `172.16.2.2` | `fc-tap2` |
+
+Le site et la CLI n'ont pas changé de contrat : `/api/vms`,
+`/api/vm/start`, `/api/vm/stop`, `/api/exec`. `devsky-attach` résout l'IP
+par nom dans `/api/vms`, donc les noms microVM fonctionnent sans entrée DNS.
+Le site a un timeout de 15 s : le shim rend la main dès que le slot est
+réservé, puis vérifie SSH dans un thread et publie `starting` / `running`.
+
+Au moment de la bascule, l'API rapportait `host_running=2`, `host_max=2`,
+`available=0` : les deux slots étaient occupés par les baux libvirt. Aucune
+microVM de production n'a donc encore démarré ; elle prendra le premier slot
+libéré, sans dépasser deux machines.
 
 ## Résultats mesurés
 
-R630 (Dell PowerEdge, Debian 13, 80 vCPU, 31 GiB), le 2026-12-11.
+R630 (Dell PowerEdge, Debian 13, 80 threads, 31 GiB), le 2026-12-11.
 Firecracker **1.18.0**, noyau **6.18.36** (artefact CI Firecracker),
-Alpine **3.22.2**, **30 vCPU**, **15 GiB** de RAM et disque ext4 de
-**40 GiB** (≈ 25–27 Mio réellement alloués par copie). Maximum **2 microVM
-en marche, sur le R630 uniquement** : la machine `baptiste-MS-7D18` ne doit
-pas héberger de microVM.
+**30 vCPU**, **15 360 MiB** de RAM et disque ext4 de **200 GiB**.
+`ready` est le marqueur console (Alpine) ; pour Debian, qui n'en écrit pas,
+la disponibilité SSH fait foi. Le temps SSH est mesuré depuis le début de
+`up.sh`, copie du disque et création du tap comprises.
 
-`ready` = le marqueur `MICROVM_READY` est écrit après le lancement d'OpenSSH.
-`ssh` = la première commande SSH réussie. Les deux sont mesurés depuis le début
-de `up.sh`, donc **création du tap et copie du disque comprises**.
+### Debian 13
 
-Les mesures ci-dessous datent du réglage initial du banc (4 vCPU / 8 GiB,
-3 VM maximum, deux hôtes). Le réglage courant est 30 vCPU / 15 GiB, 2 VM
-maximum, R630 uniquement.
+Image issue de l'image dorée `fast-base-85g.qcow2`, convertie en ext4 plein
+disque (`root=/dev/vda`, sans table de partitions : le noyau Firecracker ne
+scanne pas le GPT). Trois démarrages à 30 vCPU / 15 GiB :
 
-Démarrages séquentiels (5) :
+| mesure | valeur |
+|---|---|
+| SSH | **10,86 s / 15,12 s / 14,89 s** |
+| vCPU vus dans l'invité | **30** |
+| mémoire vue | **15 003 MiB** |
+| disque vu | **197 G** |
+| `sudo -n true` | OK |
+| `curl https://api.ipify.org` | OK (NAT sortant) |
 
-| # | ready (ms) | SSH (ms) | RSS hôte (KiB) |
-|---|---|---|---|
-| 1 | 1580 | 1805 | 294 944 |
-| 2 | 1719 | 1954 | 284 064 |
-| 3 | 1550 | 1787 | 300 184 |
-| 4 | 1679 | 1903 | 300 180 |
-| 5 | 1732 | 1956 | 296 084 |
-| **min/avg/max** | **1550 / 1652 / 1732** | **1787 / 1881 / 1956** | **≈ 288 MiB** |
+Deux Debian ont tourné ensemble (15,12 s et 14,89 s) ; le troisième départ a
+été refusé.
 
-Trois microVM démarrées simultanément, chacune sur son tap, son IP et son
-disque :
+### Alpine 3.22.2
 
-| VM | ready (ms) | SSH (ms) | RSS hôte (KiB) |
-|---|---|---|---|
-| vm0 | 1592 | 1830 | 296 700 |
-| vm1 | 1719 | 1958 | 301 508 |
-| vm2 | 1873 | 2141 | 287 844 |
+Image minimale (OpenSSH + sudo), ext4 plein disque de 200 GiB, clé de l'API
+et clé du banc. Trois démarrages :
 
-Un quatrième `up.sh` est refusé : `limite de 3 microVM en marche atteinte`.
-Le R630 passe de 3,9 Go à 4,9 Go utilisés avec les trois VM ; il reste 27 Go
-disponibles. Chaque invité voit bien 4 vCPU, 7 965 MiB et 39,1 GiB.
+| mesure | valeur |
+|---|---|
+| SSH | **1,70 s / 1,82 s / 2,10 s** |
+| vCPU vus dans l'invité | **30** |
+| mémoire vue | **15 004 MiB** |
+| disque vu | **195,8 G** |
+| `curl` | absent de l'image minimale (NAT prouvé par Debian) |
 
-### Deuxième hôte : baptiste-MS-7D18 (mesure historique)
+Deux Alpine ont tourné ensemble (1,82 s et 2,10 s). Le même manager
+accepte un mélange Debian/Alpine ; ce mélange n'a pas encore été démarré en
+production. `stop --all` a supprimé les Firecracker, les tap et les disques
+éphémères : aucun processus ni interface résiduelle.
 
-Ce banc ne tourne plus sur la machine MS. La mesure ci-dessous date du réglage
-initial ; le R630 est désormais le seul hôte autorisé :
+## Images
 
-| VM | ready (ms) | SSH (ms) | RSS hôte (KiB) |
-|---|---|---|---|
-| vm0 | 869 | 1068 | 283 304 |
-| vm1 | 851 | 1045 | 282 384 |
-| vm2 | 858 | 1075 | 283 200 |
+```bash
+./build.sh          # Alpine 3.22.2, rootfs.ext4 de 200 GiB
+./build-debian.sh   # Debian 13, debian-rootfs.ext4 de 200 GiB
+```
 
-Le quatrième départ est refusé de la même façon. La machine passe de 20,1 Go
-à 21,0 Go utilisés ; il reste 10,9 Go disponibles. Les 3 × 8 GiB sont
-virtuels et alloués paresseusement : à vide, chaque Firecracker ne prend que
-~283 Mio. Trois invités qui remplissent réellement 8 GiB ne tiennent pas sur
-cette machine ; la limite de 3 est une règle d'exploitation, pas une garantie
-de 24 Go résidents. Le R630, avec 27 Go disponibles, tient les trois.
+`build.sh` télécharge Firecracker 1.18.0, le noyau 6.18.36 et le minirootfs
+Alpine ; il ajoute OpenSSH, sudo, l'utilisateur `devsky`, les clés publique
+du banc et de l'API, et le nécessaire pour que l'API pose un mot de passe
+par bail. `build-debian.sh` part de l'image dorée du pool
+(`DEVSKY_BASE_QCOW2`, par défaut
+`/home/baptiste/alpine-vm/fast-base-85g.qcow2`), extrait la partition 1 à
+l'offset `134217728`, la copie dans une image ext4 plein disque, réécrit
+`/etc/fstab` (`/dev/vda`) et ajoute les mêmes clés. Les images restent
+creuses : 200 GiB virtuels, environ 1 Gio réellement alloué.
 
-À comparer au pool libvirt actuel : démarrage à froid **20–40 s** (le pool
-chaud, quand il est utilisé, fait un `virsh resume` en ~0,4 s).
-
-## Pourquoi c'est plus rapide
-
-- pas de libvirt, pas de firmware UEFI/OVMF, pas de machine q35 ;
-- boot direct du noyau (`vmlinux`) avec un modèle de périphériques minimal
-  (virtio-blk, virtio-net, série) ;
-- rootfs Alpine de 40 GiB, OpenSSH déjà installé, aucun cloud-init ;
-- un seul processus Firecracker par invité, ~288 MiB de RSS côté hôte ;
-- la RAM invitée est allouée paresseusement : 8 GiB visibles ne coûtent pas
-  8 GiB de RSS tant que l'invité ne les touche pas.
-
-## Ce que ce banc ne fait pas
-
-- **Pas d'API, pas d'authentification, pas de facturation.** La clé SSH est
-  celle de `build/id_ed25519` ; `down.sh` et `up.sh` sont les seuls contrôles.
-- **Pas de disque persistant ni de snapshot.** Chaque démarrage copie l'image
-  de base ; le disque est supprimé à l'arrêt.
-- **Pas de réseau public.** Un tap et une IP privée par VM (`172.16.<id>.2`),
-  pas de NAT sortant, pas d'IP publique, pas de DNS.
-- **Pas de jailer, pas de quotas, pas de vsock.** Firecracker garde son filtre
-  seccomp par défaut, mais le processus tourne avec l'utilisateur appelant.
-- **Pas d'UEFI, pas de GPU, pas de virtualisation imbriquée, pas de Windows.**
-  C'est le compromis du microVM : noyau Linux et périphériques virtuels
-  minimaux. Le `/dev/kvm` imbriqué qui fait la valeur du produit actuel
-  disparaît.
-- **40 GiB de disque**, pas 200 Go.
+Les deux images ont `cloud-init` désactivé. Debian reçoit son adresse par un
+fichier `systemd-networkd` réécrit dans la copie éphémère ; Alpine lit
+`devsky.ip=` et `devsky.gw=` sur la ligne de commande.
 
 ## Utilisation
-
-Prérequis : R630 (`debian`), x86_64, `/dev/kvm` accessible à l'utilisateur,
-`sudo` pour créer les tap, `curl`, `mke2fs`, `ssh-keygen`, `flock`,
-~1 Go de disque libre.
 
 ```bash
 cd microvm
 
-./build.sh          # télécharge Firecracker, le noyau, Alpine ; construit build/rootfs.ext4
-./cli.sh start      # démarre vm0 (172.16.0.2) : 30 vCPU / 15 GiB
-./cli.sh start 1    # démarre vm1 (172.16.1.2) : deuxième et dernière
-./cli.sh status     # état de vm0 et vm1
-./cli.sh ssh 0      # shell SSH dans vm0
-./bench.sh 5        # 5 démarrages séquentiels, min/avg/max
-./cli.sh stop all   # arrête toutes les microVM du banc
+./devsky-microvm start --os debian          # premier slot libre -> warm-8/9
+./devsky-microvm start --os alpine          # l'autre slot -> alpine-warm-8/9
+./devsky-microvm start --os debian --slot 1 # slot imposé
+./devsky-microvm status                     # slots, libres, vCPU, RAM, disque
+./devsky-microvm exec --slot 1 'uname -a'
+./devsky-microvm stop --slot 1
+./devsky-microvm stop --all                 # arrêt propre des deux slots
 ```
 
-`up.sh <id>` utilise `fc-tap<id>`, `172.16.<id>.1` côté hôte et
-`172.16.<id>.2` côté invité. `down.sh` supprime le tap et le disque éphémère.
+Sans `--slot`, le manager prend le premier slot libre. Un slot déjà occupé
+est refusé (`slot 1 déjà en marche`) ; avec `MAX_VMS=2`, un troisième départ
+est refusé (`limite de 2 microVM en marche atteinte`). `stop` accepte aussi
+`--name warm-8` / `alpine-warm-8`.
 
-Les valeurs par défaut sont **30 vCPU, 15 360 MiB et 2 VM en marche** ; elles
-se surchargent par environnement pour une mesure ponctuelle :
+Les valeurs par défaut se surchargent par environnement :
 
 ```bash
-VCPUS=2 MEM_MIB=4096 ./up.sh 1
+MICROVM_VCPUS=30 MICROVM_MEM_MIB=15360 MICROVM_DISK_GB=200 \
+MICROVM_MAX_VMS=2 ./devsky-microvm start --os alpine
 ```
+
+Le bas niveau reste disponible pour le diagnostic :
+
+```bash
+MICROVM_OS=debian ./up.sh 1   # tap, copie, config, Firecracker, attente SSH
+./down.sh 1                   # arrêt, tap et disque éphémère
+```
+
+`up.sh` refuse tout hôte dont le nom n'est pas `debian` (R630) : aucune
+microVM sur `baptiste-MS-7D18`.
+
+## Réseau et isolation
+
+Chaque slot a son tap (`fc-tap1`, `fc-tap2`), son IP invitée
+(`172.16.1.2`, `172.16.2.2`) et sa passerelle hôte (`172.16.x.1`).
+`up.sh` active le NAT sortant (MASQUERADE et forwarding) pour que les agents
+puissent installer et appeler l'extérieur. Une table nft dédiée
+(`inet devsky_microvm`) coupe les **nouvelles connexions invité → hôte** ;
+les réponses établies et le SSH hôte → invité passent. Le disque de chaque
+bail est une copie éphémère : aucun disque d'un bail précédent n'est réutilisé.
 
 ## Structure
 
 ```text
 microvm/
-  build.sh    # Firecracker + noyau + rootfs Alpine + image ext4
-  up.sh       # tap, copie du disque, config JSON, démarrage, attente de SSH
-  down.sh     # arrêt, suppression du tap et du disque
-  cli.sh      # CLI du banc : start / stop / status / ssh (R630 uniquement)
-  bench.sh    # mesures ready/SSH/RSS
-  build/      # artefacts téléchargés (ignoré par Git)
-  run/        # configs, logs série, disques éphémères (ignoré par Git)
+  devsky-microvm   # manager 2 slots : start/stop/status/exec, état, nft
+  up.sh            # tap, NAT, copie du disque, config, Firecracker, SSH
+  down.sh          # arrêt, suppression du tap et du disque
+  build.sh         # Alpine 3.22.2 + noyau + Firecracker + image 200 GiB
+  build-debian.sh  # Debian 13 depuis l'image dorée + image 200 GiB
+  cli.sh           # outil historique du banc, pas utilisé en production
+  bench.sh         # mesures historiques, pas utilisé en production
+  build/           # artefacts téléchargés (ignoré par Git)
+  run/             # state.json, configs, logs série, pid, disques (ignoré)
 ```
 
-L'image est construite en chroot : `apk add openssh sudo`, utilisateur
-`devsky` avec `sudo` sans mot de passe, clé publique de `build/id_ed25519`.
-`init` lit `devsky.ip=` et `devsky.gw=` dans `/proc/cmdline`, configure
-`eth0`, lance `sshd`, puis écrit `MICROVM_READY` sur la console série.
+## Limites assumées
 
-## Pièges rencontrés
+- **Pas de snapshot ni de restauration** sur un slot microVM : le disque est
+  éphémère et recréé à chaque bail. Les snapshots libvirt existants restent
+  disponibles pour les VM du pool historique.
+- **Pas d'IP publique par VM** : terminal et CLI passent par le R630
+  (Funnel / SSH jump), le trafic sortant par le NAT.
+- **Pas de vsock, jailer, GPU ni virtualisation imbriquée** : le `/dev/kvm`
+  imbriqué du pool libvirt n'existe pas dans la microVM.
+- **Alpine est minimal** (OpenSSH + sudo) ; `curl` n'y est pas installé.
+- **200 GiB virtuels**, pas 200 GiB résidents : l'ext4 est creux et la RAM
+  invitée est allouée paresseusement.
 
-1. **Le noyau `quickstart_guide` de Firecracker est un 4.14 de 2019.** Avec
-   Alpine 3.22, `sshd` démarre mais n'ouvre jamais le port 22. Le noyau 6.18
-   des artefacts CI règle le problème. Ne pas revenir au vieux `vmlinux.bin`.
-2. **`chown -R root:root rootfs` avec `/dev` encore monté en bind change le
-   groupe des périphériques de l'hôte** (`/dev/kvm` passe de `root:kvm` à
-   `root:root`). `build.sh` vérifie `mountpoint` et démonte avant le `chown`.
-3. **Une image ext4 partagée en écriture par plusieurs VM est corrompue.**
-   `up.sh` copie l'image de base pour chaque invité et `down.sh` la supprime.
-4. **`chown -R` efface le bit setuid de `sudo`.** `build.sh` le remet à 4755
-   après le chown, sinon `sudo` refuse de s'exécuter dans la VM.
-5. **`adduser -D` laisse le compte verrouillé** et OpenSSH refuse les clés.
-   `build.sh` pose un mot de passe aléatoire puis désactive
-   `PasswordAuthentication`.
-6. **Deux `up.sh` simultanés peuvent dépasser la limite.** Un `flock` sérialise
-   le comptage et le lancement ; le quatrième départ est refusé.
+## Sécurité
 
-## Plan de bascule
+L'utilisateur `devsky` de l'invité a `sudo` sans mot de passe : un locataire
+qui entre dans sa VM est root **dans sa VM**, pas sur l'hôte. Le manager
+tourne avec l'utilisateur du R630 et utilise `sudo -n` pour les tap, le
+montage des copies Debian et nft. La clé privée de l'hôte
+(`~/.ssh/id_ed25519`) et la clé de l'API sont autorisées dans les images ;
+elles ne doivent pas être copiées dans un dépôt. `down.sh` et le manager
+suppriment les disques à l'arrêt.
 
-1. **Runtime** (ce banc) : Firecracker, 30 vCPU / 15 GiB / 40 GiB, image Alpine,
-   réseau tap, SSH, disque éphémère par VM, maximum 2 VM en marche sur le R630
-   uniquement.
-2. **API** : remplacer les appels `virsh`/`fastvm` de `devsky-api.py` par un
-   gestionnaire Firecracker (start, stop, status), garder les routes et la CLI.
-3. **Comptes et facturation** : brancher les baux, le crédit et les blocs de
-   30 min sur le nouveau gestionnaire ; aucune VM sans jeton.
-4. **Images et données** : image Debian en plus d'Alpine, agent vsock pour
-   `exec`, snapshots (copie ou overlay), quota disque par bail.
-5. **Réseau et densité** : NAT sortant, IP publique ou tunnel, limites par
-   compte et par IP, scheduler multi-hôtes.
-6. **Produit** : mettre à jour la landing, la CLI et les docs ; décider si le
-   tier 200 Go reste sur libvirt (hybride) ou disparaît.
+## Reste à faire
 
-Les étapes 2 à 6 ne sont pas faites ici. Le banc prouve seulement que le
-runtime tient ses promesses de latence sur le R630.
+- Vérifier le premier démarrage réel de production quand un bail legacy
+  libère un slot : `/api/vm/start` → `warm-8`/`warm-9`, `/api/exec`,
+  `/api/vm/stop`, puis le deuxième slot et le troisième refus.
+- Ajouter `curl` (ou les outils d'agent) à l'image Alpine si un bail doit
+  l'utiliser.
+- Snapshots, disque persistant, IP publique et scheduler multi-hôtes restent
+  hors de ce runtime.
