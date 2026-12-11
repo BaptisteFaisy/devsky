@@ -14,6 +14,8 @@
 
 merge_protections_settings:
   reporting_method: check-runs
+  auto_merge_conditions:
+    - label = merge-queue
 
 merge_protections:
   - name: PR must be queued and built
@@ -24,6 +26,8 @@ merge_protections:
     success_conditions:
       - label = merge-queue
       - check-success = Build
+      - -draft
+      - -conflict
 
 queue_rules:
   - name: default
@@ -31,6 +35,7 @@ queue_rules:
       - base = main
       - label = merge-queue
       - check-success = Build
+      - check-success = Mergify Merge Protections
       - -draft
       - -conflict
     merge_conditions:
@@ -46,6 +51,7 @@ pull_request_rules:
       - base = main
       - label = merge-queue
       - check-success = Build
+      - check-success = Mergify Merge Protections
       - -draft
       - -conflict
     actions:
