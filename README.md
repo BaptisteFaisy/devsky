@@ -65,8 +65,10 @@ Voir `.env.example`. Si l'intégration Neon a créé `POSTGRES_URL` ou `NEON_DAT
 
 ## CI et Mergify
 
-- `.github/workflows/ci.yml` : le job `Build` (Node 20, `npm ci`, `npm run build`) tourne sur le runner auto-hébergé `baptiste-MS-7D18` (labels `self-hosted`, `devsky`) pour les pushes et les PR du dépôt. Les PR venues de forks restent sur `ubuntu-latest` pour ne pas exécuter de code non fiable sur la machine.
-- Une PR part automatiquement en file de merge dès qu'elle porte le label `merge-queue` et que le check `Build` est vert (`.mergify.yml`).
+- `.github/workflows/ci.yml` : le job `Build` (Node 20, `npm ci`, `npm run build`) tourne sur `ubuntu-latest` pour les pushes et les PR. Il ne dépend plus du runner auto-hébergé : le check requis reste disponible même si `baptiste-MS-7D18` est hors ligne, et le code d'une PR ne s'exécute pas sur la machine qui détient les identifiants du dépôt. Le job `Main provenance` vérifie après merge que le commit de `main` est bien associé à une PR.
+- Une PR part en file de merge quand elle porte le label `merge-queue` et que `Build` est vert (`.mergify.yml`). Le check `Mergify Merge Protections` est requis par la protection de `main` : il échoue tant que la PR n'a pas le label et un `Build` vert, donc un merge manuel (bouton GitHub, `gh pr merge`, API) ne peut pas court-circuiter la file.
+- `main` est protégée, y compris pour les administrateurs : PR obligatoire, checks `Build` et `Mergify Merge Protections`, pas de force-push ni de suppression. Les fichiers qui définissent le gate (`.github/`, `.mergify.yml`, `package.json`, `package-lock.json`, `next.config.mjs`, `vercel.json`, `scripts/assert-production-source.mjs`) sont dans `.github/CODEOWNERS` : leur modification demande l'approbation du propriétaire.
+- Ne jamais `git push` sur `main`, ne jamais `gh pr merge` ni `--admin`, et ne jamais lancer `vercel --prod` depuis un worktree : Vercel ne déploie que les commits de `main` après le merge.
 
 ## Lancer en local
 
