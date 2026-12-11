@@ -9,8 +9,8 @@
 # a labeled PR whose `Build` is green, then runs the queue on the merge result
 # and merges it.
 #
-# Gate files are owned in .github/CODEOWNERS: changing them needs the
-# repository owner's approval.
+# Gate files are listed in .github/CODEOWNERS and blocked by the
+# `Gate files unchanged` protection rule below.
 
 merge_protections_settings:
   reporting_method: check-runs
@@ -28,6 +28,20 @@ merge_protections:
       - check-success = Build
       - -draft
       - -conflict
+
+  - name: Gate files unchanged
+    description: Blocks a PR that edits the workflows, Mergify rules or production guard enforcing this gate.
+    if:
+      - base = main
+      - author != mergify[bot]
+    success_conditions:
+      - -files ~= ^\.github/
+      - -files ~= ^\.mergify\.yml$
+      - -files ~= ^package\.json$
+      - -files ~= ^package-lock\.json$
+      - -files ~= ^next\.config\.mjs$
+      - -files ~= ^vercel\.json$
+      - -files ~= ^scripts/assert-production-source\.mjs$
 
 queue_rules:
   - name: default
