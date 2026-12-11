@@ -533,6 +533,51 @@ const PAIRS = [
     "location.href=sessionEmail?'/fr/compte':'/fr/connexion'",
     "location.href=sessionEmail?'/compte':'/connexion'",
     1
+  ],
+  [
+    "Un runner CI 4 vCPU, à 0,01 $ de l\\'heure.",
+    "A 4-vCPU CI runner, at $0.01 an hour.",
+    1
+  ],
+  [
+    "0,01 $<small>/ heure</small>",
+    "$0.01<small>/ hour</small>",
+    1
+  ],
+  [
+    "<span>vCPU</span><b>4 cœurs physiques</b>",
+    "<span>vCPU</span><b>4 physical cores</b>",
+    1
+  ],
+  [
+    "218,9 s · runnersbench v6",
+    "218.9 s · runnersbench v6",
+    1
+  ],
+  [
+    "<span>Coût par job</span><b>0,00061 $</b>",
+    "<span>Cost per job</span><b>$0.00061</b>",
+    1
+  ],
+  [
+    "<span>Classement $/job</span><b>1er à ce prix</b>",
+    "<span>$/job rank</span><b>1st at this price</b>",
+    1
+  ],
+  [
+    "Mesuré sur le R630, quatre cœurs physiques.",
+    "Measured on the R630, four physical cores.",
+    1
+  ],
+  [
+    ">Runner CI</div>",
+    ">CI runner</div>",
+    1
+  ],
+  [
+    "Nous contacter</a>",
+    "Contact us</a>",
+    1
   ]
 ];
 
