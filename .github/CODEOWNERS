@@ -1,0 +1,10 @@
+# Gate files: a pull request touching one of these needs an approval from the
+# repository owner. GitHub branch protection requires code owner reviews, so an
+# agent cannot change the gate and merge it on its own.
+/.github/ @BaptisteFaisy
+/.mergify.yml @BaptisteFaisy
+/package.json @BaptisteFaisy
+/package-lock.json @BaptisteFaisy
+/next.config.mjs @BaptisteFaisy
+/vercel.json @BaptisteFaisy
+/scripts/assert-production-source.mjs @BaptisteFaisy

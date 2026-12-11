@@ -64,6 +64,14 @@ Chaque compte a des environnements (« ce qu’une nouvelle VM reçoit »), l’
 - `/en/inscription`, `/en/connexion`, `/en/compte` : mêmes écrans que les routes françaises, avec la propriété `lang="en"` sur les formulaires partagés (le français reste le défaut) et un en-tête propre (`app/en/layout.js`). Les boutons de la page anglaise mènent vers ces routes.
 - API : les routes acceptent `lang: 'en'` dans le corps JSON (POST) ou `?lang=en` (GET) pour renvoyer leurs messages en anglais. Sans ce paramètre, les messages français sont inchangés (`lib/messages.js`).
 
+## CI, PR et Mergify
+
+- `.github/workflows/ci.yml` : le job `Build` (Node 20, `npm ci`, `npm run build`) tourne sur le runner auto-hébergé `baptiste-MS-7D18` (labels `self-hosted`, `devsky`) pour les pushes et les PR du dépôt. Les PR venues de forks restent sur `ubuntu-latest` pour ne pas exécuter de code non fiable sur la machine.
+- Le job `Main provenance` vérifie après merge que le commit de `main` est bien associé à une PR : un push direct sur `main` échoue.
+- Une PR part en file de merge quand elle porte le label `merge-queue` et que `Build` est vert (`.mergify.yml`). Le check `Mergify Merge Protections` est requis par la protection de `main` : il échoue tant que la PR n'a pas le label et un `Build` vert, donc un merge manuel (bouton GitHub, `gh pr merge`, API) ne peut pas court-circuiter la file.
+- `main` est protégée, y compris pour les administrateurs : PR obligatoire, checks `Build` et `Mergify Merge Protections`, pas de force-push ni de suppression. Les fichiers qui définissent le gate (`.github/`, `.mergify.yml`, `package.json`, `package-lock.json`, `next.config.mjs`, `vercel.json`, `scripts/assert-production-source.mjs`) sont dans `.github/CODEOWNERS` : leur modification demande l'approbation du propriétaire.
+- Vercel n'est plus connecté à Git : après le merge dans `main`, le déploiement production se fait manuellement depuis `~/devsky-repo` avec `npx vercel --prod`. Ne jamais déployer depuis un worktree d'agent ni depuis une autre branche.
+
 ## Lancer en local
 
 ```bash
