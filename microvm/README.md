@@ -62,12 +62,24 @@ et `172.16.x.2:22` est réécrit par DNAT vers le port publié par microsandbox
 
 Les deux tailles produit sont disponibles, avec les mêmes profils :
 `large` 30 vCPU / 15 Go et `small` 4 vCPU / 8 Go, disque racine de 200 Go.
-Seule l'image Debian est préparée pour l'instant (pas d'Alpine).
 
-Le disque vient d'un snapshot construit une fois par `./msb-prepare.sh`
-(Debian 12 + systemd + openssh-server + sudo + utilisateur `devsky` + clé de
-l'API), enregistré dans `microvm/ci.msb` (ignoré par Git). Chaque démarrage
-restaure ce disque : le locataire repart d'une machine propre.
+Deux invités sont préparés, un par OS :
+
+| OS | snapshot | contenu | taille |
+|---|---|---|---|
+| Debian | `microvm/ci.msb` | Debian 12 + systemd + openssh-server + sudo | 40 Mo |
+| Alpine | `microvm/alpine.msb` | Alpine 3.25 + OpenRC + openssh + sudo | 2,6 Mo |
+
+Les deux sont construits par `./msb-prepare.sh debian` et
+`./msb-prepare.sh alpine` : utilisateur `devsky`, clé publique de l'API dans
+`authorized_keys`, compte déverrouillé (Alpine verrouille un `adduser -D` sans
+mot de passe et sshd refuse alors la clé). Le fichier est ignoré par Git et
+chaque démarrage restaure ce disque : le locataire repart d'une machine
+propre.
+
+La base de préparation est créée **sans** `--init` : microsandbox refuse de
+freezer un invité dont PID 1 est remis à un init. Les machines lancées depuis
+le snapshot utilisent, elles, `--init auto` (systemd ou OpenRC).
 
 Mesures du 2026-12-12 sur le R630 (Debian 13, 80 threads, 31 GiB),
 microsandbox 0.8.5, image `ghcr.io/superradcompany/debian-systemd:12` :
@@ -80,6 +92,23 @@ microsandbox 0.8.5, image `ghcr.io/superradcompany/debian-systemd:12` :
 | mémoire vue | **8 157 400 kB** (~7,8 GiB) |
 | disque vu | **197 G** |
 | `systemctl is-system-running` | `running` |
+
+Même hôte, même jour, image `alpine` (OpenRC) :
+
+| mesure | valeur |
+|---|---|
+| création depuis le snapshot (4 vCPU / 8 Go) | **3,1 s** |
+| SSH prêt | immédiat après création |
+| vCPU / mémoire | **4** / **8 157 400 kB** |
+| disque vu | **196,8 G** |
+| PID 1 | `init` (busybox), `rc-service sshd status` = `started` |
+| version | Alpine **3.25.0** |
+
+L'écart de démarrage entre les deux images est faible sur microsandbox : les
+deux restaurent un disque, alors que sous Firecracker Alpine démarrait en
+1,7–2,1 s et Debian en 10,9–15,1 s (userspace systemd). Alpine reste plus
+léger (snapshot 2,6 Mo contre 40 Mo, pas de systemd) mais impose musl et
+`apk` ; Debian reste l'invité par défaut du produit.
 
 Le snapshot complet (`--full`, mémoire et processus) est refusé par
 microsandbox quand PID 1 est remis à systemd (« workload freezer is
