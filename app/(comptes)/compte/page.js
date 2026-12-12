@@ -128,6 +128,7 @@ export async function CompteView({ lang = 'fr', searchParams }) {
       <Machine
         lang={lang}
         initialOs={summary.os}
+        initialSize={summary.size}
         promo={summary.promo}
         sandboxAvailable={sandboxAvailable}
       />

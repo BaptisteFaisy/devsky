@@ -7,9 +7,11 @@ CREATE TABLE IF NOT EXISTS users (
   email         text NOT NULL UNIQUE,
   password_hash text NOT NULL,
   os            text NOT NULL DEFAULT 'debian',
+  size          text NOT NULL DEFAULT 'large',
   created_at    timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE users ADD COLUMN IF NOT EXISTS os text NOT NULL DEFAULT 'debian';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS size text NOT NULL DEFAULT 'large';
 
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash text PRIMARY KEY,
@@ -44,6 +46,7 @@ CREATE TABLE IF NOT EXISTS vms (
   name         text NOT NULL,
   os           text NOT NULL DEFAULT 'debian',
   kind         text NOT NULL DEFAULT 'vm',
+  size         text NOT NULL DEFAULT 'large',
   status       text NOT NULL DEFAULT 'en cours',
   created_at   timestamptz NOT NULL DEFAULT now(),
   expires_at   timestamptz,
@@ -52,6 +55,7 @@ CREATE TABLE IF NOT EXISTS vms (
 CREATE INDEX IF NOT EXISTS vms_user_idx ON vms (user_id);
 ALTER TABLE vms ADD COLUMN IF NOT EXISTS os text NOT NULL DEFAULT 'debian';
 ALTER TABLE vms ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'vm';
+ALTER TABLE vms ADD COLUMN IF NOT EXISTS size text NOT NULL DEFAULT 'large';
 ALTER TABLE vms ADD COLUMN IF NOT EXISTS expires_at timestamptz;
 ALTER TABLE vms ADD COLUMN IF NOT EXISTS billed_until timestamptz;
 UPDATE vms SET billed_until = now() + interval '30 minutes'

@@ -10,6 +10,8 @@ import {
   settleBilling,
   BLOCK_SECONDS,
   MACHINE_KINDS,
+  normalizeSize,
+  SIZES,
 } from '../../../../lib/credit.js';
 import { bearerToken, verifyCliToken } from '../../../../lib/cli-auth.js';
 import { listVms, setVmPassword, startSandbox, startVm, stopVm, terminalUrl } from '../../../../lib/devsky.js';
@@ -45,7 +47,7 @@ async function accountFromRequest(req) {
     }
     if (!identity) return null;
     await ensureSchema();
-    const { rows } = await query('SELECT id, email, os FROM users WHERE email = $1', [identity.email]);
+    const { rows } = await query('SELECT id, email, os, size FROM users WHERE email = $1', [identity.email]);
     return rows[0] ? { ...rows[0], viaCli: true } : null;
   }
 
@@ -84,7 +86,17 @@ export async function POST(req) {
 
     const body = await req.json().catch(() => ({}));
     const kind = body.type === 'ci' ? 'ci' : 'vm';
-    const profile = MACHINE_KINDS[kind];
+    const requestedSize = kind === 'ci'
+      ? 'small'
+      : body.size === undefined || body.size === null || body.size === ''
+        ? normalizeSize(user.size)
+        : SIZES[body.size]
+          ? body.size
+          : null;
+    if (!requestedSize) {
+      return NextResponse.json({ error: 'Taille invalide : large ou small.' }, { status: 400 });
+    }
+    const profile = kind === 'ci' ? MACHINE_KINDS.ci : SIZES[requestedSize];
 
     /* Environnement de démarrage : validation AVANT tout débit/démarrage
        (un nom inconnu ne coûte rien, comme chez Boat). Le sandbox CI est
@@ -153,7 +165,7 @@ export async function POST(req) {
     /* Une session sauvegardée ne concerne que les VM, jamais le sandbox CI. */
     if (kind !== 'ci') {
       const { rows: savedRows } = await query(
-        `SELECT name, os, environment_id, environment_version, no_env FROM vms
+        `SELECT name, os, size, environment_id, environment_version, no_env FROM vms
           WHERE user_id = $1 AND status = 'saved'
           ORDER BY created_at DESC
           LIMIT 5`,
@@ -161,8 +173,10 @@ export async function POST(req) {
       );
       for (const row of savedRows) {
         const savedOs = ['debian', 'alpine'].includes(row.os) ? row.os : requested;
+        const savedSize = normalizeSize(row.size);
+        if (savedSize !== requestedSize) continue;
         try {
-          started = await startVm(row.name, savedOs, user.email);
+          started = await startVm(row.name, savedOs, user.email, savedSize);
           resumed = row;
           requested = savedOs;
           break;
@@ -192,7 +206,14 @@ export async function POST(req) {
             !vm.lease &&
             !vm.saved &&
             !vm.resetting &&
-            vm.os === requested,
+            vm.kind !== 'ci' &&
+            vm.os === requested &&
+            (Array.isArray(vm.sizes)
+              ? vm.sizes
+              : vm.size
+                ? [normalizeSize(vm.size)]
+                : ['large', 'small']
+            ).includes(requestedSize),
         )
         .sort((a, b) => Number(b.state === 'paused') - Number(a.state === 'paused'))
         .slice(0, 2);
@@ -204,7 +225,7 @@ export async function POST(req) {
       }
       for (const candidate of candidates) {
         try {
-          started = await startVm(candidate.name, requested, user.email);
+          started = await startVm(candidate.name, requested, user.email, requestedSize);
           break;
         } catch (e) {
           lastError = e;
@@ -227,6 +248,7 @@ export async function POST(req) {
       billedUntil: new Date(Date.now() + BLOCK_SECONDS * 1000),
       os: requested,
       kind,
+      size: requestedSize,
     });
     if (!charged.ok) {
       await stopVm(
@@ -314,6 +336,7 @@ export async function POST(req) {
       ok: true,
       name: started.started,
       kind,
+      size: requestedSize,
       vcpus: profile.vcpus,
       ram_mb: profile.ramMb,
       disk_gb: profile.diskGb,

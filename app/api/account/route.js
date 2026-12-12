@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '../../../lib/auth.js';
-import { OSES, accountSummary } from '../../../lib/credit.js';
+import { OSES, SIZES, accountSummary } from '../../../lib/credit.js';
 import { query } from '../../../lib/db.js';
 import { bearerToken, verifyCliToken } from '../../../lib/cli-auth.js';
 import { listVms } from '../../../lib/devsky.js';
@@ -40,7 +40,7 @@ export async function GET(req) {
   }
 }
 
-/** Enregistre la préférence d'OS du compte (Debian par défaut, Alpine en option). */
+/** Enregistre la préférence d'OS et de taille du compte. */
 export async function POST(req) {
   const lang = langOf(new URL(req.url).searchParams.get('lang'));
   try {
@@ -65,11 +65,23 @@ export async function POST(req) {
     }
     if (!user) return NextResponse.json({ error: m(lang, 'accountLoginRequired') }, { status: 401, headers: NO_STORE });
     const body = await req.json().catch(() => ({}));
-    if (!OSES.includes(body.os)) {
+    const hasOs = body.os !== undefined;
+    const hasSize = body.size !== undefined;
+    if (!hasOs && !hasSize) {
+      return NextResponse.json({ error: 'Renseignez os ou size.' }, { status: 400, headers: NO_STORE });
+    }
+    if (hasOs && !OSES.includes(body.os)) {
       return NextResponse.json({ error: 'OS invalide : debian ou alpine.' }, { status: 400, headers: NO_STORE });
     }
-    await query('UPDATE users SET os = $1 WHERE id = $2', [body.os, user.id]);
-    return NextResponse.json({ ok: true, os: body.os }, { headers: NO_STORE });
+    if (hasSize && !SIZES[body.size]) {
+      return NextResponse.json({ error: 'Taille invalide : large ou small.' }, { status: 400, headers: NO_STORE });
+    }
+    if (hasOs) await query('UPDATE users SET os = $1 WHERE id = $2', [body.os, user.id]);
+    if (hasSize) await query('UPDATE users SET size = $1 WHERE id = $2', [body.size, user.id]);
+    return NextResponse.json(
+      { ok: true, ...(hasOs ? { os: body.os } : {}), ...(hasSize ? { size: body.size } : {}) },
+      { headers: NO_STORE },
+    );
   } catch (e) {
     console.error('[compte:os]', e.message);
     return NextResponse.json({ error: m(lang, 'accountUnavailable') }, { status: 500, headers: NO_STORE });

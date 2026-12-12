@@ -14,19 +14,24 @@ routes et délègue à `devsky-microvm`.
 
 ## Le pool
 
-Deux slots physiques sur le R630. Le cap n'est pas seulement un compte de
-VMs : chaque VM **réserve 15 360 MiB** et l'hôte garde **1 024 MiB** de marge
-(`MICROVM_MEM_HEADROOM_MIB`). Les baux libvirt encore en marche comptent dans
-la réservation. Sur le R630 (32 032 MiB), deux baux libvirt (30 720 MiB
-réservés) donnent **0 microVM**, un bail donne **1 microVM**, et deux
-microVM ne sont admises que si deux réservations de 15 360 MiB plus la marge
-tiennent réellement dans la mémoire libre. Chaque slot peut être Debian ou
-Alpine, un OS à la fois ; les quatre noms publics sont :
+Deux slots physiques sur le R630. Deux tailles de VM normale sont proposées
+au démarrage : `large` (30 vCPU, 15 360 MiB) et `small` (4 vCPU, 8 192 MiB).
+La mémoire est réservée **par taille demandée** et l'hôte garde **1 024 MiB**
+de marge (`MICROVM_MEM_HEADROOM_MIB`). Les baux libvirt encore en marche
+comptent dans la réservation. Sur le R630 (32 032 MiB), un bail libvirt de
+15 360 MiB laisse de la place pour **une large ou une small** ; une small
+déjà lancée réserve 8 192 MiB et peut coexister avec une large si la mémoire
+libre le permet. Deux slots restent un cap physique. Chaque slot peut être
+Debian ou Alpine, un OS à la fois ; les quatre noms publics et le sandbox
+sont :
 
-| slot | Debian | Alpine | IP invitée | tap |
-|---|---|---|---|---|
-| 1 | `warm-8` | `alpine-warm-8` | `172.16.1.2` | `fc-tap1` |
-| 2 | `warm-9` | `alpine-warm-9` | `172.16.2.2` | `fc-tap2` |
+| slot | Debian | Alpine | sandbox CI | IP invitée | tap |
+|---|---|---|---|---|---|
+| 1 | `warm-8` | `alpine-warm-8` | `sandbox-1` | `172.16.1.2` | `fc-tap1` |
+| 2 | `warm-9` | `alpine-warm-9` | `sandbox-2` | `172.16.2.2` | `fc-tap2` |
+
+Le shim transmet `size=large|small` en `--vcpus` / `--mem-mib` au
+gestionnaire ; un sandbox CI reste une taille `small` exclusive.
 
 Le site et la CLI n'ont pas changé de contrat : `/api/vms`,
 `/api/vm/start`, `/api/vm/stop`, `/api/exec`. `devsky-attach` résout l'IP
@@ -38,14 +43,17 @@ réservé, puis vérifie SSH dans un thread et publie `starting` / `running`.
 `available=0`. Après libération de `warm-1`, elle rapporte
 `host_running=1`, `host_max=2`, `available=1` : le slot 1
 (`warm-8`/`alpine-warm-8`) est libre, `alpine-warm-1` reste réservé et le
-cap mémoire autorise **1 microVM**. Aucune microVM de production n'a encore
-démarré ; le premier démarrage réel reste à faire.
+cap mémoire autorise **1 microVM**. Les deux tailles ont été validées le
+2026-12-11 sur ce slot : `small` a rendu `nproc=4`, `MemTotal 7 964 MiB` et
+197 G ; `large` a rendu `nproc=30`, `MemTotal 15 003 MiB` et 197 G. Les deux
+VM ont été arrêtées et leur bail libéré.
 
 ## Résultats mesurés
 
 R630 (Dell PowerEdge, Debian 13, 80 threads, 31 GiB), le 2026-12-11.
 Firecracker **1.18.0**, noyau **6.18.36** (artefact CI Firecracker),
-**30 vCPU**, **15 360 MiB** de RAM et disque ext4 de **200 GiB**.
+**30 vCPU** (large) ou **4 vCPU** (small), **15 360 / 8 192 MiB** de RAM et
+disque ext4 de **200 GiB**.
 `ready` est le marqueur console (Alpine) ; pour Debian, qui n'en écrit pas,
 la disponibilité SSH fait foi. Le temps SSH est mesuré depuis le début de
 `up.sh`, copie du disque et création du tap comprises.

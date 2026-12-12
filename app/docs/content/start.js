@@ -115,7 +115,7 @@ rm ~/.local/bin/devsky   # uninstall (the session file stays in ~/.devsky)`,
     slug: 'machines',
     group: 'Start',
     title: 'Machines & OS',
-    desc: 'What you get: 30 vCPU, 15 GB RAM, 200 GB SSD, Debian 13 or Alpine 3.25, from a pool of two warm machines.',
+    desc: 'What you get: a Debian 13 VM in large (30 vCPU / 15 GB) or small (4 vCPU / 8 GB) size, 200 GB SSD, from a pool of two warm slots.',
     keywords: 'machine specs cpu ram disk debian alpine os pool warm lifecycle',
     blocks: [
       {
@@ -127,9 +127,9 @@ rm ~/.local/bin/devsky   # uninstall (the session file stays in ~/.devsky)`,
         t: 'kv',
         items: [
           ['Type', 'Dedicated KVM virtual machine, root access'],
-          ['CPU', '30 vCPU'],
-          ['RAM', '15 GB'],
-          ['Disk', '200 GB SSD'],
+          ['CPU', '30 vCPU (large) or 4 vCPU (small)'],
+          ['RAM', '15 GB (large) or 8 GB (small)'],
+          ['Disk', '200 GB SSD, both sizes'],
           ['OS', 'Debian 13 (default) or Alpine 3.25'],
           ['Installed', '`git`, `sudo`, OpenSSH server'],
           ['Access', 'Web terminal, or SSH with the lease password'],
@@ -158,8 +158,9 @@ rm ~/.local/bin/devsky   # uninstall (the session file stays in ~/.devsky)`,
         lang: 'bash',
         title: 'terminal',
         code: `devsky settings                 # show the current choice
-devsky settings alpine          # use Alpine for future starts
+devsky settings alpine          # use Alpine for future starts (CLI)
 devsky settings debian          # back to Debian
+devsky start --size small       # 4 vCPU / 8 GB
 devsky start --os alpine        # one Alpine start, preference unchanged`,
       },
       {
