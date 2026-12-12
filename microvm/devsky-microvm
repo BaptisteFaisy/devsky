@@ -76,9 +76,20 @@ BACKEND = os.environ.get(
 MSB = Path(
     os.environ.get("MICROVM_MSB", str(Path.home() / ".local" / "bin" / "msb"))
 )
-MSB_SNAPSHOT = Path(
-    os.environ.get("MICROVM_MSB_SNAPSHOT", str(BASE / "ci.msb"))
-)
+# Un snapshot disque par OS : Debian 12 + systemd, Alpine + OpenRC.
+MSB_SNAPSHOTS = {
+    "debian": Path(
+        os.environ.get(
+            "MICROVM_MSB_SNAPSHOT_DEBIAN",
+            os.environ.get("MICROVM_MSB_SNAPSHOT", str(BASE / "ci.msb")),
+        )
+    ),
+    "alpine": Path(
+        os.environ.get(
+            "MICROVM_MSB_SNAPSHOT_ALPINE", str(BASE / "alpine.msb")
+        )
+    ),
+}
 MSB_PORTS = {1: 2222, 2: 2223}
 
 
@@ -517,13 +528,13 @@ def start_msb_sandbox(
             "microsandbox absent : %s\n"
             "installe-le : curl -fsSL https://install.microsandbox.dev | sh" % MSB
         )
-    if os_name != "debian":
-        die("microsandbox : seule l'image Debian est préparée (snapshot %s)" % MSB_SNAPSHOT.name)
-    if not MSB_SNAPSHOT.exists():
+    snapshot = MSB_SNAPSHOTS.get(os_name)
+    if snapshot is None:
+        die("microsandbox : OS non préparé (%s)" % os_name)
+    if not snapshot.exists():
         die(
-            "snapshot microsandbox absent : %s\n"
-            "construis-le : voir README, section « Backend microsandbox »"
-            % MSB_SNAPSHOT
+            "snapshot microsandbox %s absent : %s\n"
+            "construis-le : ./msb-prepare.sh %s" % (os_name, snapshot, os_name)
         )
     name = NAMES[slot]["sandbox" if sandbox else os_name]
     ip = IPS[slot]
@@ -531,7 +542,7 @@ def start_msb_sandbox(
     msb("rm", "-f", name, check=False, timeout=60)
     msb(
         "create",
-        "--from-snapshot", str(MSB_SNAPSHOT),
+        "--from-snapshot", str(snapshot),
         "--name", name,
         "--cpus", str(vcpus),
         "--memory", "%dM" % mem_mib,
