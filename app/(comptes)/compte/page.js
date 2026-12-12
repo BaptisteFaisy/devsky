@@ -6,6 +6,7 @@ import { isAdmin } from '../../../lib/admin.js';
 import { listVms } from '../../../lib/devsky.js';
 import Logout from './logout.js';
 import Deposit from './deposit.js';
+import Password from './password.js';
 import Machine from './machine.js';
 import VmsList from './vms-list.js';
 import AutoRefresh from '../admin/auto-refresh.js';
@@ -145,6 +146,8 @@ export async function CompteView({ lang = 'fr', searchParams }) {
       />
 
       <Deposit lang={lang} />
+
+      <Password lang={lang} />
 
       <div className="panel">
         <h2>{t.yourMachines}</h2>

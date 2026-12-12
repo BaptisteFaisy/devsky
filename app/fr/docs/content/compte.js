@@ -81,6 +81,10 @@ export default [
         title: 'Mot de passe oublié',
         text: "La réinitialisation par e-mail n'est pas encore disponible. Écrivez à l'équipe depuis le formulaire de contact en précisant l'adresse du compte.",
       },
+      {
+        t: 'p',
+        text: "Une fois connecté, changez votre mot de passe dans `/fr/compte`, section Mot de passe : le mot de passe actuel est demandé et vos autres sessions sont fermées.",
+      },
       { t: 'h2', text: 'Se déconnecter' },
       {
         t: 'p',
