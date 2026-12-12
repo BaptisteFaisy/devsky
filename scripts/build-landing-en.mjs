@@ -310,8 +310,8 @@ const PAIRS = [
     1
   ],
   [
-    ">Statut</a>",
-    ">Status</a>",
+    "href=\"/fr/statut\">Statut</a>",
+    "href=\"/status\">Status</a>",
     1
   ],
   [
