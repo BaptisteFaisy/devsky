@@ -67,6 +67,20 @@ SSH_KEY = Path(
 if not SSH_KEY.is_absolute():
     SSH_KEY = BASE / SSH_KEY
 
+# Backend des machines : Firecracker (historique) ou microsandbox (libkrun).
+# microsandbox n'a pas de tap : le port 22 publié sur l'IP produit est joint
+# par un alias sur lo et un DNAT depuis 172.16.x.2:22.
+BACKEND = os.environ.get(
+    "MICROVM_BACKEND", os.environ.get("MICROVM_SANDBOX_BACKEND", "firecracker")
+).strip().lower()
+MSB = Path(
+    os.environ.get("MICROVM_MSB", str(Path.home() / ".local" / "bin" / "msb"))
+)
+MSB_SNAPSHOT = Path(
+    os.environ.get("MICROVM_MSB_SNAPSHOT", str(BASE / "ci.msb"))
+)
+MSB_PORTS = {1: 2222, 2: 2223}
+
 
 def die(message: str) -> "NoReturn":
     print("devsky-microvm: %s" % message, file=sys.stderr)
@@ -104,9 +118,9 @@ def write_state(data: dict) -> None:
     os.replace(tmp, STATE)
 
 
-def running_pid(slot: int) -> int | None:
+def pid_file_alive(path: Path) -> int | None:
     try:
-        pid = int((RUN / ("fc-%d.pid" % slot)).read_text(encoding="utf-8").strip())
+        pid = int(path.read_text(encoding="utf-8").strip())
     except (OSError, ValueError):
         return None
     if pid <= 0:
@@ -116,6 +130,15 @@ def running_pid(slot: int) -> int | None:
     except OSError:
         return None
     return pid
+
+
+def running_pid(slot: int) -> int | None:
+    """PID du VMM du slot : Firecracker (fc-N.pid) ou microsandbox (msb-N.pid)."""
+    for name in ("fc-%d.pid" % slot, "msb-%d.pid" % slot):
+        pid = pid_file_alive(RUN / name)
+        if pid:
+            return pid
+    return None
 
 
 def slots_payload() -> dict:
@@ -321,6 +344,11 @@ def cmd_start(args: argparse.Namespace) -> int:
         memory = memory_status(mem_mib)
         if memory["free_slots"] < 1:
             die(memory["message"])
+        if BACKEND == "msb":
+            return start_msb_sandbox(
+                slot, time.time(), os_name=os_name, vcpus=vcpus, mem_mib=mem_mib,
+                sandbox=sandbox,
+            )
         require_files(os_name)
         apply_nft()
 
@@ -375,7 +403,212 @@ def cmd_start(args: argparse.Namespace) -> int:
         unlock(fd)
 
 
+def msb_env() -> dict:
+    env = os.environ.copy()
+    env["PATH"] = "%s:%s" % (MSB.parent, env.get("PATH", ""))
+    return env
+
+
+def msb(*args: str, timeout: float = 180.0, check: bool = True) -> subprocess.CompletedProcess:
+    proc = subprocess.run(
+        [str(MSB), *args],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        env=msb_env(),
+        cwd=str(BASE),
+    )
+    if check and proc.returncode != 0:
+        die((proc.stderr or proc.stdout or "msb a échoué").strip()[-800:])
+    return proc
+
+
+def msb_port(slot: int) -> int:
+    return MSB_PORTS[slot]
+
+
+def msb_listener_pid(slot: int) -> int | None:
+    """PID du processus libkrun qui écoute le port publié du sandbox."""
+    try:
+        proc = subprocess.run(
+            ["ss", "-ltnpH", "sport = :%d" % msb_port(slot)],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    match = re.search(r"pid=(\d+)", proc.stdout)
+    return int(match.group(1)) if match else None
+
+
+def msb_rule(slot: int, chain: str) -> list[str]:
+    return [
+        "-d", "%s/32" % IPS[slot], "-p", "tcp", "--dport", "22",
+        "-j", "DNAT", "--to-destination", "%s:%d" % (IPS[slot], msb_port(slot)),
+    ]
+
+
+def msb_network(slot: int, add: bool) -> None:
+    """Alias de l'IP produit sur lo, puis DNAT 22 -> port publié.
+
+    microsandbox ne donne pas d'IP routable à l'invité : 172.16.x.2:22 est donc
+    un alias local de l'hôte et le port 22 est réécrit vers le port publié.
+    """
+    ip = "%s/32" % IPS[slot]
+    subprocess.run(
+        ["sudo", "-n", "ip", "addr", "add" if add else "del", ip, "dev", "lo"],
+        capture_output=True,
+        text=True,
+    )
+    for chain in ("OUTPUT", "PREROUTING"):
+        rule = msb_rule(slot, chain)
+        if not add:
+            subprocess.run(
+                ["sudo", "-n", "iptables", "-t", "nat", "-D", chain, *rule],
+                capture_output=True,
+                text=True,
+            )
+            continue
+        present = subprocess.run(
+            ["sudo", "-n", "iptables", "-t", "nat", "-C", chain, *rule],
+            capture_output=True,
+            text=True,
+        )
+        if present.returncode != 0:
+            subprocess.run(
+                ["sudo", "-n", "iptables", "-t", "nat", "-A", chain, *rule],
+                capture_output=True,
+                text=True,
+            )
+
+
+def ssh_ready(ip: str) -> bool:
+    proc = subprocess.run(
+        [
+            "ssh",
+            "-o", "BatchMode=yes",
+            "-o", "StrictHostKeyChecking=no",
+            "-o", "UserKnownHostsFile=/dev/null",
+            "-o", "LogLevel=ERROR",
+            "-o", "ConnectTimeout=3",
+            "-i", str(SSH_KEY),
+            "devsky@%s" % ip,
+            "true",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    return proc.returncode == 0
+
+
+def start_msb_sandbox(
+    slot: int,
+    started: float,
+    os_name: str = "debian",
+    vcpus: int = SANDBOX_VCPUS,
+    mem_mib: int = SANDBOX_MEM_MIB,
+    sandbox: bool = False,
+) -> int:
+    """Machine microsandbox : snapshot disque, taille demandée, port 22 publié."""
+    if not MSB.exists():
+        die(
+            "microsandbox absent : %s\n"
+            "installe-le : curl -fsSL https://install.microsandbox.dev | sh" % MSB
+        )
+    if os_name != "debian":
+        die("microsandbox : seule l'image Debian est préparée (snapshot %s)" % MSB_SNAPSHOT.name)
+    if not MSB_SNAPSHOT.exists():
+        die(
+            "snapshot microsandbox absent : %s\n"
+            "construis-le : voir README, section « Backend microsandbox »"
+            % MSB_SNAPSHOT
+        )
+    name = NAMES[slot]["sandbox" if sandbox else os_name]
+    ip = IPS[slot]
+    msb_network(slot, add=True)
+    msb("rm", "-f", name, check=False, timeout=60)
+    msb(
+        "create",
+        "--from-snapshot", str(MSB_SNAPSHOT),
+        "--name", name,
+        "--cpus", str(vcpus),
+        "--memory", "%dM" % mem_mib,
+        "--root-disk", "%dG" % DISK_GB,
+        "--init", "auto",
+        "-p", "%s:%d:22" % (ip, msb_port(slot)),
+        timeout=180,
+    )
+    deadline = time.time() + 90
+    while time.time() < deadline:
+        if ssh_ready(ip):
+            break
+        time.sleep(0.5)
+    else:
+        msb("stop", name, check=False, timeout=60)
+        msb("rm", "-f", name, check=False, timeout=60)
+        msb_network(slot, add=False)
+        die("SSH n'a pas répondu sur %s (microsandbox)" % ip)
+    pid = msb_listener_pid(slot)
+    if not pid:
+        die("microsandbox n'écoute pas sur %s:%d" % (ip, msb_port(slot)))
+    RUN.mkdir(parents=True, exist_ok=True)
+    (RUN / ("msb-%d.pid" % slot)).write_text("%d\n" % pid, encoding="utf-8")
+    entry = {
+        "name": name,
+        "kind": "ci" if sandbox else "vm",
+        "os": os_name,
+        "slot": slot,
+        "ip": ip,
+        "pid": pid,
+        "running": True,
+        "vcpus": vcpus,
+        "mem_mib": mem_mib,
+        "disk_gb": DISK_GB,
+        "port": msb_port(slot),
+        "backend": "msb",
+        "started_at": int(started),
+        "boot_seconds": round(time.time() - started, 2),
+    }
+    state = read_state()
+    slots = state.get("slots") if isinstance(state.get("slots"), dict) else {}
+    slots[str(slot)] = entry
+    write_state({"slots": slots})
+    print(json.dumps(entry, ensure_ascii=False))
+    return 0
+
+
+def stop_msb_slot(slot: int, entry: dict) -> dict:
+    name = entry.get("name") or NAMES[slot]["sandbox"]
+    msb("stop", name, check=False, timeout=90)
+    msb("rm", "-f", name, check=False, timeout=90)
+    msb_network(slot, add=False)
+    try:
+        (RUN / ("msb-%d.pid" % slot)).unlink()
+    except OSError:
+        pass
+    return {
+        "slot": slot,
+        "name": name,
+        "os": "debian",
+        "running": False,
+        "ip": IPS[slot],
+        "backend": "msb",
+    }
+
+
 def stop_slot(slot: int) -> dict:
+    state = read_state()
+    slots = state.get("slots") if isinstance(state.get("slots"), dict) else {}
+    current = slots.get(str(slot)) if isinstance(slots, dict) else None
+    current = current if isinstance(current, dict) else {}
+    if current.get("backend") == "msb" or (RUN / ("msb-%d.pid" % slot)).exists():
+        result = stop_msb_slot(slot, current)
+        if slots:
+            slots.pop(str(slot), None)
+            write_state({"slots": slots})
+        return result
     proc = subprocess.run(
         [str(BASE / "down.sh"), str(slot)],
         cwd=str(BASE),
@@ -434,6 +667,7 @@ def cmd_status(args: argparse.Namespace) -> int:
                 "mem_mib": MEM_MIB,
                 "sandbox_vcpus": SANDBOX_VCPUS,
                 "sandbox_mem_mib": SANDBOX_MEM_MIB,
+                "sandbox_backend": BACKEND,
                 "disk_gb": DISK_GB,
                 "memory": memory_status(getattr(args, "mem_mib", None) or MEM_MIB),
             },
