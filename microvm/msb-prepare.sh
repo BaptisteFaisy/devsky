@@ -1,22 +1,39 @@
 #!/bin/sh
-# Prépare le snapshot microsandbox du backend MSB.
+# Prépare un snapshot disque microsandbox pour le backend MSB.
 #
-# À lancer une fois sur l'hôte (R630), avec la clé publique SSH de l'API à
-# côté (par défaut ~/.ssh/id_ed25519.pub). Le résultat est microvm/ci.msb,
-# utilisé par `devsky-microvm start` quand MICROVM_BACKEND=msb.
+#   ./msb-prepare.sh [debian|alpine]
 #
-#   ./msb-prepare.sh [sortie.msb]
+# Debian : ghcr.io/superradcompany/debian-systemd:12 + systemd + sshd + sudo.
+# Alpine : alpine + OpenRC + sshd + sudo (compte déverrouillé, rc-update sshd).
 #
-# Prérequis : microsandbox installé (curl -fsSL https://install.microsandbox.dev | sh),
-# /dev/kvm accessible et accès réseau à ghcr.io.
+# La base est créée sans --init : microsandbox refuse de freezer un invité dont
+# PID 1 est remis à un init (« workload freezer is unavailable »). Les machines
+# démarrées depuis le snapshot, elles, utilisent --init auto.
+#
+# Le résultat est microvm/ci.msb (Debian, 40 Mo) ou microvm/alpine.msb
+# (Alpine, 2,6 Mo), ignoré par Git.
 set -eu
 
 BASE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+OS=${1:-${MICROVM_MSB_OS:-debian}}
 MSB=${MICROVM_MSB:-$HOME/.local/bin/msb}
-IMAGE=${MICROVM_MSB_IMAGE:-ghcr.io/superradcompany/debian-systemd:12}
-SNAP=${1:-$BASE/ci.msb}
 PUBKEY=${MICROVM_SSH_PUBKEY:-$HOME/.ssh/id_ed25519.pub}
-NAME=${MICROVM_MSB_BASE_NAME:-devsky-ci-base}
+
+case "$OS" in
+    debian)
+        IMAGE=${MICROVM_MSB_IMAGE:-ghcr.io/superradcompany/debian-systemd:12}
+        SNAP=${MICROVM_MSB_SNAPSHOT_DEBIAN:-$BASE/ci.msb}
+        ;;
+    alpine)
+        IMAGE=${MICROVM_MSB_IMAGE:-alpine}
+        SNAP=${MICROVM_MSB_SNAPSHOT_ALPINE:-$BASE/alpine.msb}
+        ;;
+    *)
+        echo "usage: $0 [debian|alpine]" >&2
+        exit 2
+        ;;
+esac
+NAME=${MICROVM_MSB_BASE_NAME:-devsky-msb-base}
 
 [ -x "$MSB" ] || {
     echo "microsandbox absent : $MSB" >&2
@@ -31,10 +48,10 @@ NAME=${MICROVM_MSB_BASE_NAME:-devsky-ci-base}
 KEY=$(cat "$PUBKEY")
 "$MSB" rm -f "$NAME" >/dev/null 2>&1 || true
 "$MSB" pull "$IMAGE" >/dev/null
-"$MSB" create "$IMAGE" --name "$NAME" --cpus 4 --memory 8G --init auto
+"$MSB" create "$IMAGE" --name "$NAME" --cpus 4 --memory 8G
 
-# Debian + systemd : openssh-server, sudo, utilisateur devsky, clé de l'API.
-"$MSB" exec "$NAME" -- sh -c "
+if [ "$OS" = "debian" ]; then
+    "$MSB" exec "$NAME" -- sh -c "
 set -eu
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
@@ -50,6 +67,23 @@ chmod 600 /home/devsky/.ssh/authorized_keys
 sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
 systemctl reload ssh
 "
+else
+    "$MSB" exec "$NAME" -- sh -c "
+set -eu
+apk add --no-cache openssh sudo openrc >/dev/null
+adduser -D -s /bin/ash devsky
+echo 'devsky:devsky' | chpasswd
+echo 'devsky ALL=(ALL:ALL) NOPASSWD:ALL' > /etc/sudoers.d/devsky
+chmod 440 /etc/sudoers.d/devsky
+mkdir -p /home/devsky/.ssh
+printf '%s\n' '$KEY' > /home/devsky/.ssh/authorized_keys
+chown -R devsky:devsky /home/devsky/.ssh
+chmod 600 /home/devsky/.ssh/authorized_keys
+ssh-keygen -A
+sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
+rc-update add sshd default >/dev/null
+"
+fi
 
 "$MSB" snap create --sandbox "$NAME" -o "$SNAP"
 "$MSB" stop "$NAME" >/dev/null 2>&1 || true
