@@ -48,6 +48,49 @@ cap mémoire autorise **1 microVM**. Les deux tailles ont été validées le
 197 G ; `large` a rendu `nproc=30`, `MemTotal 15 003 MiB` et 197 G. Les deux
 VM ont été arrêtées et leur bail libéré.
 
+## Backend microsandbox
+
+Depuis le 2026-12-12, les machines Devsky tournent sur **microsandbox**
+(libkrun) au lieu de Firecracker. `MICROVM_BACKEND=msb` sélectionne ce
+backend ; sans la variable, `up.sh` et Firecracker restent utilisés.
+
+microsandbox ne crée pas de tap : l'invité n'a pas d'IP routable. Chaque slot
+garde donc son adresse publique `172.16.x.2` comme alias sur `lo` de l'hôte,
+et `172.16.x.2:22` est réécrit par DNAT vers le port publié par microsandbox
+(`2222` pour le slot 1, `2223` pour le slot 2). Rien ne change côté client :
+`ssh -J r630-debian.tail3a8bdf.ts.net devsky@172.16.x.2`.
+
+Les deux tailles produit sont disponibles, avec les mêmes profils :
+`large` 30 vCPU / 15 Go et `small` 4 vCPU / 8 Go, disque racine de 200 Go.
+Seule l'image Debian est préparée pour l'instant (pas d'Alpine).
+
+Le disque vient d'un snapshot construit une fois par `./msb-prepare.sh`
+(Debian 12 + systemd + openssh-server + sudo + utilisateur `devsky` + clé de
+l'API), enregistré dans `microvm/ci.msb` (ignoré par Git). Chaque démarrage
+restaure ce disque : le locataire repart d'une machine propre.
+
+Mesures du 2026-12-12 sur le R630 (Debian 13, 80 threads, 31 GiB),
+microsandbox 0.8.5, image `ghcr.io/superradcompany/debian-systemd:12` :
+
+| mesure | valeur |
+|---|---|
+| création depuis le snapshot (4 vCPU / 8 Go) | **3,4 s** |
+| SSH prêt après création | **0,51 s** |
+| vCPU vus dans l'invité | **4** |
+| mémoire vue | **8 157 400 kB** (~7,8 GiB) |
+| disque vu | **197 G** |
+| `systemctl is-system-running` | `running` |
+
+Le snapshot complet (`--full`, mémoire et processus) est refusé par
+microsandbox quand PID 1 est remis à systemd (« workload freezer is
+unavailable ») : la restauration est un démarrage à froid sur le disque
+enregistré, pas une reprise de processus.
+
+Le bac à sable réseau diffère de Firecracker : microsandbox garde une pile
+réseau côté hôte et bloque par défaut les réseaux privés, la boucle locale et
+l'hôte depuis l'invité. Les règles nft des tap (`fc-tap1`, `fc-tap2`) ne
+concernent donc pas ce backend.
+
 ## Résultats mesurés
 
 R630 (Dell PowerEdge, Debian 13, 80 threads, 31 GiB), le 2026-12-11.
