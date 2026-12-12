@@ -26,7 +26,6 @@ const COPY = {
   en: {
     crumb: 'System status',
     title: 'Is Devsky up?',
-    lede: 'Live checks of the API, VM creation, the R630 server and the CI runner. One measurement per minute; each bar is one day.',
     overall: {
       operational: 'All systems operational',
       degraded: 'Degraded performance',
@@ -56,7 +55,6 @@ const COPY = {
   fr: {
     crumb: 'État du système',
     title: 'Est-ce que Devsky répond ?',
-    lede: 'Contrôles réels de l’API, de la création de VM, du serveur R630 et du runner CI. Une mesure par minute ; chaque barre est un jour.',
     overall: {
       operational: 'Tous les systèmes opérationnels',
       degraded: 'Fonctionnement dégradé',
@@ -216,7 +214,6 @@ export default async function StatusPage({ lang = 'en' }) {
       <AutoRefresh />
       <p className="status-crumb">{t.crumb}</p>
       <h1 className="status-title">{t.title}</h1>
-      <p className="status-lede">{t.lede}</p>
 
       <div className={`status-banner ${STATE_CLASS[overall] || 'none'}`}>
         <span className="status-dot" aria-hidden="true" />
