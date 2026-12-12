@@ -283,13 +283,13 @@ rc-update add monapp default`,
     blocks: [
       {
         t: 'p',
-        text: "Boat et Devsky louent tous deux des machines Linux à l'heure, mais le modèle n'est pas le même : Devsky fournit une VM à taille fixe avec un accès root et un terminal, sans API publique ni agents intégrés.",
+        text: "Boat et Devsky louent tous deux des machines Linux à l'heure, mais le modèle n'est pas le même : Devsky fournit une VM avec deux tailles au choix au démarrage, un accès root et un terminal, sans API publique ni agents intégrés.",
       },
       {
         t: 'table',
         head: ['Boat', 'Devsky'],
         rows: [
-          ['Sandbox de 2 à 16 vCPU', 'Une seule taille : 30 vCPU, 15 Go, 200 Go'],
+          ['Sandbox de 2 à 16 vCPU', 'Deux tailles : 30 vCPU / 15 Go ou 4 vCPU / 8 Go, 200 Go'],
           ['Ubuntu', 'Debian 13 ou Alpine 3.25'],
           ['Facturation à la seconde', 'Blocs de 30 minutes à 0,01 $'],
           ['API REST et SDK', 'CLI et site, pas d’API publique'],

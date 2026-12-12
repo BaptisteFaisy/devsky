@@ -14,8 +14,11 @@ const T = {
     ciIntro: 'Un sandbox CI Debian avec root, 4 vCPU et 8 Go, facturé 0,01 $ par bloc de 30 min. Il ne démarre que si aucune VM ne tourne, et libère sa mémoire à l’arrêt.',
     promoCiIntro: 'Un sandbox CI Debian avec root, 4 vCPU et 8 Go, gratuit pendant l’offre de lancement. Il ne démarre que si aucune VM ne tourne.',
     os: 'Système',
-    spec: '0,01 $/30 min · 30 vCPU · 15 Go · 200 Go SSD',
-    promoSpec: '0,00 $/30 min · 30 vCPU · 15 Go · 200 Go SSD',
+    size: 'Taille',
+    sizeLarge: '30 vCPU · 15 Go · 200 Go SSD',
+    sizeSmall: '4 vCPU · 8 Go · 200 Go SSD',
+    spec: '0,01 $/30 min · {size}',
+    promoSpec: '0,00 $/30 min · {size}',
     ciSpec: '0,01 $/30 min · 4 vCPU · 8 Go · 200 Go SSD',
     promoCiSpec: '0,00 $/30 min · 4 vCPU · 8 Go · 200 Go SSD',
     start: 'Démarrer une VM',
@@ -25,7 +28,7 @@ const T = {
     newVmHint: 'Démarre une VM supplémentaire (0,01 $ par bloc de 30 min).',
     kindVm: 'VM',
     kindCi: 'Sandbox CI',
-    kindVmSpec: '30 vCPU · 15 Go',
+    kindVmSpec: '30/15 ou 4/8',
     kindCiSpec: '4 vCPU · 8 Go',
     kindUnavailable: 'Arrêtez votre VM pour libérer la mémoire du sandbox.',
     type: 'Type',
@@ -66,8 +69,11 @@ const T = {
     ciIntro: 'A Debian CI sandbox with root, 4 vCPU and 8 GB, billed $0.01 per 30-minute block. It only starts when no VM is running, and frees its memory when stopped.',
     promoCiIntro: 'A Debian CI sandbox with root, 4 vCPU and 8 GB, free during the launch offer. It only starts when no VM is running.',
     os: 'Operating system',
-    spec: '$0.01/30 min · 30 vCPU · 15 GB · 200 GB SSD',
-    promoSpec: '$0.00/30 min · 30 vCPU · 15 GB · 200 GB SSD',
+    size: 'Size',
+    sizeLarge: '30 vCPU · 15 GB · 200 GB SSD',
+    sizeSmall: '4 vCPU · 8 GB · 200 GB SSD',
+    spec: '$0.01/30 min · {size}',
+    promoSpec: '$0.00/30 min · {size}',
     ciSpec: '$0.01/30 min · 4 vCPU · 8 GB · 200 GB SSD',
     promoCiSpec: '$0.00/30 min · 4 vCPU · 8 GB · 200 GB SSD',
     start: 'Start a VM',
@@ -77,7 +83,7 @@ const T = {
     newVmHint: 'Starts an additional VM ($0.01 per 30-minute block).',
     kindVm: 'VM',
     kindCi: 'CI sandbox',
-    kindVmSpec: '30 vCPU · 15 GB',
+    kindVmSpec: '30/15 or 4/8',
     kindCiSpec: '4 vCPU · 8 GB',
     kindUnavailable: 'Stop your VM to free the sandbox memory.',
     type: 'Type',
@@ -143,10 +149,11 @@ function clock(seconds) {
   return m + ':' + (s < 10 ? '0' : '') + s;
 }
 
-export default function Machine({ lang = 'fr', initialOs = 'debian', promo = false, sandboxAvailable = false }) {
+export default function Machine({ lang = 'fr', initialOs = 'debian', initialSize = 'large', promo = false, sandboxAvailable = false }) {
   const t = T[lang] || T.fr;
   const router = useRouter();
   const [os, setOs] = useState(initialOs === 'alpine' ? 'alpine' : 'debian');
+  const [size, setSize] = useState(initialSize === 'small' ? 'small' : 'large');
   const [kind, setKind] = useState('vm');
   const [sandbox, setSandbox] = useState(Boolean(sandboxAvailable));
   const [vm, setVm] = useState(null);
@@ -202,6 +209,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
         if (stopped) return;
         if (response.ok) {
           if (data.os) setOs(data.os === 'alpine' ? 'alpine' : 'debian');
+          if (data.size) setSize(data.size === 'small' ? 'small' : 'large');
           if (typeof data.sandboxAvailable === 'boolean') setSandbox(data.sandboxAvailable);
           const machines = data.vms || [];
           if (saved) {
@@ -211,6 +219,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
                 ...saved,
                 ip: match.ip || saved.ip,
                 kind: match.kind || saved.kind || 'vm',
+                size: match.size || saved.size || 'large',
                 vcpus: match.vcpus ?? saved.vcpus,
                 ramMb: match.ramMb ?? saved.ramMb,
                 diskGb: match.diskGb ?? saved.diskGb,
@@ -219,6 +228,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
               store(next);
               setVm(next);
               setKind(next.kind === 'ci' ? 'ci' : 'vm');
+              setSize(next.size === 'small' ? 'small' : 'large');
             } else {
               store(null);
               setVm(null);
@@ -229,6 +239,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
               name: activeMachine.name,
               os: activeMachine.os || 'debian',
               kind: activeMachine.kind || 'vm',
+              size: activeMachine.size || 'large',
               vcpus: activeMachine.vcpus,
               ramMb: activeMachine.ramMb,
               diskGb: activeMachine.diskGb,
@@ -238,6 +249,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
               terminal: '',
             };
             setKind(restored.kind === 'ci' ? 'ci' : 'vm');
+            setSize(restored.size === 'small' ? 'small' : 'large');
             setVm(restored);
             /* VM démarrée ailleurs : on redemande un mot de passe au serveur. */
             try {
@@ -300,6 +312,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
           ...current,
           ip: match.ip || current.ip,
           kind: match.kind || current.kind || 'vm',
+          size: match.size || current.size || 'large',
           vcpus: match.vcpus ?? current.vcpus,
           ramMb: match.ramMb ?? current.ramMb,
           diskGb: match.diskGb ?? current.diskGb,
@@ -307,6 +320,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
         };
         store(next);
         setVm(next);
+        setSize(next.size === 'small' ? 'small' : 'large');
       } catch {
         /* on réessaiera au prochain tour */
       }
@@ -335,6 +349,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
           name,
           os: match?.os || 'debian',
           kind: match?.kind || 'vm',
+          size: match?.size || 'large',
           vcpus: match?.vcpus,
           ramMb: match?.ramMb,
           diskGb: match?.diskGb,
@@ -345,6 +360,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
         };
         store(next);
         setVm(next);
+        setSize(next.size === 'small' ? 'small' : 'large');
         try {
           const password = await requestPassword(name);
           if (password) {
@@ -398,6 +414,27 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
     }
   }
 
+  async function chooseSize(next) {
+    if (busy || next === size || kind === 'ci') return;
+    setBusy('size');
+    setError('');
+    setSize(next);
+    try {
+      const response = await fetch(accountUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ size: next }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || t.accountError);
+      router.refresh();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
   async function start(nextKind = kind) {
     if (busy) return;
     if (nextKind === 'ci' && !sandbox) {
@@ -409,7 +446,11 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
     setCopied('');
     setSavedNotice(false);
     try {
-      const payload = { os: nextKind === 'ci' ? 'debian' : os, type: nextKind };
+      const payload = {
+        os: nextKind === 'ci' ? 'debian' : os,
+        type: nextKind,
+        size: nextKind === 'ci' ? 'small' : size,
+      };
       if (nextKind !== 'ci') {
         if (envChoice === '__none__') payload.noEnv = true;
         else if (envChoice !== 'default') payload.environment = envChoice;
@@ -425,6 +466,7 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
         name: data.name,
         os: data.os || (nextKind === 'ci' ? 'debian' : os),
         kind: data.kind || nextKind,
+        size: data.size || (nextKind === 'ci' ? 'small' : size),
         vcpus: data.vcpus,
         ramMb: data.ram_mb,
         diskGb: data.disk_gb,
@@ -505,8 +547,8 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
   const terminal = vm ? vm.terminal || TTY_FALLBACK + encodeURIComponent(vm.name) : '';
   const osLabel = os === 'alpine' ? 'Alpine 3.25' : 'Debian 13';
   const vmKind = vm?.kind === 'ci' ? 'ci' : 'vm';
-  const vmRamGb = vm?.ramMb ? Math.round(Number(vm.ramMb) / 1024) : vmKind === 'ci' ? 8 : 15;
-  const vmVcpus = vm?.vcpus || (vmKind === 'ci' ? 4 : 30);
+  const vmRamGb = vm?.ramMb ? Math.round(Number(vm.ramMb) / 1024) : vmKind === 'ci' || vm?.size === 'small' ? 8 : 15;
+  const vmVcpus = vm?.vcpus || (vmKind === 'ci' || vm?.size === 'small' ? 4 : 30);
 
   return (
     <section className="machine" aria-label={t.title}>
@@ -572,6 +614,20 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
           </div>
           {kind !== 'ci' && (
             <div className="mrow">
+              <span>{t.size}</span>
+              <select
+                value={size}
+                onChange={(e) => chooseSize(e.target.value)}
+                disabled={!!busy}
+                aria-label={t.size}
+              >
+                <option value="large">{t.sizeLarge}</option>
+                <option value="small">{t.sizeSmall}</option>
+              </select>
+            </div>
+          )}
+          {kind !== 'ci' && (
+            <div className="mrow">
               <span>{t.environment}</span>
               <select value={envChoice} onChange={(e) => setEnvChoice(e.target.value)} disabled={!!busy} aria-label={t.environment}>
                 <option value="default">{t.envDefault}</option>
@@ -587,7 +643,10 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
               {error ||
                 (kind === 'ci'
                   ? (promo ? t.promoCiSpec : t.ciSpec)
-                  : (promo ? t.promoSpec : t.spec))}
+                  : (promo ? t.promoSpec : t.spec).replace(
+                    '{size}',
+                    size === 'small' ? t.sizeSmall : t.sizeLarge,
+                  ))}
             </span>
             <button
               className="pill"
@@ -613,6 +672,10 @@ export default function Machine({ lang = 'fr', initialOs = 'debian', promo = fal
           <div className="mrow">
             <span>{t.os}</span>
             <b>{vm.os === 'alpine' ? 'Alpine 3.25' : 'Debian 13'}</b>
+          </div>
+          <div className="mrow">
+            <span>{t.size}</span>
+            <b>{vm.size === 'small' ? t.sizeSmall : t.sizeLarge}</b>
           </div>
           <div className="mrow">
             <span>{t.resources}</span>

@@ -29,7 +29,7 @@ export const GUIDE_GROUPS = {
   },
   Machines: {
     boat: "Tailles de sandbox, outils préinstallés, changement de taille, virtualisation imbriquée et démarrage rapide.",
-    devsky: "Une taille unique : 30 vCPU, 15 Go de RAM, 200 Go de SSD, en Debian 13 ou Alpine 3.25. La taille ne peut pas être changée.",
+    devsky: "Deux tailles au choix au démarrage : 30 vCPU / 15 Go ou 4 vCPU / 8 Go, avec 200 Go de SSD, en Debian 13 (ou Alpine via la CLI). La taille ne change pas pendant le bail.",
   },
   "Agents intégrés": {
     boat: "Claude Code, Codex et les autres agents exécutés par Boat, avec leurs clés, conversations, harnais et mode ordinateur.",

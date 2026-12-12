@@ -214,7 +214,7 @@ export default [
         t: 'table',
         head: ['Limit', 'Value or mechanism'],
         rows: [
-          ['VM size', 'Fixed: 30 vCPU, 15 GB of RAM, 200 GB of disk. No tier changes it.'],
+          ['VM size', 'Two profiles at start: large (30 vCPU / 15 GB) or small (4 vCPU / 8 GB), 200 GB of disk. No hot resize.'],
           ['Simultaneous VMs', 'Bound by free pool slots: one Debian and one Alpine, shared between all customers.'],
           ['VM lifetime', 'Unbounded as long as the balance covers the blocks.'],
           ['Starting', "Impossible below $0.01 of balance; a start fails cleanly when the chosen system's pool is full."],

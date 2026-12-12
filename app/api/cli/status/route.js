@@ -45,6 +45,11 @@ export async function GET(req) {
       vms.push({
         name: vm.name,
         os: vm.os,
+        kind: vm.kind,
+        size: vm.size,
+        vcpus: vm.vcpus,
+        ram_mb: vm.ramMb,
+        disk_gb: vm.diskGb,
         status: vm.status,
         environment: vm.environment,
         environment_version: vm.environmentVersion,

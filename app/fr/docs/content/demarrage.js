@@ -10,7 +10,7 @@ export default [
     blocks: [
       {
         t: 'p',
-        text: "Devsky loue des machines virtuelles KVM : Debian 13 ou Alpine 3.25, 30 vCPU, 15 Go de RAM et 200 Go de disque. La VM est déjà démarrée dans un pool chaud ; votre commande la réserve en quelques centièmes de seconde, sans boot à attendre.",
+        text: "Devsky loue des machines virtuelles KVM sous Debian 13 : 30 vCPU / 15 Go ou 4 vCPU / 8 Go, avec 200 Go de disque. La VM est déjà démarrée dans un pool chaud ; votre commande la réserve en quelques centièmes de seconde, sans boot à attendre.",
       },
       {
         t: 'code',
@@ -29,7 +29,7 @@ devsky start`,
         t: 'kv',
         items: [
           ['Type', 'Machine virtuelle KVM dédiée, accès root'],
-          ['Taille', '30 vCPU · 15 Go de RAM · 200 Go de disque SSD'],
+          ['Taille', 'Large 30 vCPU / 15 Go ou small 4 vCPU / 8 Go · 200 Go SSD'],
           ['Systèmes', 'Debian 13 (défaut) ou Alpine 3.25'],
           ['Tarif', '0,02 $/h, facturé par blocs de 30 min (0,01 $)'],
           ['Accès', 'SSH avec mot de passe, ou terminal dans le navigateur'],
@@ -204,7 +204,7 @@ rm ~/.local/bin/devsky   # désinstallation`,
 IP           192.168.122.201
 Mot de passe 240792248acf2128
 SSH          ssh -J r630-debian.tail3a8bdf.ts.net devsky@192.168.122.201
-Specs        30 vCPU, 15 Go RAM, 200 Go disque
+Specs        30 vCPU, 15 Go RAM, 200 Go disque (ou 4 vCPU, 8 Go avec --size small)
 Outils       git
 Terminal     https://r630-debian.tail3a8bdf.ts.net:8443/?arg=warm-1`,
       },
@@ -217,7 +217,7 @@ Terminal     https://r630-debian.tail3a8bdf.ts.net:8443/?arg=warm-1`,
           ['Mot de passe', 'Mot de passe root, tiré au hasard pour ce bail.'],
           ['SSH', 'Commande de connexion, avec le saut Tailscale si nécessaire.'],
           ['Terminal', 'Lien du shell dans le navigateur, sans installation.'],
-          ['Specs', '30 vCPU, 15 Go de RAM, 200 Go de disque.'],
+          ['Specs', '30 vCPU / 15 Go (large) ou 4 vCPU / 8 Go (small), 200 Go de disque.'],
         ],
       },
       { t: 'h2', text: '3. Ouvrir un shell' },
@@ -265,7 +265,7 @@ Terminal     https://r630-debian.tail3a8bdf.ts.net:8443/?arg=warm-1`,
       { t: 'h2', text: 'La VM' },
       {
         t: 'p',
-        text: "C'est une machine virtuelle KVM complète : noyau Linux, root, 30 vCPU, 15 Go de RAM et 200 Go de disque. Vous y installez ce que vous voulez ; rien n'est partagé avec les autres clients en dehors du matériel de l'hôte.",
+        text: "C'est une machine virtuelle KVM complète : noyau Linux, root, 30 vCPU et 15 Go (large) ou 4 vCPU et 8 Go (small), avec 200 Go de disque. Vous y installez ce que vous voulez ; rien n'est partagé avec les autres clients en dehors du matériel de l'hôte.",
       },
       { t: 'h2', text: 'Le pool chaud' },
       {
@@ -307,12 +307,12 @@ Terminal     https://r630-debian.tail3a8bdf.ts.net:8443/?arg=warm-1`,
     slug: 'tarifs',
     group: 'Démarrage',
     title: 'Tarifs',
-    desc: '30 vCPU, 15 Go de RAM, 200 Go de SSD pour 0,02 $/h. Le détail par bloc, par jour et par mois.',
+    desc: 'Deux tailles au même tarif, 0,02 $/h : 30 vCPU / 15 Go ou 4 vCPU / 8 Go, avec 200 Go de SSD.',
     keywords: 'tarifs prix tarif cout facturation 0.02 heure mois bloc',
     blocks: [
       {
         t: 'p',
-        text: "Un seul tarif, sans palier ni abonnement : **0,02 $ de l'heure**, facturé en blocs de 30 minutes à 0,01 $. Toutes les VM ont la même taille.",
+        text: "Un seul tarif, sans palier ni abonnement : **0,02 $ de l'heure**, facturé en blocs de 30 minutes à 0,01 $. Les deux tailles (`large` et `small`) sont au même prix.",
       },
       {
         t: 'table',
