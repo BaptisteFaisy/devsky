@@ -30,9 +30,9 @@ export default function DocsHome() {
         <h1>Devsky documentation</h1>
         <p className="d-lede">
           Everything you need to install the CLI, run a full Linux VM, keep your work in a snapshot
-          and script the API. Debian 13 or Alpine 3.25, 30 vCPU, 15 GB of RAM, 200 GB of SSD.
+          and script the API. Debian 13 or Alpine 3.25, in large (30 vCPU / 15 GB) or small (4 vCPU / 8 GB) size, with 200 GB of SSD.
         </p>
-        <Chips items={['30 vCPU', '15 GB RAM', '200 GB SSD', '$0.01 / 30 min', '2 VMs total']} />
+        <Chips items={['30 vCPU / 15 GB', '4 vCPU / 8 GB', '200 GB SSD', '$0.01 / 30 min', '2 VMs total']} />
         <div className="d-hero-actions">
           <a className="docs-btn dark" href="/get-started">
             Quickstart <span className="ar" aria-hidden="true">→</span>

@@ -9,18 +9,19 @@ export default [
     slug: 'machines',
     group: 'Machines',
     title: 'Sizes',
-    desc: 'One machine size — 30 vCPU, 15 GB of RAM, 200 GB of disk at $0.02/h — what every machine has, and the choice you actually make at start: the operating system.',
+    desc: 'Two machine sizes — 30 vCPU / 15 GB or 4 vCPU / 8 GB, both with 200 GB of disk at $0.02/h — and how to choose one at start.',
     keywords: 'machines sizes specs cpu ram memory disk vcpu size type',
     blocks: [
       {
         t: 'p',
-        text: 'Devsky has **one size**. There is no `--type` flag and nothing to resize between: every machine is the same KVM virtual machine, billed $0.01 per 30-minute block ($0.02/h) for as long as it runs. What you choose at start is the operating system — Debian 13 by default, or Alpine 3.25.',
+        text: 'Devsky has **two normal VM sizes**, chosen at start: `large` (30 vCPU, 15 GB) and `small` (4 vCPU, 8 GB). Both are the same KVM virtual machine with 200 GB of disk, billed $0.01 per 30-minute block ($0.02/h) for as long as it runs. Debian 13 is the default; Alpine 3.25 remains available through the CLI.',
       },
       {
         t: 'table',
         head: ['Size', 'Per hour', 'CPU', 'RAM', 'Disk'],
         rows: [
-          ['Devsky (the only size)', '**$0.02** — billed $0.01 per 30-min block', '30 vCPU', '15 GB', '200 GB SSD'],
+          ['Devsky large (default)', '**$0.02** — billed $0.01 per 30-min block', '30 vCPU', '15 GB', '200 GB SSD'],
+          ['Devsky small', '**$0.02** — billed $0.01 per 30-min block', '4 vCPU', '8 GB', '200 GB SSD'],
         ],
       },
       {
@@ -34,8 +35,8 @@ devsky settings alpine       # …or make Alpine your default`,
       {
         t: 'ul',
         items: [
-          'There is no smaller or larger size, and no custom size. If a job outgrows 15 GB of RAM, run it on a **second machine** — each machine is billed separately — or split the work.',
-          'There is no `--type` equivalent: `devsky start` accepts `--os`, not a size. Read [Change size](/docs/machines/change-size).',
+          'There are two sizes, not a free-form one. If a job outgrows 15 GB of RAM, choose `large`; if 8 GB is enough, `small` leaves more room for another VM on the host. Read [Choose a size](/docs/machines/change-size).',
+          'The size is passed with `devsky start --size large|small` and the site selector. It cannot be changed while the VM is running.',
           'All machines are x86_64. No size has a GPU.',
           '“Disk” is the size of the formatted filesystem your files live on. Run `df -h /` in the machine to see the live figure — a fresh Debian machine measured here used about 1.1 GB of its 200 GB.',
           'The operating system is fixed for the life of a running machine. To switch OS, stop (or snapshot) and start again — see [Change size](/docs/machines/change-size).',
@@ -45,8 +46,8 @@ devsky settings alpine       # …or make Alpine your default`,
       {
         t: 'note',
         kind: 'info',
-        title: '15 GB is the real ceiling',
-        text: '30 vCPU is generous, and 15 GB of RAM leaves room for real builds. Watch `free -h` during heavy builds, and remember Alpine starts lighter than Debian if memory is tight.',
+        title: 'RAM is the real ceiling',
+        text: '15 GB (large) leaves room for real builds; 8 GB (small) is enough for a service, a light database or a coding agent. Watch `free -h` during heavy builds, and remember Alpine starts lighter than Debian if memory is tight.',
       },
       { t: 'h2', text: 'What every machine has' },
       {
@@ -196,12 +197,12 @@ sudo apk add git curl build-base nodejs npm`,
     slug: 'machines/change-size',
     group: 'Machines',
     title: 'Change size',
-    desc: 'Devsky has a single size, so there is nothing to resize to. What you can change is the operating system — and how to carry a disk across machines with a snapshot.',
+    desc: 'Choose large (30 vCPU / 15 GB) or small (4 vCPU / 8 GB) at start, and switch between them by stopping and starting a new lease.',
     keywords: 'change size resize bigger smaller upgrade os debian alpine switch',
     blocks: [
       {
         t: 'p',
-        text: 'A Devsky machine cannot change size — there is only one size (30 vCPU, 15 GB RAM, 200 GB disk), and neither `devsky start` nor a resume accepts a size option. What you **can** change between starts is the operating system, and you can carry your disk to a fresh machine with a snapshot.',
+        text: 'A Devsky machine cannot be resized while it runs. The size is chosen at start — `large` (30 vCPU, 15 GB RAM, 200 GB disk) or `small` (4 vCPU, 8 GB RAM, 200 GB disk) — and a saved VM resumes with the size recorded on its disk. To switch, stop the lease (or snapshot the disk) and start the size you want.',
       },
       {
         t: 'note',
